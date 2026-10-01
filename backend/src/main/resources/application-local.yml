@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/darul_uloom?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata&characterEncoding=UTF-8
+    username: root
+    password: Asjadraza@5204
+  jpa:
+    hibernate:
+      ddl-auto: update
+app:
+  jwt:
+    secret: local-dev-only-jwt-secret-change-me-0123456789
+  security:
+    require-strong-config: false
+  admin:
+    username: admin
+    password: admin@123
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:3000

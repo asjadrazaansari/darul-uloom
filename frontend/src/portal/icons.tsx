@@ -1,0 +1,39 @@
+const P: Record<string, string> = {
+  dashboard: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  search: "M4 4h11v11H4z M15 15l5 5",
+  applications: "M6 3h9l4 4v14H6z M15 3v4h4 M9 12h6 M9 16h6",
+  students: "M2 9l10-5 10 5-10 5z M6 11v5c3 2 9 2 12 0v-5",
+  hostel: "M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-6h4v6",
+  mess: "M5 3v7a2 2 0 0 0 4 0V3 M7 3v18 M17 3c-2 2-3 4-3 7h3v11 M17 3v7",
+  teachers: "M3 6h18v12H3z M7 10h5 M7 14h3 M15 10h3v4h-3z",
+  assign: "M4 8h14 M14 4l4 4-4 4 M20 16H6 M10 12l-4 4 4 4",
+  attendance: "M4 5h16v16H4z M4 10h16 M8 15l2 2 5-5",
+  leaves: "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4 M9 15h6",
+  studentLeaves: "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4 M8 15l2 2 4-4",
+  donations: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z",
+  boxes: "M4 8l8-4 8 4v10l-8 4-8-4z M4 8l8 4 8-4 M12 12v10",
+  reports: "M4 20V10 M10 20V4 M16 20v-8 M22 20H2",
+  payroll: "M3 7h18v10H3z M8 12h8 M6 9.5v5 M18 9.5v5",
+  finance: "M14 5l5 5-9 9H5v-5z M12 7l5 5",
+  settings: "M4 7h10 M18 7h2 M4 17h2 M10 17h10 M14 5v4 M6 15v4",
+  chevL: "M15 6l-6 6 6 6",
+  chevR: "M9 6l6 6-6 6",
+  plus: "M12 5v14 M5 12h14",
+};
+
+export function Icon({ name, className = "h-5 w-5" }: { name: string; className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      aria-hidden
+    >
+      <path d={P[name] ?? P.dashboard} />
+    </svg>
+  );
+}

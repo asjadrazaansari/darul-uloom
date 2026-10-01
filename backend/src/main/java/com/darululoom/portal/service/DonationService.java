@@ -1,0 +1,108 @@
+package com.darululoom.portal.service;
+
+import static com.darululoom.portal.common.Txt.nz;
+import static com.darululoom.portal.common.Txt.pad;
+
+import com.darululoom.portal.common.ApiException;
+import com.darululoom.portal.common.Enums.DonationStatus;
+import com.darululoom.portal.domain.Donation;
+import com.darululoom.portal.dto.Dtos.DonationForm;
+import com.darululoom.portal.dto.Dtos.ReceiveRequest;
+import java.time.LocalDate;
+import java.time.Year;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import com.darululoom.portal.repo.DonationRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * A pledge is recorded from the website. It counts as collection only after the office marks it RECEIVED
+ * (this backend never touches real money — no payment gateway).
+ */
+@Service
+@RequiredArgsConstructor
+public class DonationService {
+
+    private final DonationRepository donations;
+    private final SequenceService seq;
+    private final LogService log;
+
+    @Transactional
+    public Donation submit(DonationForm f) {
+        Donation d = new Donation();
+        d.setReferenceNo("DON-" + Year.now().getValue() + "-" + pad(seq.next("DON"), 6));
+        d.setPurpose(f.purpose().trim());
+        d.setPurposeUrdu(f.purposeUrdu());
+        d.setAmount(f.amount());
+        d.setMode(f.mode());
+        d.setName(f.name().trim());
+        d.setMobile(f.mobile());
+        d.setEmail(f.email());
+        d.setCity(f.city().trim());
+        d.setAnonymous(f.anonymous());
+        d.setEsaal(f.esaal());
+        d.setNote(f.note());
+        log.log("Website", "New donation pledge " + d.getReferenceNo() + " — ₹ " + d.getAmount().toPlainString() + " (" + d.getPurpose() + ")");
+        return donations.save(d);
+    }
+
+    /** What a donor may see about their own pledge: no phone or address. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> publicStatus(String ref, String mobile) {
+        // the reference alone is not enough: the donor's mobile must match (stops reference-guessing)
+        Donation d = donations.findByReferenceNo(nz(ref).trim().toUpperCase())
+            .filter(x -> com.darululoom.portal.common.Txt.sameMobile(mobile, x.getMobile()))
+            .orElseThrow(() -> ApiException.notFound("No donation found for this reference and mobile"));
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("referenceNo", d.getReferenceNo());
+        m.put("status", d.getStatus());
+        m.put("purpose", d.getPurpose());
+        m.put("amount", d.getAmount());
+        m.put("mode", d.getMode());
+        m.put("createdAt", d.getCreatedAt());
+        m.put("receivedAt", d.getReceivedAt());
+        return m;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Donation> list(DonationStatus status, String q, String purpose, String mode, LocalDate from, LocalDate to) {
+        String ql = nz(q).trim().toLowerCase();
+        return donations.findAllByOrderByCreatedAtDesc().stream()
+            .filter(d -> status == null || d.getStatus() == status)
+            .filter(d -> purpose == null || purpose.isBlank() || purpose.equals(d.getPurpose()))
+            .filter(d -> mode == null || mode.isBlank() || mode.equals(d.getMode()))
+            .filter(d -> {
+                LocalDate day = d.getReceivedAt() != null ? d.getReceivedAt() : d.getCreatedAt().toLocalDate();
+                return (from == null || !day.isBefore(from)) && (to == null || !day.isAfter(to));
+            })
+            .filter(d -> ql.isEmpty() || (d.getReferenceNo() + " " + d.getName() + " " + d.getMobile() + " " + nz(d.getCity()) + " " + d.getPurpose()
+                + " " + nz(d.getEsaal()) + " " + nz(d.getReceiptRef())).toLowerCase().contains(ql))
+            .toList();
+    }
+
+    @Transactional
+    public Donation receive(Long id, ReceiveRequest r, String actor) {
+        Donation d = donations.findById(id).orElseThrow(() -> ApiException.notFound("Donation not found"));
+        if (d.getStatus() != DonationStatus.AWAITING_PAYMENT) throw ApiException.conflict("Only a pledge that is awaiting payment can be marked received");
+        if (r.date().isAfter(LocalDate.now())) throw ApiException.bad("Received date cannot be in the future");
+        d.setStatus(DonationStatus.RECEIVED);
+        d.setReceivedAt(r.date());
+        d.setReceivedAmount(r.amount());
+        d.setMode(r.mode());
+        d.setReceiptRef(r.ref());
+        log.log(actor, "Donation " + d.getReferenceNo() + " received — ₹ " + r.amount().toPlainString());
+        return donations.save(d);
+    }
+
+    @Transactional
+    public Donation cancel(Long id, String actor) {
+        Donation d = donations.findById(id).orElseThrow(() -> ApiException.notFound("Donation not found"));
+        if (d.getStatus() != DonationStatus.AWAITING_PAYMENT) throw ApiException.conflict("Only a pledge that is awaiting payment can be cancelled");
+        d.setStatus(DonationStatus.CANCELLED);
+        log.log(actor, "Donation pledge " + d.getReferenceNo() + " cancelled");
+        return donations.save(d);
+    }
+}
