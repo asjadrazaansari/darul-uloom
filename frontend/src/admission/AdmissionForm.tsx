@@ -130,7 +130,7 @@ function Field({
         {required && <span className="text-gold"> *</span>}
       </span>
       <div className="mt-2">{children}</div>
-      {error && <span className="mt-1.5 block text-xs text-clay">{error}</span>}
+      {error && <span data-error className="mt-1.5 block text-xs text-clay">{error}</span>}
     </>
   );
   return group ? <div className={className}>{inner}</div> : <label className={`block ${className}`}>{inner}</label>;
@@ -173,6 +173,13 @@ export default function AdmissionForm({
   const topRef = useRef<HTMLDivElement>(null);
 
   const scrollTop = () => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  /** on phones the error can be screens below the top of the form — bring it into view */
+  const scrollToError = () =>
+    window.setTimeout(() => {
+      const el = topRef.current?.querySelector("[data-error]");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      else scrollTop();
+    }, 60);
 
   const setStudent = (k: keyof StudentInfo, v: string) =>
     setD((p) => ({ ...p, student: { ...p.student, [k]: v } }));
@@ -250,7 +257,7 @@ export default function AdmissionForm({
     const e = validate(step, d);
     setErrors(e);
     if (Object.keys(e).length) {
-      scrollTop();
+      scrollToError();
       return;
     }
     const n = Math.min(step + 1, STEPS.length - 1);
@@ -271,7 +278,7 @@ export default function AdmissionForm({
       if (Object.keys(e).length) {
         setErrors(e);
         setStep(i);
-        scrollTop();
+        scrollToError();
         return;
       }
     }
@@ -304,7 +311,7 @@ export default function AdmissionForm({
   const parentBlock = (who: Who) => {
     const p = d[who];
     return (
-      <div className="border border-line bg-cream/60 p-5">
+      <div className="border border-line bg-cream/60 p-4 sm:p-5">
         <SubHead>{who === "father" ? "Father's Details" : "Mother's Details"}</SubHead>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Full Name" required error={errors[`${who}.fullName`]} className="sm:col-span-2">
@@ -374,10 +381,10 @@ export default function AdmissionForm({
   };
 
   return (
-    <div ref={topRef} className="grid scroll-mt-28 gap-8 lg:grid-cols-[250px_1fr]">
+    <div ref={topRef} className="grid scroll-mt-28 gap-4 lg:grid-cols-[250px_1fr] lg:gap-8">
       {/* stepper */}
       <aside className="h-fit lg:sticky lg:top-28">
-        <div className="border border-line bg-paper p-5">
+        <div className="border border-line bg-paper p-4 lg:p-5">
           <p className="eyebrow">Application · {Math.round(((step + 1) / STEPS.length) * 100)}%</p>
           <div className="mt-3 h-1 w-full bg-linen">
             <div
@@ -385,19 +392,19 @@ export default function AdmissionForm({
               style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
             />
           </div>
-          <ol className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible">
+          <ol className="mt-4 flex items-center justify-between gap-1 lg:mt-5 lg:flex-col lg:items-stretch lg:justify-start">
             {STEPS.map((s, i) => (
-              <li key={s.key} className="shrink-0">
+              <li key={s.key} className="shrink-0 lg:w-full">
                 <button
                   type="button"
                   disabled={i > maxStep}
                   onClick={() => goTo(i)}
-                  className={`flex w-full items-center gap-3 px-2 py-2 text-left transition ${
-                    i === step ? "bg-cream" : "hover:bg-cream/60"
+                  className={`flex items-center gap-3 p-0.5 text-left transition lg:w-full lg:px-2 lg:py-2 ${
+                    i === step ? "lg:bg-cream" : "lg:hover:bg-cream/60"
                   } disabled:opacity-50`}
                 >
                   <span
-                    className={`grid h-7 w-7 shrink-0 place-items-center text-xs font-semibold transition ${
+                    className={`grid h-8 w-8 shrink-0 place-items-center text-xs font-semibold transition lg:h-7 lg:w-7 ${
                       i < step
                         ? "bg-sage text-paper"
                         : i === step
@@ -407,7 +414,7 @@ export default function AdmissionForm({
                   >
                     {i < step ? "✓" : i + 1}
                   </span>
-                  <span className={`whitespace-nowrap text-sm ${i === step ? "text-ink" : "text-muted"}`}>
+                  <span className={`hidden whitespace-nowrap text-sm lg:inline ${i === step ? "text-ink" : "text-muted"}`}>
                     {s.label}
                   </span>
                 </button>
@@ -421,7 +428,7 @@ export default function AdmissionForm({
       </aside>
 
       {/* panel */}
-      <div className="relative border border-line bg-paper p-6 md:p-10">
+      <div className="relative border border-line bg-paper p-4 sm:p-6 md:p-10">
         {busy && (
           <div className="absolute inset-0 z-10 grid place-items-center bg-paper/92 backdrop-blur-sm">
             <div className="text-center">
@@ -436,8 +443,8 @@ export default function AdmissionForm({
           <p className="eyebrow">
             Step {step + 1} of {STEPS.length}
           </p>
-          <h3 className="mt-2 font-display text-3xl text-ink md:text-4xl">{STEPS[step].title}</h3>
-          <div className="mt-8">
+          <h3 className="mt-2 font-display text-2xl text-ink sm:text-3xl md:text-4xl">{STEPS[step].title}</h3>
+          <div className="mt-6 sm:mt-8">
             {step === 0 && (
               <div className="grid gap-6 md:grid-cols-[1fr_190px]">
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -484,7 +491,7 @@ export default function AdmissionForm({
                     />
                   </Field>
                 </div>
-                <div>
+                <div className="order-first mx-auto w-36 text-center sm:w-40 md:order-last md:mx-0 md:w-auto md:text-left">
                   <span className="block text-[11px] uppercase tracking-[0.16em] text-muted">Student Photograph</span>
                   <label className="group mt-2 flex aspect-[4/5] cursor-pointer flex-col items-center justify-center overflow-hidden border border-dashed border-gold bg-cream text-center transition hover:bg-linen">
                     {d.student.photo ? (
@@ -508,7 +515,7 @@ export default function AdmissionForm({
                     </button>
                   )}
                   {(photoErr || errors["student.photo"]) && (
-                    <p className="mt-2 text-xs text-clay">{photoErr || errors["student.photo"]}</p>
+                    <p data-error className="mt-2 text-xs text-clay">{photoErr || errors["student.photo"]}</p>
                   )}
                 </div>
               </div>
@@ -567,6 +574,7 @@ export default function AdmissionForm({
                   {parentBlock("mother")}
                 </div>
                 <div
+                  data-error={errors.pan ? "" : undefined}
                   className={`mt-5 flex items-start gap-3 border-l-2 px-4 py-3 text-sm ${
                     errors.pan ? "border-clay bg-[#f6ebe1] text-clay" : "border-gold bg-cream text-muted"
                   }`}
@@ -579,7 +587,7 @@ export default function AdmissionForm({
 
             {step === 3 && (
               <div className="grid gap-5 lg:grid-cols-2">
-                <div className="border border-line bg-cream/60 p-5">
+                <div className="border border-line bg-cream/60 p-4 sm:p-5">
                   <SubHead>Previous Madrasa Education</SubHead>
                   <div className="grid gap-4">
                     <Field label="Studied in a Madrasa Before?" required group error={errors["education.hasMadrasa"]}>
@@ -635,7 +643,7 @@ export default function AdmissionForm({
                     )}
                   </div>
                 </div>
-                <div className="border border-line bg-cream/60 p-5">
+                <div className="border border-line bg-cream/60 p-4 sm:p-5">
                   <SubHead>Modern Education</SubHead>
                   <div className="grid gap-4">
                     <Field label="Studied in Modern School?" required group error={errors["education.modern"]}>
@@ -693,13 +701,13 @@ export default function AdmissionForm({
                         key={p.id}
                         type="button"
                         onClick={() => setD((x) => ({ ...x, program: p.title }))}
-                        className={`relative flex gap-4 border p-4 text-left transition ${
+                        className={`relative flex gap-3 border p-3 text-left transition sm:gap-4 sm:p-4 ${p.featured ? "pb-9 sm:pb-4" : ""} ${
                           on
                             ? "border-sage bg-sage/10 shadow-[0_14px_30px_rgba(74,69,60,0.08)]"
                             : "border-line bg-paper hover:border-gold"
                         }`}
                       >
-                        <img src={p.image} alt="" className="h-20 w-20 shrink-0 object-cover" />
+                        <img src={p.image} alt="" className="h-16 w-16 shrink-0 object-cover sm:h-20 sm:w-20" />
                         <div className="min-w-0 pr-6">
                           <p className="text-[10px] uppercase tracking-[0.2em] text-gold">{p.level}</p>
                           <p className="font-display text-xl leading-tight text-ink">{p.title}</p>
@@ -728,7 +736,7 @@ export default function AdmissionForm({
                     <span className="font-semibold text-ink">{selected.title}:</span> {selected.text}
                   </div>
                 )}
-                {errors.program && <p className="mt-3 text-xs text-clay">{errors.program}</p>}
+                {errors.program && <p data-error className="mt-3 text-xs text-clay">{errors.program}</p>}
               </div>
             )}
 
@@ -774,7 +782,7 @@ export default function AdmissionForm({
                           I have read and understood the {label} Terms &amp; Conditions and agree to abide by them.
                         </span>
                       </label>
-                      {errors[`decl.${who}`] && <p className="bg-paper px-5 pb-4 text-xs text-clay">{errors[`decl.${who}`]}</p>}
+                      {errors[`decl.${who}`] && <p data-error className="bg-paper px-5 pb-4 text-xs text-clay">{errors[`decl.${who}`]}</p>}
                     </div>
                   ))}
                 </div>
@@ -795,12 +803,12 @@ export default function AdmissionForm({
           </div>
         </div>
 
-        <div className="mt-10 flex items-center justify-between gap-4 border-t border-line pt-6">
+        <div className="sticky bottom-0 z-[5] -mx-4 -mb-4 mt-8 flex items-center justify-between gap-3 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur sm:static sm:z-auto sm:mx-0 sm:mb-0 sm:mt-10 sm:gap-4 sm:bg-transparent sm:px-0 sm:py-0 sm:pt-6 sm:backdrop-blur-none">
           <button
             type="button"
             onClick={back}
             disabled={step === 0}
-            className="border border-line px-6 py-3 text-[12px] uppercase tracking-[0.2em] text-muted transition hover:border-gold disabled:opacity-40"
+            className="shrink-0 border border-line px-4 py-3 text-[11px] uppercase tracking-[0.14em] text-muted transition hover:border-gold disabled:opacity-40 sm:px-6 sm:text-[12px] sm:tracking-[0.2em]"
           >
             ← Back
           </button>
@@ -808,7 +816,7 @@ export default function AdmissionForm({
             <button
               type="button"
               onClick={next}
-              className="bg-sage px-7 py-3 text-[12px] uppercase tracking-[0.2em] text-paper transition hover:bg-sage-deep"
+              className="flex-1 bg-sage px-5 py-3 text-[11px] uppercase tracking-[0.14em] text-paper transition hover:bg-sage-deep sm:flex-none sm:px-7 sm:text-[12px] sm:tracking-[0.2em]"
             >
               Continue →
             </button>
@@ -817,9 +825,9 @@ export default function AdmissionForm({
               type="button"
               onClick={submit}
               disabled={busy}
-              className="bg-gold px-7 py-3 text-[12px] uppercase tracking-[0.2em] text-paper transition hover:bg-[#b39264]"
+              className="flex-1 bg-gold px-5 py-3 text-[11px] uppercase tracking-[0.14em] text-paper transition hover:bg-[#b39264] sm:flex-none sm:px-7 sm:text-[12px] sm:tracking-[0.2em]"
             >
-              Submit Application
+              Submit<span className="hidden min-[380px]:inline"> Application</span>
             </button>
           )}
         </div>

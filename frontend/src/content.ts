@@ -1,13 +1,13 @@
 export type PageId =
-    | "home"
-    | "about"
-    | "courses"
-    | "admission"
-    | "activities"
-    | "gallery"
-    | "donate"
-    | "sadqa"
-    | "contact";
+  | "home"
+  | "about"
+  | "courses"
+  | "admission"
+  | "activities"
+  | "gallery"
+  | "donate"
+  | "sadqa"
+  | "contact";
 
 export type NavOpts = { program?: string; purpose?: string };
 export type Navigate = (id: PageId, opts?: NavOpts) => void;
@@ -42,7 +42,7 @@ export const ORG = {
     "Maharashtra (M.H.), India",
   ],
   addressFull:
-      "Gut No. 196, Noori Colony, Kharpudi Road, Jalna – 431203, Maharashtra, India",
+    "Gut No. 196, Noori Colony, Kharpudi Road, Jalna – 431203, Maharashtra, India",
   addressShort: "Kharpudi Road, Jalna, Maharashtra, India",
   phone: "+91-XXXXXXXXXX",
   email: "info@darululoomjalna.org",
@@ -55,7 +55,7 @@ export const ORG = {
 };
 
 const px = (id: number, w = 1600) =>
-    `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
 
 export const IMG = {
   foodAid: px(6646882, 1900),
@@ -191,7 +191,7 @@ export const DOC_TAGS: Record<string, string> = {
 };
 
 export const DOC_RULE_NOTE =
-    "Upload a clear photo or PDF of every document. Ration Card or Electricity Bill — any one of the two is enough.";
+  "Upload a clear photo or PDF of every document. Ration Card or Electricity Bill — any one of the two is enough.";
 
 export const ADMISSION_STEPS = [
   {
@@ -220,9 +220,9 @@ export const IMPORTANT_INFO = [
 ];
 
 export const SLIP_NOTICE =
-    "This slip is an acknowledgement of application submission. It is not an admission confirmation.";
+  "This slip is an acknowledgement of application submission. It is not an admission confirmation.";
 export const SLIP_NOTICE_SUB =
-    "Admission will be granted only after institutional review, verification of documents, and completion of the required process.";
+  "Admission will be granted only after institutional review, verification of documents, and completion of the required process.";
 
 export const TERMS_VERSION = "1.0";
 
@@ -589,7 +589,7 @@ export const DONATE_STEPS = [
 
 export const DONATE_NOTICE = "This slip is a donation pledge acknowledgement. It is not a payment receipt.";
 export const DONATE_NOTICE_SUB =
-    "A payment receipt is issued by the office only after the amount is received and verified. Please quote your reference number while paying.";
+  "A payment receipt is issued by the office only after the amount is received and verified. Please quote your reference number while paying.";
 
 export const DONATE_FAQS = [
   {
@@ -653,7 +653,7 @@ export const SADQA_TIMES = ["Morning", "Afternoon", "Evening", "Any time"];
 
 export const SADQA_NOTICE = "This slip acknowledges your request. It is not a confirmation of box allotment.";
 export const SADQA_NOTICE_SUB =
-    "The Trust decides on allotment after verification. A representative will contact you on the number provided.";
+  "The Trust decides on allotment after verification. A representative will contact you on the number provided.";
 
 export const SADQA_FAQS = [
   {

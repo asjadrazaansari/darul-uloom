@@ -640,6 +640,27 @@ button:disabled {
   box-shadow: 0 0 0 3px rgba(196, 165, 116, 0.18);
 }
 
+.field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* phones: 16px inputs stop iOS Safari from zooming the page on focus; bigger tap targets */
+@media (max-width: 639px) {
+  .field {
+    font-size: 1rem;
+  }
+  input.field[type="date"] {
+    min-height: 3rem;
+    -webkit-appearance: none;
+    appearance: none;
+    text-align: left;
+  }
+  .filter-chip {
+    padding: 0.7rem 1.1rem;
+  }
+}
+
 input,
 textarea,
 select,

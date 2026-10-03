@@ -116,7 +116,7 @@ export default function DocumentsStep({ d, errors, onSet, onRemove, onGoPhoto }:
                       : "Optional"}
               </p>
             )}
-            {err && <p className="mt-1 text-xs text-clay">{err}</p>}
+            {err && <p data-error className="mt-1 text-xs text-clay">{err}</p>}
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {isPhoto ? (
@@ -174,7 +174,7 @@ export default function DocumentsStep({ d, errors, onSet, onRemove, onGoPhoto }:
 
       {/* address proof pair */}
       <div
-        className={`mt-6 border p-5 transition ${
+        className={`mt-6 border p-4 transition sm:p-5 ${
           eitherDone ? "border-sage bg-sage/5" : errors["doc.either"] ? "border-clay" : "border-gold"
         }`}
       >
@@ -192,7 +192,7 @@ export default function DocumentsStep({ d, errors, onSet, onRemove, onGoPhoto }:
           </span>
         </div>
         <ul className="mt-4 grid gap-3 md:grid-cols-2">{EITHER_DOCS.map(row)}</ul>
-        {errors["doc.either"] && <p className="mt-3 text-xs text-clay">{errors["doc.either"]}</p>}
+        {errors["doc.either"] && <p data-error className="mt-3 text-xs text-clay">{errors["doc.either"]}</p>}
       </div>
 
       <div className="mt-6 h-1 w-full bg-linen">

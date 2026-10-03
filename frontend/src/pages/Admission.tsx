@@ -189,13 +189,13 @@ export default function Admission({
           </section>
 
           {/* form */}
-          <section id="apply" className="scroll-mt-20 bg-linen px-4 py-24 sm:px-5 lg:px-8">
+          <section id="apply" className="scroll-mt-20 bg-linen px-3 py-14 sm:px-5 sm:py-24 lg:px-8">
             <SectionHead
               kicker="Online Application"
               title="Admission Application Form"
               sub="Fields marked * are required. Your acknowledgement slip is generated as soon as you submit."
             />
-            <div className="mx-auto mt-12 max-w-6xl">
+            <div className="mx-auto mt-8 max-w-6xl sm:mt-12">
               <AdmissionForm initialProgram={initialProgram} onSubmitted={openSlip} />
             </div>
           </section>
