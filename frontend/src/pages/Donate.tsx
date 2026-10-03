@@ -26,13 +26,35 @@ type Errors = Record<string, string>;
 const btnSolid =
   "inline-block bg-sage px-7 py-3.5 text-[12px] uppercase tracking-[0.22em] text-paper transition hover:bg-sage-deep";
 
+function CopyBtn({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  const copy = () => {
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setDone(true);
+        window.setTimeout(() => setDone(false), 1500);
+      })
+      .catch(() => {});
+  };
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="ml-2 shrink-0 border border-line px-2 py-0.5 align-middle text-[10px] uppercase tracking-[0.14em] text-muted transition hover:border-gold"
+    >
+      {done ? "Copied" : "Copy"}
+    </button>
+  );
+}
+
 function PaymentCard() {
-  const rows: [string, string][] = [
+  // [label, value, show a copy button]
+  const rows: [string, string, boolean?][] = [
     ["Account Name", PAYMENT.accountName],
     ["Bank", PAYMENT.bank],
-    ["Branch", PAYMENT.branch],
-    ["Account Number", PAYMENT.accountNo],
-    ["IFSC Code", PAYMENT.ifsc],
+    ["Account Number", PAYMENT.accountNo, true],
+    ["IFSC Code", PAYMENT.ifsc, true],
   ];
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -42,17 +64,19 @@ function PaymentCard() {
         </div>
         <table className="w-full border-collapse text-sm">
           <tbody>
-            {rows.map(([k, v]) => (
+            {rows.map(([k, v, copy]) => (
               <tr key={k} className="border-b border-line last:border-b-0">
-                <td className="w-40 bg-cream px-5 py-3.5 align-top text-[11px] uppercase tracking-[0.14em] text-muted">{k}</td>
-                <td className="px-5 py-3.5 font-medium text-ink">{v}</td>
+                <td className="w-28 bg-cream px-3 py-3.5 align-top text-[11px] uppercase tracking-[0.14em] text-muted sm:w-40 sm:px-5">{k}</td>
+                <td className="break-words px-3 py-3.5 font-medium text-ink sm:px-5">
+                  {v}
+                  {copy && <CopyBtn text={v} />}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="border-t border-line bg-cream px-5 py-3 text-xs leading-6 text-muted">
-          Account number and IFSC will be shown here once the Trust confirms them. Please write your reference number in the
-          payment remark.
+          If you have a pledge reference number, please write it in the payment remark.
         </p>
       </Reveal>
 
@@ -60,17 +84,21 @@ function PaymentCard() {
         <div className="bg-sage-deep px-6 py-3 text-paper">
           <p className="text-[11px] uppercase tracking-[0.22em]">UPI · Cash · Cheque / DD</p>
         </div>
-        <div className="grid gap-5 p-6 sm:grid-cols-[150px_1fr]">
-          <div className="grid aspect-square place-items-center border border-dashed border-gold bg-cream p-3 text-center">
-            <span className="text-[11px] uppercase leading-5 tracking-[0.14em] text-muted">
-              UPI QR
-              <br />
-              <span className="text-gold">to be added</span>
-            </span>
+        <div className="grid gap-5 p-5 sm:grid-cols-[180px_1fr] sm:p-6">
+          <div className="mx-auto w-full max-w-[220px] sm:max-w-none">
+            <img src={PAYMENT.qr} alt="UPI QR code of the Trust" className="aspect-square w-full border border-line bg-white" />
+            <a
+              href={PAYMENT.qr}
+              download="Aalahazrat-Society-UPI-QR.png"
+              className="mt-2 block text-center text-[10px] uppercase tracking-[0.16em] text-sage-deep underline underline-offset-4"
+            >
+              Save QR image
+            </a>
           </div>
-          <div className="space-y-3 text-sm leading-7 text-muted">
+          <div className="min-w-0 space-y-3 text-sm leading-7 text-muted">
             <p>
-              <span className="font-semibold text-ink">UPI:</span> {PAYMENT.upi || "The Trust's UPI ID will be shared by the office."}
+              <span className="font-semibold text-ink">UPI ID:</span> <span className="break-all">{PAYMENT.upi}</span>
+              <CopyBtn text={PAYMENT.upi} />
             </p>
             <p>
               <span className="font-semibold text-ink">In person:</span> {ORG.addressShort}. A written receipt is given on the spot.
@@ -202,6 +230,19 @@ export default function Donate({ onNavigate, initialPurpose = "" }: { onNavigate
     setEsaal("");
     window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   };
+
+  const paymentSection = (bg: string) => (
+    <section className={`${bg} px-5 py-24 lg:px-8`}>
+      <SectionHead
+        kicker="Payment Details"
+        title="Where to Send Your Donation"
+        sub="Pay directly by UPI or bank transfer. If you make a pledge below, quote its reference number in the payment remark."
+      />
+      <div className="mx-auto mt-12 max-w-6xl">
+        <PaymentCard />
+      </div>
+    </section>
+  );
 
   return (
     <div>
@@ -355,6 +396,9 @@ export default function Donate({ onNavigate, initialPurpose = "" }: { onNavigate
               ))}
             </div>
           </section>
+
+          {/* payment details — before the form */}
+          {paymentSection("bg-linen")}
 
           {/* form */}
           <section id="give" className="relative scroll-mt-20 overflow-hidden bg-parchment px-4 py-24 sm:px-5 lg:px-8">
@@ -528,13 +572,8 @@ export default function Donate({ onNavigate, initialPurpose = "" }: { onNavigate
         </>
       )}
 
-      {/* payment details */}
-      <section className="px-5 py-24 lg:px-8">
-        <SectionHead kicker="Payment Details" title="Where to Send Your Donation" sub="Quote your pledge reference number in the payment remark." />
-        <div className="mx-auto mt-12 max-w-6xl">
-          <PaymentCard />
-        </div>
-      </section>
+      {/* after a pledge the slip is shown instead of the page, so the payment details follow it */}
+      {rec && paymentSection("")}
 
       {/* faq */}
       <section className="bg-linen px-5 py-24 lg:px-8">

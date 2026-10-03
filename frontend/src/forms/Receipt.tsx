@@ -195,16 +195,18 @@ export function DonationSlip({ rec }: { rec: DonationRecord }) {
             {showUpi && (
               <p className="text-[12.5px] leading-6 text-muted">
                 Pay by UPI to{" "}
-                <span className="font-semibold text-ink">{PAYMENT.upi || "the Trust's UPI ID (shared by the office)"}</span>{" "}
+                <span className="break-all font-semibold text-ink">{PAYMENT.upi}</span>{" "}
                 and write <span className="font-semibold text-ink">{rec.no}</span> in the remark.
               </p>
+            )}
+            {showUpi && PAYMENT.qr && (
+              <img src={PAYMENT.qr} alt="UPI QR code" className="mt-3 h-32 w-32 border border-line print:h-28 print:w-28" />
             )}
             {showBank && (
               <Rows
                 rows={[
                   ["Account Name", PAYMENT.accountName],
                   ["Bank", PAYMENT.bank],
-                  ["Branch", PAYMENT.branch],
                   ["Account Number", PAYMENT.accountNo],
                   ["IFSC", PAYMENT.ifsc],
                 ]}

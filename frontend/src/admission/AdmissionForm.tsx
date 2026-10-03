@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import {
   DOCUMENTS,
   MEDIUMS,
+  ORG,
   PARENT_TERMS,
   PROGRAMMES,
   STANDARDS,
@@ -423,7 +424,7 @@ export default function AdmissionForm({
           </ol>
         </div>
         <div className="mt-4 hidden border border-line bg-paper p-5 text-xs leading-6 text-muted lg:block">
-          Need help? Write to <span className="text-ink">info@darululoomjalna.org</span>
+          Need help? Write to <span className="break-all text-ink">{ORG.email}</span>
         </div>
       </aside>
 

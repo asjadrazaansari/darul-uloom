@@ -44,8 +44,8 @@ export const ORG = {
   addressFull:
     "Gut No. 196, Noori Colony, Kharpudi Road, Jalna – 431203, Maharashtra, India",
   addressShort: "Kharpudi Road, Jalna, Maharashtra, India",
-  phone: "+91-XXXXXXXXXX",
-  email: "info@darululoomjalna.org",
+  phone: "+91-9423652786",
+  email: "aalahazrattrusts@gmail.com",
   website: "www.darululoomjalna.org",
   session: "2026 – 27",
   appPrefix: "DRLM-2026-",
@@ -555,16 +555,16 @@ export const DONATE_AMOUNTS = [500, 1000, 2500, 5000, 10000, 25000];
 export const PAY_MODES = ["UPI", "Bank Transfer", "Cash at Office", "Cheque / DD"];
 
 /**
- * Payment details — fill these in when the Trust confirms its account.
- * Leave `upi` empty until a real UPI ID is available; the QR code then stays hidden.
+ * Direct payment details (bank + UPI QR) — shown on the Donate page and on the pledge slip.
+ * Temporary: remove these once the Cashfree online payment is live.
  */
 export const PAYMENT = {
-  accountName: ORG.trust,
-  bank: "Bank name — to be added",
-  branch: "Jalna, Maharashtra",
-  accountNo: "XXXXXXXXXXXX",
-  ifsc: "XXXX0XXXXXX",
-  upi: "",
+  accountName: "Aalahazrat Educational and Welfare Society",
+  bank: "AU Small Finance Bank Pvt. Ltd.",
+  accountNo: "2602236012869935",
+  ifsc: "AUBL0002360",
+  upi: "aalahazrateducationalandwelfar3122@aubank",
+  qr: "/images/trust-qr.png",
   donatePrefix: "DON-2026-",
 };
 

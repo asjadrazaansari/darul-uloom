@@ -51,7 +51,15 @@ export default function Contact({ onNavigate }: { onNavigate: Navigate }) {
                   <Star className="mt-1 h-4 w-4 shrink-0 text-gold" />
                   <div>
                     <p className="text-[11px] uppercase tracking-[0.2em] text-sage">{k}</p>
-                    <p className="mt-1 text-sm text-ink">{v}</p>
+                    <p className="mt-1 break-words text-sm text-ink">
+                      {k === "Phone" ? (
+                        <a href={`tel:${v.replace(/[^+\d]/g, "")}`} className="draw-line">{v}</a>
+                      ) : k === "Email" ? (
+                        <a href={`mailto:${v}`} className="draw-line">{v}</a>
+                      ) : (
+                        v
+                      )}
+                    </p>
                   </div>
                 </div>
               ))}
