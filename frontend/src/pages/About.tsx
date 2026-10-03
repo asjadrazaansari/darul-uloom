@@ -1,6 +1,6 @@
 import { PageHeader, Reveal, SectionHead, Star } from "../components";
 import { Logo } from "../logos";
-import { EMBLEMS, FACTS, IMG, NAME_MEANINGS, ORG, type Navigate } from "../content";
+import { EMBLEMS, FACTS, IMG, NAME_MEANINGS, ORG, TRUSTEES, type Navigate } from "../content";
 
 export default function About({ onNavigate }: { onNavigate: Navigate }) {
   return (
@@ -35,7 +35,7 @@ export default function About({ onNavigate }: { onNavigate: Navigate }) {
               <strong className="font-semibold text-ink">{ORG.trust}</strong> at {ORG.addressFull}.
             </p>
             <p className="mt-4 text-base leading-8 text-muted">
-              Students begin with Nazra and Tajweed, memorise the Holy Quran, and progress to Alimiyat, Fazilat and Iftaa —
+              Students begin with Nazra and Tajweed, memorise the Holy Quran, and progress to Alimiyat —
               while their modern schooling is kept in view. Adab, Salah with Jamaat and love of the Prophet ﷺ form the
               heart of daily life.
             </p>
@@ -147,7 +147,7 @@ export default function About({ onNavigate }: { onNavigate: Navigate }) {
           {[
             {
               t: "Ilm — Knowledge",
-              d: "Teach the Holy Quran and the sacred sciences — from Nazra to Iftaa — with authenticity and care.",
+              d: "Teach the Holy Quran and the sacred sciences — from Nazra to Alimiyat — with authenticity and care.",
               img: IMG.quranOpen,
             },
             {
@@ -182,7 +182,7 @@ export default function About({ onNavigate }: { onNavigate: Navigate }) {
             <p className="eyebrow">Administration</p>
             <h2 className="mt-3 font-display text-4xl text-ink md:text-5xl">At a Glance</h2>
             <div className="mt-8 border border-line bg-paper p-7">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-sage">Secretary</p>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-sage">Director General</p>
               <p className="mt-2 font-display text-3xl text-ink">{ORG.secretary}</p>
               <p className="mt-1 text-sm text-muted">{ORG.trust}</p>
               <p className="mt-5 text-sm leading-7 text-muted">
@@ -203,6 +203,33 @@ export default function About({ onNavigate }: { onNavigate: Navigate }) {
             </table>
           </Reveal>
         </div>
+      </section>
+
+      {/* trust members */}
+      <section className="px-5 py-24 lg:px-8">
+        <SectionHead
+          kicker="Trust Members"
+          title="Our Trustees"
+          sub={`${ORG.trust} — Reg. No. ${ORG.regNo} · ${ORG.registeredNo}`}
+        />
+        <ol className="mx-auto mt-12 max-w-3xl divide-y divide-line border border-line bg-paper">
+          {TRUSTEES.map((t, i) => (
+            <li key={t.name}>
+              <Reveal delay={(i % 5) * 60} className="flex items-center gap-4 px-5 py-4 sm:gap-6 sm:px-7">
+                <span className="w-7 shrink-0 font-display text-2xl text-gold">{i + 1}</span>
+                <span className="min-w-0 flex-1 font-display text-lg leading-snug text-ink sm:text-xl">{t.name}</span>
+                {t.role && (
+                  <span className="shrink-0 text-right">
+                    <span className="block text-[10px] uppercase tracking-[0.2em] text-sage">{t.role}</span>
+                    <span className="urdu block text-lg text-sage-deep" style={{ lineHeight: 1.7 }}>
+                      {t.roleUr}
+                    </span>
+                  </span>
+                )}
+              </Reveal>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="px-5 py-24 text-center lg:px-8">

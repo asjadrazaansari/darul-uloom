@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import { DOCUMENTS, DOC_RULE_NOTE } from "../content";
 import {
   EITHER_DOCS,
+  PARENT_PHOTO,
   docRequired,
   docTagFor,
   fmtSize,
@@ -90,7 +91,7 @@ export default function DocumentsStep({ d, errors, onSet, onRemove, onGoPhoto }:
               <p className="text-sm font-semibold text-ink">{name}</p>
               <span
                 className={`px-2 py-0.5 text-[9px] uppercase tracking-[0.16em] ${
-                  tag === "Required"
+                  tag === "Required" || tag === "Father or Mother"
                     ? "bg-gold/25 text-[#8a6a3b]"
                     : tag === "Any one"
                       ? "bg-sage/15 text-sage-deep"
@@ -106,7 +107,13 @@ export default function DocumentsStep({ d, errors, onSet, onRemove, onGoPhoto }:
               </p>
             ) : (
               <p className="mt-1 text-xs text-muted">
-                {isPhoto ? "Upload the photograph in Step 1" : isRequired ? "Not uploaded yet" : "Optional"}
+                {isPhoto
+                  ? "Upload the photograph in Step 1"
+                  : name === PARENT_PHOTO
+                    ? "Photo of Father or Mother — any one"
+                    : isRequired
+                      ? "Not uploaded yet"
+                      : "Optional"}
               </p>
             )}
             {err && <p className="mt-1 text-xs text-clay">{err}</p>}

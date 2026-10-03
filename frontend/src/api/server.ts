@@ -340,6 +340,7 @@ export async function loadApplicationFull(appNo: string): Promise<Application> {
     father: fParent(a.father),
     mother: fParent(a.mother),
     education: {
+      hasMadrasa: str(e.prevMadrasa).trim() || (Array.isArray(e.certificates) && e.certificates.length) ? "Yes" : "No",
       prevMadrasa: str(e.prevMadrasa),
       yearLast: str(e.yearLast),
       course: str(e.course),

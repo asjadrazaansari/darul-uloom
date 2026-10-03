@@ -82,6 +82,10 @@ function validate(step: number, d: Draft): Errors {
     }
   }
   if (step === 3) {
+    if (!d.education.hasMadrasa) e["education.hasMadrasa"] = "Please select Yes or No";
+    if (d.education.hasMadrasa === "Yes" && !d.education.prevMadrasa.trim()) {
+      e["education.prevMadrasa"] = "Madrasa name is required";
+    }
     if (!d.education.modern) e["education.modern"] = "Please select Yes or No";
     if (d.education.modern === "Yes" && !d.education.schoolName.trim()) {
       e["education.schoolName"] = "School name is required";
@@ -179,6 +183,15 @@ export default function AdmissionForm({
       who === "father" ? { ...p, father: { ...p.father, [k]: v } } : { ...p, mother: { ...p.mother, [k]: v } }
     );
   const setEdu = (k: EduText, v: string) => setD((p) => ({ ...p, education: { ...p.education, [k]: v } }));
+  /** madrasa Yes / No — choosing "No" clears the madrasa details so nothing stale is submitted */
+  const setHasMadrasa = (v: string) =>
+    setD((p) => ({
+      ...p,
+      education:
+        v === "No"
+          ? { ...p.education, hasMadrasa: v, prevMadrasa: "", yearLast: "", course: "", certificates: [] }
+          : { ...p.education, hasMadrasa: v },
+    }));
   const toggleCert = (c: string) =>
     setD((p) => {
       const list = p.education.certificates;
@@ -449,7 +462,7 @@ export default function AdmissionForm({
                     <input className="field bg-cream" readOnly value={calcAge(d.student.dob)} placeholder="Auto-calculated" />
                   </Field>
                   <Field label="Gender" required group error={errors["student.gender"]}>
-                    <Toggle options={["Male", "Female"]} value={d.student.gender} onChange={(v) => setStudent("gender", v)} />
+                    <Toggle options={["Male"]} value={d.student.gender} onChange={(v) => setStudent("gender", v)} />
                   </Field>
                   <Field label="Contact Number" required error={errors["student.contact"]}>
                     <input
@@ -569,7 +582,12 @@ export default function AdmissionForm({
                 <div className="border border-line bg-cream/60 p-5">
                   <SubHead>Previous Madrasa Education</SubHead>
                   <div className="grid gap-4">
-                    <Field label="Previous Madrasa Name">
+                    <Field label="Studied in a Madrasa Before?" required group error={errors["education.hasMadrasa"]}>
+                      <Toggle options={["Yes", "No"]} value={d.education.hasMadrasa} onChange={setHasMadrasa} />
+                    </Field>
+                    {d.education.hasMadrasa === "Yes" && (
+                    <>
+                    <Field label="Previous Madrasa Name" required error={errors["education.prevMadrasa"]}>
                       <input
                         className="field"
                         value={d.education.prevMadrasa}
@@ -613,6 +631,8 @@ export default function AdmissionForm({
                         })}
                       </div>
                     </Field>
+                    </>
+                    )}
                   </div>
                 </div>
                 <div className="border border-line bg-cream/60 p-5">

@@ -12,7 +12,7 @@ export default function Courses({ onNavigate }: { onNavigate: Navigate }) {
         kicker="Courses"
         title="Programmes of Study"
         urdu="العلم نور"
-        sub="From Nazra & Tajweed to Iftaa — a complete path of Quranic and Islamic education."
+        sub="Nazra Quran, Hifz e Quran and Alimiyat — a complete path of Quranic and Islamic education."
       />
 
       <section className="px-5 py-16 lg:px-8">
@@ -79,8 +79,8 @@ export default function Courses({ onNavigate }: { onNavigate: Navigate }) {
       })}
 
       <section className="px-5 py-24 lg:px-8">
-        <SectionHead kicker="Curriculum" title="Subjects We Teach" sub="The core sciences studied across our programmes." />
-        <div className="mx-auto mt-12 grid max-w-6xl grid-cols-2 gap-px bg-line md:grid-cols-4">
+        <SectionHead kicker="Curriculum" title="Other Subjects" sub="Along with Deeni education, students also study these subjects." />
+        <div className="mx-auto mt-12 grid max-w-6xl grid-cols-2 gap-px bg-line md:grid-cols-3">
           {SUBJECTS.map((s, i) => (
             <Reveal key={s.en} delay={i * 50} className="pillar bg-paper p-6 text-center">
               <p className="urdu text-2xl text-sage-deep" style={{ lineHeight: 2 }}>

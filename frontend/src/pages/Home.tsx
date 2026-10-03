@@ -69,7 +69,7 @@ export default function Home({ onNavigate }: { onNavigate: Navigate }) {
             </p>
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
               {[
-                ["Secretary", ORG.secretary],
+                ["Director General", ORG.secretary],
                 ["Academic Session", ORG.session],
                 ["Campus", "Noori Colony, Kharpudi Road, Jalna"],
                 ["Motto", "العلم نور — Knowledge is Light"],
@@ -123,7 +123,7 @@ export default function Home({ onNavigate }: { onNavigate: Navigate }) {
         <SectionHead
           kicker="Courses"
           title="Programmes of Study"
-          sub="From the first letters of the Quran to the specialisation of Iftaa — a complete path of sacred knowledge."
+          sub="From the first letters of the Quran to Hifz and Alimiyat — a complete path of sacred knowledge."
         />
         <div className="mx-auto mt-14 grid max-w-7xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {PROGRAMMES.map((p, i) => (

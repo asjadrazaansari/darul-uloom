@@ -283,7 +283,7 @@ export function Footer({ onNavigate }: { onNavigate: Navigate }) {
             <span className="block">Web: {ORG.website}</span>
           </p>
           <p className="mt-3 border-l-2 border-gold pl-3 text-sm text-ink">
-            Secretary: <span className="font-semibold">{ORG.secretary}</span>
+            Director General: <span className="font-semibold">{ORG.secretary}</span>
           </p>
         </div>
       </div>

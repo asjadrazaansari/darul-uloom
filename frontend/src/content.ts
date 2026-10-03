@@ -49,6 +49,9 @@ export const ORG = {
   website: "www.darululoomjalna.org",
   session: "2026 – 27",
   appPrefix: "DRLM-2026-",
+  /** registration numbers of the Trust */
+  regNo: "Jalna/0000135/2024",
+  registeredNo: "F-0013683(JLN)",
 };
 
 const px = (id: number, w = 1600) =>
@@ -77,6 +80,8 @@ export const IMG = {
   goldArches: px(37171405),
   classroom: px(8923152),
   campus: "/images/jamia-campus.jpg",
+  campusFront: "/images/campus-front.jpg",
+  directorGeneral: "/images/director-general-full.jpg",
   hifzClass: "/images/children-learn.jpg",
   books: "/images/islamic-books.jpg",
   calligraphy: "/images/arabic-calligraphy.jpg",
@@ -91,21 +96,21 @@ export type Slide = { image: string; kicker: string; title: string; text: string
 export const HERO_SLIDES: Slide[] = [
   {
     image: IMG.greenDome,
-    kicker: `Session ${ORG.session} · Hifzul Quran Plus`,
+    kicker: `Session ${ORG.session} · Nazra · Hifz · Alimiyat`,
     title: "Admissions Open",
-    text: "Quran memorization with additional Islamic studies. Apply online and receive your acknowledgement slip instantly.",
+    text: "Nazra, Hifz e Quran and Alimiyat along with English, Hindi, Marathi, Maths, Science and Computer. Apply online and receive your acknowledgement slip instantly.",
   },
   {
-    image: IMG.kidsQuran,
+    image: IMG.campusFront,
     kicker: "العلم نور · Knowledge is Light",
     title: "A House of Sacred Knowledge",
     text: "Darul Uloom Razvia Lateefia Misbahul Uloom — nurturing Huffaz and Ulama at Noori Colony, Kharpudi Road, Jalna.",
   },
   {
     image: IMG.quranOpen,
-    kicker: "Nazra · Tajweed · Hifz · Alimiyat",
-    title: "From Nazra to Iftaa",
-    text: "A complete path of Quranic and Islamic education — Nazra & Tajweed, Hifzul Quran, Alimiyat, Fazilat and Iftaa.",
+    kicker: "Nazra · Hifz · Alimiyat",
+    title: "From Nazra to Alimiyat",
+    text: "A complete path of Quranic and Islamic education — Nazra Quran, Hifz e Quran and Alimiyat.",
   },
   {
     image: IMG.jamaArches,
@@ -132,8 +137,8 @@ export type Programme = {
 export const PROGRAMMES: Programme[] = [
   {
     id: "nazra",
-    title: "Nazra & Tajweed",
-    ar: "ناظرہ و تجوید",
+    title: "Nazra Quran",
+    ar: "ناظرہ قرآن",
     level: "Foundation",
     text: "Correct recitation of the Holy Quran — from Qaida to complete Nazra — with the rules of Tajweed, Makharij and daily Masnoon duas.",
     points: ["Noorani Qaida", "Makharij & Tajweed rules", "Complete Nazra", "Namaz & Masnoon duas"],
@@ -141,21 +146,12 @@ export const PROGRAMMES: Programme[] = [
   },
   {
     id: "hifz",
-    title: "Hifzul Quran",
+    title: "Hifz e Quran",
     ar: "حفظ القرآن",
     level: "Full-time",
     text: "Complete memorisation of the Holy Quran under experienced Huffaz, with daily Sabaq, Sabqi and Manzil revision.",
     points: ["Sabaq · Sabqi · Manzil", "Tajweed-based Hifz", "Regular assessment", "Dastar-e-Hifz"],
     image: IMG.kidsQuran2,
-  },
-  {
-    id: "hifz-plus",
-    title: "Hifzul Quran Plus",
-    ar: "حفظ القرآن مع اضافي كورس",
-    level: "Hifz + Islamic Studies",
-    text: "Quran memorization with additional Islamic studies — Hifz together with Urdu, basic Arabic, Aqaid, Fiqh and Seerah.",
-    points: ["Complete Hifz", "Urdu & basic Arabic", "Aqaid & Fiqh", "Seerah & Adab"],
-    image: IMG.hifzClass,
     featured: true,
   },
   {
@@ -166,24 +162,6 @@ export const PROGRAMMES: Programme[] = [
     text: "The classical course of Islamic sciences — Arabic grammar, Fiqh, Hadith, Tafsir and Aqaid — preparing students to serve as Ulama.",
     points: ["Nahw & Sarf", "Fiqh & Usool", "Hadith & Tafsir", "Aqaid-e-Ahle Sunnat"],
     image: IMG.campus,
-  },
-  {
-    id: "fazilat",
-    title: "Fazilat",
-    ar: "فضیلت",
-    level: "Advanced",
-    text: "Advanced studies after Alimiyat — deeper study of Hadith, Tafsir and Fiqh through the classical texts of the Dars-e-Nizami tradition.",
-    points: ["Sihah Sitta", "Tafsir", "Advanced Fiqh", "Research & writing"],
-    image: IMG.elderBoy,
-  },
-  {
-    id: "iftaa",
-    title: "Iftaa",
-    ar: "افتاء",
-    level: "Specialisation",
-    text: "Specialisation in Islamic jurisprudence and fatwa writing in the Razvi scholarly tradition, under the guidance of senior Muftis.",
-    points: ["Fatwa methodology", "Study of Fatawa-e-Razvia", "Contemporary masail", "Supervised practice"],
-    image: IMG.books,
   },
 ];
 
@@ -198,6 +176,7 @@ export const DOCUMENTS = [
   "Ration Card",
   "Electricity Bill",
   "Student Photograph",
+  "Parent / Guardian Photograph",
   "Previous School TC / Marksheet",
   "Madrasa Certificates",
 ];
@@ -208,6 +187,7 @@ export const DOC_TAGS: Record<string, string> = {
   "Electricity Bill": "Any one",
   "Previous School TC / Marksheet": "If school studied",
   "Madrasa Certificates": "If madrasa studied",
+  "Parent / Guardian Photograph": "Father or Mother",
 };
 
 export const DOC_RULE_NOTE =
@@ -247,29 +227,40 @@ export const SLIP_NOTICE_SUB =
 export const TERMS_VERSION = "1.0";
 
 export const STUDENT_TERMS = [
-  "I will attend classes regularly and punctually and follow the timetable of the Darul Uloom.",
-  "I will observe Islamic manners (adab), dress modestly and respect my teachers, staff and fellow students.",
-  "I will offer Salah with Jamaat and take part in the educational and spiritual programmes of the institution.",
-  "I will take care of the books, furniture and property of the institution.",
-  "I will not keep a mobile phone or any prohibited item without permission.",
-  "I understand that the administration may take disciplinary action for serious violations of the rules.",
+  "I will always stay clean and pure in Shariah-compliant attire, be punctual in offering the five daily prayers, and maintain a proper personal appearance.",
+  "I will not roam around the market or city without leave or permission, and I will consider the benefit or harm of this Darul Uloom as my own.",
+  "Respecting all respected teachers and administrators of the Darul Uloom is mandatory for me.",
+  "In the hostel, I will live with mutual unity, harmony, brotherhood, and love with fellow students; quarreling with students will make me liable to severe punishment.",
+  "I will strictly abstain from any unionism, agitation, or strike against the Darul Uloom.",
+  "In case of lack of punctuality in the classroom or failing to memorize/prepare assigned lessons, I will be liable to punishment.",
+  "Obeying the orders of the teachers and the Rector/Principal (Mohtamim) will be my duty, and I will readily respond to their call.",
+  "I will not show any negligence in following the commandments of Islamic Shariah.",
+  "I will not commit any act that causes defamation of teachers or the management, or proves harmful to the institution; otherwise, I will be subject to strict disciplinary action.",
+  "Interfering in any administrative matters of the Darul Uloom is strictly prohibited; doing so will result in strict disciplinary proceedings.",
+  "Any protest or objection against punishment for an offense will itself be considered an offense.",
 ];
 
 export const PARENT_TERMS = [
-  "The information and documents provided in this application are true and complete to the best of my knowledge.",
-  "I will cooperate with the institution regarding my ward's attendance, conduct and progress.",
-  "I will attend parent meetings when called and inform the office of any change in address or contact number.",
-  "I accept that admission is subject to institutional review, verification of documents and completion of the required process.",
-  "I agree to abide by the rules and decisions of the administration of the Darul Uloom.",
+  "Guardians reacting aggressively or severely to every petty complaint made by the student will be considered an offense in principle.",
+  "If guardians have any need, query, or complaint, they must meet directly with the Rector/Principal (Mohtamim) rather than the teaching staff.",
+  "If leave is required for the student under special circumstances, an application must be submitted to the Rector; upon approval, guardians must accompany the student when taking them and when bringing them back.",
+  "It is prohibited to interfere in matters between teachers and students or among students themselves, or to enter the classrooms directly during visitations.",
+  "Behaving harshly or aggressively with teachers or other students will be deemed a violation of institutional rules.",
+  "A student leaving for home without authorized leave, or being taken by guardians without permission, is an offense subject to mandatory disciplinary action.",
+  "Attendance is mandatory whenever the Rector or teachers summon the guardians.",
+  "Overstaying at home beyond approved leave days will result in certain cancellation of admission.",
+  "The institution bears no responsibility if a student leaves the madrasa premises without leave or permission.",
+  "Guardians are required to visit once a week, or at least once every two weeks.",
+  "Just like the student, it is the religious and communal duty of the guardians to consider the madrasa's well-being and losses as their own.",
 ];
 
 export const MEDIUMS = ["Urdu", "Marathi", "English", "Hindi", "Semi-English"];
 export const STANDARDS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
 
 export const STATS = [
-  { n: 6, suffix: "", label: "Programmes of Study", note: "Nazra to Iftaa", plain: false },
-  { n: 4, suffix: "", label: "Sanad Courses", note: "Hifz · Alimiyat · Fazilat · Iftaa", plain: false },
-  { n: 9, suffix: "", label: "Admission Documents", note: "One simple checklist", plain: false },
+  { n: 3, suffix: "", label: "Programmes of Study", note: "Nazra to Alimiyat", plain: false },
+  { n: 2, suffix: "", label: "Sanad Courses", note: "Hifz · Alimiyat", plain: false },
+  { n: 10, suffix: "", label: "Admission Documents", note: "One simple checklist", plain: false },
   { n: 2026, suffix: "–27", label: "Academic Session", note: "Admissions open", plain: true },
 ];
 
@@ -278,11 +269,11 @@ export const STATS = [
 /* ------------------------------------------------------------------ */
 export const LEGACY_TABS = [
   {
-    id: "aala-hazrat",
-    label: "Aala Hazrat",
-    title: "Imam Ahmad Raza Khan Fazil-e-Barelvi",
-    text: "The Society carries the blessed name of Aala Hazrat Imam Ahmad Raza Khan (1856 – 1921) — the great jurist of Bareilly Shareef, author of Kanz-ul-Iman and Fatawa-e-Razvia, and poet of “Mustafa Jaan-e-Rehmat pe Lakhon Salam”. His love for the Prophet ﷺ and devotion to knowledge is the spirit of our work.",
-    image: IMG.calligraphy,
+    id: "administration",
+    label: "Administration",
+    title: "Director General: Ghulam Jilani Misbahi",
+    text: "The Trust and the Darul Uloom are administered under the Director General, Ghulam Jilani Misbahi. Parents, well-wishers and scholars are welcome to visit the campus on Kharpudi Road, Jalna and join this journey of knowledge.",
+    image: IMG.directorGeneral,
   },
   {
     id: "trust",
@@ -295,15 +286,8 @@ export const LEGACY_TABS = [
     id: "darul-uloom",
     label: "Darul Uloom",
     title: "Darul Uloom Razvia Lateefia Misbahul Uloom",
-    text: "A seminary where children and youth learn Nazra, Tajweed and Hifz and progress to the higher sciences of Alimiyat, Fazilat and Iftaa — with adab, discipline and love of the Sunnah. Its emblem carries the Green Dome, a candle of guidance and the words العلم نور.",
+    text: "A seminary where children and youth learn Nazra and Hifz and progress to the higher sciences of Alimiyat — with adab, discipline and love of the Sunnah. Its emblem carries the Green Dome, a candle of guidance and the words العلم نور.",
     image: IMG.campus,
-  },
-  {
-    id: "administration",
-    label: "Administration",
-    title: "Secretary: Ghulam Jilani Misbahi",
-    text: "The Trust and the Darul Uloom are administered under the Secretary, Ghulam Jilani Misbahi. Parents, well-wishers and scholars are welcome to visit the campus on Kharpudi Road, Jalna and join this journey of knowledge.",
-    image: IMG.garden,
   },
 ];
 
@@ -385,22 +369,37 @@ export const EMBLEMS = [
 export const FACTS: [string, string][] = [
   ["Institution", ORG.name],
   ["Run by", ORG.trust],
-  ["Secretary", ORG.secretary],
+  ["Trust Registration No", ORG.regNo],
+  ["Trust Registered No", ORG.registeredNo],
+  ["Director General", ORG.secretary],
   ["Address", ORG.addressFull],
   ["Academic Session", ORG.session],
   ["Email", ORG.email],
   ["Website", ORG.website],
 ];
 
+export type Trustee = { name: string; role?: string; roleUr?: string };
+
+/** Trust members, in the order of the Trust's list. */
+export const TRUSTEES: Trustee[] = [
+  { name: "Shafi Ahmed Manzoor Ahmed Baghban", role: "President", roleUr: "صدر" },
+  { name: "Mohammad Hanif Mohammad Ibrahim Baghban", role: "Vice President", roleUr: "نائب صدر" },
+  { name: "Abdul Wahab Abdul Latif Baghban", role: "Secretary", roleUr: "سیکریٹری" },
+  { name: "Ghulam Jilani Abdul Hamid Ansari", role: "Joint Secretary", roleUr: "نائب سیکریٹری" },
+  { name: "Faiyaz Ahmed Masood Ahmed", role: "Treasurer", roleUr: "خازن" },
+  { name: "Sajid Miyan Abdul Ghafoor Baghban" },
+  { name: "Nasir Miyan Ishaq Miyan Baghban" },
+  { name: "Mohammad Gaus Mohammad Hussain Baghban" },
+  { name: "Mohammad Anees Mohammad Ibrahim Baghban" },
+];
+
 export const SUBJECTS = [
-  { en: "Quran & Tajweed", ar: "قرآن و تجوید" },
-  { en: "Hadith", ar: "حدیث" },
-  { en: "Fiqh", ar: "فقہ" },
-  { en: "Aqaid", ar: "عقائد" },
-  { en: "Tafsir", ar: "تفسیر" },
-  { en: "Arabic Grammar", ar: "نحو و صرف" },
-  { en: "Urdu Language", ar: "اردو" },
-  { en: "Seerah & Adab", ar: "سیرت و ادب" },
+  { en: "English", ar: "انگریزی" },
+  { en: "Hindi", ar: "ہندی" },
+  { en: "Marathi", ar: "مراٹھی" },
+  { en: "Maths", ar: "ریاضی" },
+  { en: "Science", ar: "سائنس" },
+  { en: "Computer", ar: "کمپیوٹر" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -487,11 +486,7 @@ export const FAQS = [
   },
   {
     q: "Which documents are required?",
-    a: "You upload every document in the form (photo or PDF): Student Aadhaar, Father Aadhaar, Mother Aadhaar, Parent PAN (at least one of Father or Mother), Student Photograph, Previous School TC / Marksheet and Madrasa Certificates. For address proof, Ration Card or Electricity Bill — any one of the two is enough.",
-  },
-  {
-    q: "What is Hifzul Quran Plus?",
-    a: "Hifzul Quran Plus (حفظ القرآن مع اضافي كورس) is Quran memorization with additional Islamic studies — the student completes Hifz along with essential deeni knowledge.",
+    a: "You upload every document in the form (photo or PDF): Student Aadhaar, Father Aadhaar, Mother Aadhaar, Parent PAN (at least one of Father or Mother), Student Photograph, Parent / Guardian Photograph (Father or Mother), Previous School TC / Marksheet and Madrasa Certificates. For address proof, Ration Card or Electricity Bill — any one of the two is enough.",
   },
   {
     q: "Is the student's school education considered?",
@@ -499,7 +494,7 @@ export const FAQS = [
   },
   {
     q: "How can I check my application status?",
-    a: "Use “Check Application Status” on the Admission page with your application number, or scan the QR code printed on your slip. Further communication, if required, will be provided by the institution.",
+    a: "Please keep your acknowledgement slip safe and contact the office with your application number. Further communication, if required, will be provided by the institution.",
   },
   {
     q: "Where is the Darul Uloom located?",
@@ -679,7 +674,7 @@ export const SADQA_FAQS = [
   },
   {
     q: "How do I check my request?",
-    a: "Use “Check Request Status” on the Sadqa Box page with your request number, or scan the QR code on your slip.",
+    a: "Please keep your slip safe and contact the office with your request number.",
   },
 ];
 

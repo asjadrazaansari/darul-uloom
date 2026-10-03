@@ -19,7 +19,7 @@ export default function Contact({ onNavigate }: { onNavigate: Navigate }) {
     ["Phone", ORG.phone],
     ["Email", ORG.email],
     ["Website", ORG.website],
-    ["Secretary", ORG.secretary],
+    ["Director General", ORG.secretary],
   ];
 
   return (

@@ -8,7 +8,7 @@ public final class Catalog {
     private Catalog() {}
 
     public static final List<String> PROGRAMMES = List.of(
-        "Nazra & Tajweed", "Hifzul Quran", "Hifzul Quran Plus", "Alimiyat", "Fazilat", "Iftaa");
+        "Nazra Quran", "Hifz e Quran", "Alimiyat");
 
     /** Labels of the admission documents (the student photograph is uploaded separately as "photo"). */
     public static final String STUDENT_AADHAAR = "Student Aadhaar";
@@ -17,12 +17,13 @@ public final class Catalog {
     public static final String PARENT_PAN = "Parent PAN (Father/Mother)";
     public static final String RATION_CARD = "Ration Card";
     public static final String ELECTRICITY_BILL = "Electricity Bill";
+    public static final String PARENT_PHOTO = "Parent / Guardian Photograph";
     public static final String SCHOOL_TC = "Previous School TC / Marksheet";
     public static final String MADRASA_CERTS = "Madrasa Certificates";
 
     public static final List<String> APPLICATION_DOCUMENTS = List.of(
         STUDENT_AADHAAR, FATHER_AADHAAR, MOTHER_AADHAAR, PARENT_PAN,
-        RATION_CARD, ELECTRICITY_BILL, SCHOOL_TC, MADRASA_CERTS);
+        PARENT_PHOTO, RATION_CARD, ELECTRICITY_BILL, SCHOOL_TC, MADRASA_CERTS);
 
     public static final List<String> TEACHER_DOCUMENTS = List.of(
         "Aadhaar Card", "PAN Card", "Educational Certificates", "Photograph",

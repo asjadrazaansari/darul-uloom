@@ -128,6 +128,7 @@ public class ApplicationService {
         for (String need : List.of(Catalog.STUDENT_AADHAAR, Catalog.FATHER_AADHAAR, Catalog.MOTHER_AADHAAR, Catalog.PARENT_PAN)) {
             if (!up.containsKey(need)) p.add(need + " is required");
         }
+        if (!up.containsKey(Catalog.PARENT_PHOTO)) p.add("Photograph of the father or mother / guardian is required");
         if (!up.containsKey(Catalog.RATION_CARD) && !up.containsKey(Catalog.ELECTRICITY_BILL)) {
             p.add("Upload either the Ration Card or the Electricity Bill (any one)");
         }

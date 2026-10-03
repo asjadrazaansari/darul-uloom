@@ -91,7 +91,7 @@ export default function Slip({ app }: { app: Application }) {
             <h2 className="font-display text-xl font-semibold leading-tight text-ink sm:text-3xl">{ORG.name}</h2>
             <p className="mt-1 font-display text-base text-sage-deep sm:text-xl">{ORG.trust}</p>
             <p className="mt-1 text-[11.5px] text-muted sm:text-[13px]">{ORG.addressShort}</p>
-            <p className="text-[11.5px] text-muted sm:text-[13px]">Secretary: {ORG.secretary}</p>
+            <p className="text-[11.5px] text-muted sm:text-[13px]">Director General: {ORG.secretary}</p>
           </div>
           <Logo kind="society" className="h-16 w-16 shrink-0 sm:h-24 sm:w-24" />
         </header>
@@ -222,6 +222,7 @@ export default function Slip({ app }: { app: Application }) {
                   <tbody>
                     {(
                       [
+                        ["Studied in Madrasa?", e.hasMadrasa],
                         ["Previous Madrasa Name", e.prevMadrasa],
                         ["Year Last Attended", e.yearLast],
                         ["Course / Study Details", e.course],

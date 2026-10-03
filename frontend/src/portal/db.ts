@@ -1109,7 +1109,7 @@ export async function loadDemoData(who: string) {
       return id;
     });
     const names = ["Mohammad Ahmed", "Abdullah Khan", "Zaid Shaikh", "Bilal Pathan", "Usman Ansari", "Hamza Qureshi", "Yusuf Sayyed", "Ibrahim Mulla", "Saad Siddiqui", "Ayaan Khan"];
-    const progs = ["Hifzul Quran Plus", "Hifzul Quran", "Nazra & Tajweed", "Alimiyat"];
+    const progs = ["Hifz e Quran", "Nazra Quran", "Alimiyat"];
     const sIds: string[] = [];
     let h = 0;
     names.forEach((name, i) => {

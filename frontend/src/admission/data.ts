@@ -32,6 +32,8 @@ export type ParentInfo = {
 };
 
 export type EducationInfo = {
+  /** "Yes" | "No" — whether the student studied in a madrasa before */
+  hasMadrasa: string;
   prevMadrasa: string;
   yearLast: string;
   course: string;
@@ -89,7 +91,7 @@ const emptyParent = (): ParentInfo => ({
 
 export function emptyDraft(program = ""): Draft {
   return {
-    student: { fullName: "", dob: "", gender: "", contact: "", email: "", photo: "" },
+    student: { fullName: "", dob: "", gender: "Male", contact: "", email: "", photo: "" },
     address: {
       address: "",
       mohalla: "",
@@ -103,6 +105,7 @@ export function emptyDraft(program = ""): Draft {
     father: emptyParent(),
     mother: emptyParent(),
     education: {
+      hasMadrasa: "",
       prevMadrasa: "",
       yearLast: "",
       course: "",
@@ -155,6 +158,9 @@ export function saveApplication(app: Application) {
 /* ------------------------------------------------------------------ */
 /*  Documents                                                          */
 /* ------------------------------------------------------------------ */
+/** Photograph of either parent / guardian (any one of them is enough). */
+export const PARENT_PHOTO = "Parent / Guardian Photograph";
+
 /** Address proof — any ONE of these two is enough. */
 export const EITHER_DOCS = ["Ration Card", "Electricity Bill"];
 
@@ -176,6 +182,7 @@ export function docRequired(d: DocHolder, name: string): boolean {
 
 export function docTagFor(d: DocHolder, name: string): string {
   if (EITHER_DOCS.includes(name)) return "Any one";
+  if (name === PARENT_PHOTO) return "Father or Mother";
   if (name === "Previous School TC / Marksheet") return d.education.modern === "Yes" ? "Required" : "If school studied";
   if (name === "Madrasa Certificates") return docRequired(d, name) ? "Required" : "If madrasa studied";
   return "Required";

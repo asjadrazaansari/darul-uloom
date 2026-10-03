@@ -7,7 +7,7 @@ export const PAGE_META: Record<PageId, Meta> = {
   home: {
     title: "Darul Uloom Razvia Lateefia Misbahul Uloom | Jalna",
     description:
-      "Islamic seminary in Jalna, Maharashtra run by Aalahazrat Educational and Welfare Society. Nazra, Hifz, Alimiyat, Fazilat and Iftaa. Admissions open for 2026–27.",
+      "Islamic seminary in Jalna, Maharashtra run by Aalahazrat Educational and Welfare Society. Nazra, Hifz and Alimiyat. Admissions open for 2026–27.",
   },
   about: {
     title: "About Us | Darul Uloom Razvia Lateefia Misbahul Uloom",
@@ -15,9 +15,9 @@ export const PAGE_META: Record<PageId, Meta> = {
       "The story, emblems and mission of Darul Uloom Razvia Lateefia Misbahul Uloom and the Aalahazrat Educational and Welfare Society, Jalna.",
   },
   courses: {
-    title: "Courses: Nazra to Iftaa | Darul Uloom Jalna",
+    title: "Courses: Nazra, Hifz & Alimiyat | Darul Uloom Jalna",
     description:
-      "Nazra & Tajweed, Hifzul Quran, Hifzul Quran Plus, Alimiyat, Fazilat and Iftaa — programmes of study at Darul Uloom Razvia Lateefia Misbahul Uloom, Jalna.",
+      "Nazra Quran, Hifz e Quran and Alimiyat — programmes of study at Darul Uloom Razvia Lateefia Misbahul Uloom, Jalna.",
   },
   admission: {
     title: "Admission 2026–27 | Darul Uloom Jalna",

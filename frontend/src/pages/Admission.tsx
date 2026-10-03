@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Counter, PageHeader, Reveal, SectionHead, Star } from "../components";
 import {
@@ -16,7 +16,7 @@ import {
 } from "../content";
 import AdmissionForm from "../admission/AdmissionForm";
 import Slip from "../admission/Slip";
-import { findApplication, fmtDate, type Application } from "../admission/data";
+import { type Application } from "../admission/data";
 
 function SlipView({ app, onNew }: { app: Application; onNew: () => void }) {
   return (
@@ -61,95 +61,6 @@ function SlipView({ app, onNew }: { app: Application; onNew: () => void }) {
   );
 }
 
-import { SERVER } from "../api/client";
-import ServerStatusCheck from "./ServerStatusCheck";
-
-/** server mode: a status look-up needs the number AND the registered mobile; demo mode keeps the local look-up */
-function StatusCheck(props: { initial: string; onOpen: (a: Application) => void }) {
-  return SERVER ? <ServerStatusCheck kind="application" initial={props.initial} /> : <LocalStatusCheck {...props} />;
-}
-
-function LocalStatusCheck({ initial, onOpen }: { initial: string; onOpen: (a: Application) => void }) {
-  const [q, setQ] = useState(initial);
-  const [res, setRes] = useState<Application | "none" | null>(() =>
-    initial ? (findApplication(initial) ?? "none") : null
-  );
-
-  const check = (e: FormEvent) => {
-    e.preventDefault();
-    if (!q.trim()) return;
-    setRes(findApplication(q) ?? "none");
-  };
-
-  return (
-    <section id="status" className="scroll-mt-24 px-5 py-24 lg:px-8">
-      <div className="relative mx-auto grid max-w-6xl items-center gap-10 overflow-hidden border border-line bg-paper p-7 md:p-12 lg:grid-cols-2">
-        <div className="pattern-veil pointer-events-none absolute inset-0" />
-        <Reveal className="relative">
-          <p className="eyebrow">Track Your Application</p>
-          <h2 className="mt-3 font-display text-4xl text-ink">Check Application Status</h2>
-          <p className="mt-4 text-sm leading-7 text-muted">
-            Enter the application number printed on your acknowledgement slip (for example{" "}
-            <span className="text-ink">DRLM-2026-000123</span>) or scan the QR code on the slip.
-          </p>
-        </Reveal>
-        <div className="relative">
-          <form onSubmit={check} className="flex flex-col gap-3 sm:flex-row">
-            <input
-              className="field flex-1 uppercase"
-              placeholder="DRLM-2026-000123"
-              value={q}
-              onChange={(e) => setQ(e.target.value.toUpperCase())}
-            />
-            <button className="bg-sage px-7 py-3 text-[12px] uppercase tracking-[0.2em] text-paper transition hover:bg-sage-deep">
-              Check
-            </button>
-          </form>
-          {res === "none" && (
-            <div className="tab-panel mt-5 border-l-2 border-clay bg-cream px-4 py-3 text-sm leading-6 text-muted">
-              No application with this number was found on this device. Please check the number or contact the office at{" "}
-              <span className="text-ink">{ORG.email}</span>.
-            </div>
-          )}
-          {res && res !== "none" && (
-            <div className="tab-panel mt-5 border border-line bg-paper">
-              <div className="flex items-center justify-between gap-3 bg-sage-deep px-4 py-2.5 text-paper">
-                <span className="text-sm font-semibold tracking-wide">{res.appNo}</span>
-                <span className="stamp bg-[#f3e7cf] px-2 py-0.5 text-[11px] font-bold tracking-[0.12em] text-[#8a6a3b]">
-                  {res.status.toUpperCase()}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-px bg-line text-sm">
-                {[
-                  ["Student", res.student.fullName],
-                  ["Programme", res.program],
-                  ["Submitted", fmtDate(res.submittedAt)],
-                  ["Session", ORG.session],
-                ].map(([k, v]) => (
-                  <div key={k} className="bg-paper px-4 py-3">
-                    <p className="text-[10px] uppercase tracking-[0.16em] text-muted">{k}</p>
-                    <p className="mt-1 font-medium text-ink">{v}</p>
-                  </div>
-                ))}
-              </div>
-              {res.remarks && (
-                <p className="border-t border-line bg-cream px-4 py-3 text-sm leading-6 text-muted">
-                  <span className="font-semibold text-ink">Office remarks:</span> {res.remarks}
-                </p>
-              )}
-              <button
-                onClick={() => onOpen(res)}
-                className="w-full border-t border-line py-3 text-[11px] uppercase tracking-[0.2em] text-sage-deep transition hover:bg-cream"
-              >
-                View Acknowledgement Slip →
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export default function Admission({
   onNavigate,
@@ -290,8 +201,6 @@ export default function Admission({
           </section>
         </>
       )}
-
-      <StatusCheck initial={initialStatus} onOpen={openSlip} />
 
       {!slip && (
         <section className="px-5 pb-24 text-center lg:px-8">
