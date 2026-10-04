@@ -25,7 +25,7 @@ export default function Contact({ onNavigate }: { onNavigate: Navigate }) {
   return (
     <div>
       <PageHeader
-        image={IMG.garden}
+        image={IMG.madarsaAerial}
         kicker="Contact"
         title="Write to Us"
         urdu="رابطہ"

@@ -8,7 +8,7 @@ export default function Courses({ onNavigate }: { onNavigate: Navigate }) {
   return (
     <div>
       <PageHeader
-        image={IMG.hifzClass}
+        image={IMG.hallRows}
         kicker="Courses"
         title="Programmes of Study"
         urdu="العلم نور"
@@ -42,7 +42,7 @@ export default function Courses({ onNavigate }: { onNavigate: Navigate }) {
             <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">
               <Reveal variant={flip ? "right" : "left"} className={`relative ${flip ? "lg:order-2" : ""}`}>
                 <div className="img-blend overflow-hidden">
-                  <img src={p.image} alt={p.title} className="aspect-[5/4] w-full object-cover" />
+                  <img src={p.image} alt={p.title} className={`${p.id === "alimiyat" ? "aspect-[20/9]" : "aspect-[5/4]"} w-full object-cover`} />
                 </div>
                 <span className="absolute left-0 top-0 bg-paper/90 px-4 py-2 font-display text-3xl text-gold">
                   0{i + 1}

@@ -18,7 +18,7 @@ export default function About({ onNavigate }: { onNavigate: Navigate }) {
         <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2">
           <Reveal variant="left" className="relative">
             <div className="clip-reveal img-blend aspect-[4/5] overflow-hidden">
-              <img src={IMG.kidsQuran} alt="Students reading the Quran" className="h-full w-full object-cover" />
+              <img src={IMG.flagHoisting} alt="Students gathered around the flag" className="h-full w-full object-cover" />
             </div>
             <div className="absolute -bottom-8 -right-3 hidden gap-3 border border-line bg-paper p-4 shadow-[0_20px_50px_rgba(74,69,60,0.1)] md:flex">
               <Logo kind="darul" className="h-20 w-20" />
@@ -133,9 +133,9 @@ export default function About({ onNavigate }: { onNavigate: Navigate }) {
             </div>
           </Reveal>
           <Reveal variant="right" className="grid grid-cols-2 gap-3">
-            <img src={IMG.calligraphy} alt="" className="col-span-2 aspect-[16/8] w-full object-cover" />
+            <img src={IMG.dargah} alt="" className="col-span-2 aspect-[16/8] w-full object-cover object-[50%_30%]" />
             <img src={IMG.books} alt="" className="aspect-square w-full object-cover" />
-            <img src={IMG.quranOpen} alt="" className="aspect-square w-full object-cover" />
+            <img src={IMG.libraryBooks} alt="" className="aspect-square w-full object-cover" />
           </Reveal>
         </div>
       </section>
@@ -153,12 +153,12 @@ export default function About({ onNavigate }: { onNavigate: Navigate }) {
             {
               t: "Tarbiyat — Character",
               d: "Nurture adab, Salah, honesty and love of the Sunnah so that knowledge becomes a way of life.",
-              img: IMG.hifzClass,
+              img: IMG.teacherStudent,
             },
             {
               t: "Khidmat — Service",
               d: "Serve the community of Jalna through the welfare work of Aalahazrat Educational & Welfare Society.",
-              img: IMG.welfare,
+              img: IMG.studentsOutside,
             },
           ].map((c, i) => (
             <Reveal key={c.t} delay={i * 90} className="book-card overflow-hidden border border-line bg-paper">

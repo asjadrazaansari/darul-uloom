@@ -32,6 +32,7 @@ export type AdminPage =
   | "search"
   | "reports"
   | "studentLeaves"
+  | "docs"
   | "settings";
 
 export type PageProps = {

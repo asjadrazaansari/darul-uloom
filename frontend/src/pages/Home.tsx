@@ -367,7 +367,7 @@ export default function Home({ onNavigate }: { onNavigate: Navigate }) {
       <section className="relative overflow-hidden bg-parchment px-5 py-24 lg:px-8">
         <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">
           <Reveal className="img-blend overflow-hidden">
-            <img src={IMG.welfare} alt="Welfare" className="aspect-[5/4] w-full object-cover" />
+            <img src={IMG.farman} alt="Farman-e-Mustafa" className="aspect-[4/3] w-full object-cover" />
           </Reveal>
           <Reveal variant="right">
             <p className="eyebrow">Support the Society</p>

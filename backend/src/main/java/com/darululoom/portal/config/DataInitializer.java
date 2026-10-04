@@ -7,6 +7,7 @@ import com.darululoom.portal.domain.SequenceCounter;
 import com.darululoom.portal.repo.AppUserRepository;
 import com.darululoom.portal.repo.PortalSettingRepository;
 import com.darululoom.portal.repo.SequenceRepository;
+import com.darululoom.portal.service.MadarsaDocumentService;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ public class DataInitializer implements CommandLineRunner {
     private final PortalSettingRepository settings;
     private final PasswordEncoder encoder;
     private final AppProperties props;
+    private final MadarsaDocumentService madarsaDocs;
 
     @Override
     public void run(String... args) {
@@ -35,6 +37,12 @@ public class DataInitializer implements CommandLineRunner {
             if (!sequences.existsById(key)) sequences.save(new SequenceCounter(key, 0L));
         }
         if (!settings.existsById(1L)) settings.save(PortalSetting.defaults());
+
+        try {
+            madarsaDocs.seedOnce();
+        } catch (RuntimeException e) {
+            log.warn("Could not add the starter madarsa documents: {}", e.getMessage());
+        }
 
         if (!users.existsByRole(Role.ADMIN)) {
             String pw = props.getAdmin().getPassword();

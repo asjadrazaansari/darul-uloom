@@ -15,6 +15,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: ${DDL_AUTO:validate}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 25MB
 
 app:
   jwt:

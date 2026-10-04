@@ -10,6 +10,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update    # local par tables auto ban jayenge
+  servlet:
+    multipart:
+      max-file-size: 10MB       # documents (scans / PDFs); FileService also checks 10 MB
+      max-request-size: 25MB
 
 app:
   jwt:

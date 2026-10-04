@@ -38,6 +38,19 @@ public class FileService {
         return repo.save(s);
     }
 
+    /** Saves bytes that are already on the server (first-run seed documents). Same header check as an upload. */
+    @Transactional
+    public StoredFile storeBytes(String fileName, byte[] bytes) {
+        String type = bytes == null ? null : detect(bytes);
+        if (type == null) throw ApiException.bad("Only photos (JPG / PNG / WEBP) and PDF files are allowed");
+        StoredFile s = new StoredFile();
+        s.setFileName(cleanName(fileName));
+        s.setContentType(type);
+        s.setSizeBytes(bytes.length);
+        s.setContent(bytes);
+        return repo.save(s);
+    }
+
     @Transactional(readOnly = true)
     public StoredFile get(Long id) {
         return repo.findById(id).orElseThrow(() -> ApiException.notFound("File not found"));

@@ -89,9 +89,34 @@ export const IMG = {
   garden: "/images/mosque-garden.jpg",
   jalsa: "/images/ijtema-gathering.jpg",
   sisters: "/images/sisters-study.jpg",
+  masjidRender: "/images/masjid-render.jpg",
+  trustEmblem: "/images/trust-emblem.jpg",
+  madarsaBuilding: "/images/madarsa-building.jpg",
+  jalsaDastar: "/images/jalsa-dastar-bandi.jpg",
+  ursAalaHazrat: "/images/urs-aala-hazrat.jpg",
+  farman: "/images/farman-mustafa.jpg",
+  dargah: "/images/dargah-dome.jpg",
+  flagHoisting: "/images/flag-hoisting.jpg",
+  teacherStudent: "/images/teacher-student.jpg",
+  studentsOutside: "/images/students-outside.jpg",
+  libraryBooks: "/images/library-books.jpg",
+  hifzStudents: "/images/hifz-students.jpg",
+  dastarGroup: "/images/dastar-group.jpg",
+  madarsaAerial: "/images/madarsa-aerial.jpg",
+  hallRows: "/images/madarsa-hall-rows.jpg",
+  hallBenches: "/images/madarsa-hall-benches.jpg",
 };
 
-export type Slide = { image: string; kicker: string; title: string; text: string };
+export type Slide = {
+  image: string;
+  kicker: string;
+  title: string;
+  text: string;
+  /** CSS object-position for the slide image (default centre) */
+  position?: string;
+  /** mirror the image so the subject sits on the right, away from the caption */
+  flip?: boolean;
+};
 
 export const HERO_SLIDES: Slide[] = [
   {
@@ -113,7 +138,9 @@ export const HERO_SLIDES: Slide[] = [
     text: "A complete path of Quranic and Islamic education — Nazra Quran, Hifz e Quran and Alimiyat.",
   },
   {
-    image: IMG.jamaArches,
+    image: IMG.masjidRender,
+    position: "center 62%",
+    flip: true,
     kicker: ORG.trustShort,
     title: "Education with Welfare",
     text: "A trust serving the community of Jalna through Islamic education, tarbiyat and welfare.",
@@ -151,7 +178,7 @@ export const PROGRAMMES: Programme[] = [
     level: "Full-time",
     text: "Complete memorisation of the Holy Quran under experienced Huffaz, with daily Sabaq, Sabqi and Manzil revision.",
     points: ["Sabaq · Sabqi · Manzil", "Tajweed-based Hifz", "Regular assessment", "Dastar-e-Hifz"],
-    image: IMG.kidsQuran2,
+    image: IMG.hifzStudents,
     featured: true,
   },
   {
@@ -161,7 +188,7 @@ export const PROGRAMMES: Programme[] = [
     level: "Higher Studies",
     text: "The classical course of Islamic sciences — Arabic grammar, Fiqh, Hadith, Tafsir and Aqaid — preparing students to serve as Ulama.",
     points: ["Nahw & Sarf", "Fiqh & Usool", "Hadith & Tafsir", "Aqaid-e-Ahle Sunnat"],
-    image: IMG.campus,
+    image: IMG.dastarGroup,
   },
 ];
 
@@ -280,14 +307,14 @@ export const LEGACY_TABS = [
     label: "The Trust",
     title: "Aalahazrat Educational & Welfare Society",
     text: "An educational and welfare trust based at Gut No. 196, Noori Colony, Kharpudi Road, Jalna. The Society runs the Darul Uloom and serves the community through Islamic education, tarbiyat and welfare activities.",
-    image: IMG.welfare,
+    image: IMG.trustEmblem,
   },
   {
     id: "darul-uloom",
     label: "Darul Uloom",
     title: "Darul Uloom Razvia Lateefia Misbahul Uloom",
     text: "A seminary where children and youth learn Nazra and Hifz and progress to the higher sciences of Alimiyat — with adab, discipline and love of the Sunnah. Its emblem carries the Green Dome, a candle of guidance and the words العلم نور.",
-    image: IMG.campus,
+    image: IMG.madarsaBuilding,
   },
 ];
 
@@ -409,13 +436,13 @@ export const ACTIVITIES = [
   {
     title: "Jalsa-e-Dastar Bandi",
     place: "Annual Convocation",
-    image: IMG.jalsa,
+    image: IMG.jalsaDastar,
     text: "Huffaz and Ulama who complete their studies are honoured with the blessed dastar in the presence of scholars, parents and the community.",
   },
   {
     title: "Urs-e-Aala Hazrat",
     place: "25 Safar-ul-Muzaffar",
-    image: IMG.jamaArches,
+    image: IMG.ursAalaHazrat,
     text: "Remembrance of Imam Ahmad Raza Khan with Quran Khwani, Naat, Bayan, Salato Salam and Fatiha.",
   },
   {
@@ -433,7 +460,7 @@ export const ACTIVITIES = [
   {
     title: "Bazm-e-Talaba",
     place: "Weekly Assembly",
-    image: IMG.kidsQuran2,
+    image: IMG.hallBenches,
     text: "Students practise Qirat, Naat and speeches — building confidence, fluency and adab.",
   },
   {
@@ -445,7 +472,7 @@ export const ACTIVITIES = [
   {
     title: "Welfare Drives",
     place: "By the Society",
-    image: IMG.welfare,
+    image: IMG.farman,
     text: "Ration kits, education support and help for needy families through Aalahazrat Educational & Welfare Society.",
   },
   {
@@ -525,14 +552,14 @@ export const DONATE_PURPOSES = [
     title: "Lillah — General",
     ur: "للہ",
     text: "Give for the general needs of the Darul Uloom and the Society — wherever it is needed most.",
-    image: IMG.kidsQuran2,
+    image: IMG.hallRows,
   },
   {
     id: "student",
     title: "Sponsor a Student",
     ur: "طالبِ علم کی کفالت",
     text: "Support the food, stay and studies of a student of Hifz or Alimiyat.",
-    image: IMG.kidsQuran,
+    image: IMG.hallBenches,
   },
   {
     id: "books",

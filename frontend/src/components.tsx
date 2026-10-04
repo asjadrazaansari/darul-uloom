@@ -291,14 +291,6 @@ export function Footer({ onNavigate }: { onNavigate: Navigate }) {
         <span>
           © {new Date().getFullYear()} {ORG.name} · {ORG.trustShort}
         </span>
-        <a
-          href="#admin"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="border border-line bg-paper/70 px-3 py-1.5 text-sage-deep transition hover:border-gold"
-        >
-          Staff Login ↗
-        </a>
       </div>
     </footer>
   );
@@ -371,8 +363,16 @@ export function HeroSlider({ slides, onNavigate }: { slides: Slide[]; onNavigate
   return (
     <section className="relative h-[92vh] min-h-[660px] overflow-hidden">
       {slides.map((s, idx) => (
-        <div key={s.image} className={`blend-layer absolute inset-0 ${idx === i ? "opacity-100" : "opacity-0"}`}>
-          <img src={s.image} alt="" className={`h-full w-full object-cover ${idx === i ? "kenburns" : ""}`} />
+        <div
+          key={s.image}
+          className={`blend-layer absolute inset-0 ${s.flip ? "-scale-x-100" : ""} ${idx === i ? "opacity-100" : "opacity-0"}`}
+        >
+          <img
+            src={s.image}
+            alt=""
+            style={s.position ? { objectPosition: s.position } : undefined}
+            className={`h-full w-full object-cover ${idx === i ? "kenburns" : ""}`}
+          />
         </div>
       ))}
       <div className="hero-wash absolute inset-0" />
