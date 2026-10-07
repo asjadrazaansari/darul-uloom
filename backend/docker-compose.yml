@@ -41,6 +41,10 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD (8+ characters) in .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       FORWARD_HEADERS: ${FORWARD_HEADERS:-none}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:?set CLOUDINARY_CLOUD_NAME in .env}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:?set CLOUDINARY_API_KEY in .env}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:?set CLOUDINARY_API_SECRET in .env}
+      CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-darul-uloom}
     ports:
       # put nginx / Caddy with HTTPS in front, and only then expose it
       - "127.0.0.1:8080:8080"

@@ -15,6 +15,7 @@ import com.darululoom.portal.dto.ViewDtos.PledgeReceipt;
 import com.darululoom.portal.dto.ViewDtos.RequestReceipt;
 import com.darululoom.portal.service.ApplicationService;
 import com.darululoom.portal.service.DonationService;
+import com.darululoom.portal.service.GalleryService;
 import com.darululoom.portal.service.SadqaService;
 import jakarta.validation.Valid;
 import java.util.LinkedHashMap;
@@ -46,6 +47,20 @@ public class PublicController {
     private final ApplicationService applications;
     private final DonationService donations;
     private final SadqaService sadqa;
+    private final GalleryService gallery;
+
+    /** Pictures the admin added for the Gallery page (title, category, Cloudinary URL). */
+    @GetMapping("/gallery")
+    public java.util.List<Map<String, Object>> gallery() {
+        return gallery.list().stream().map(g -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", g.getId());
+            m.put("title", g.getTitle());
+            m.put("category", g.getCategory());
+            m.put("url", g.getUrl());
+            return m;
+        }).toList();
+    }
 
     /** Programmes and document names the forms use. */
     @GetMapping("/catalog")

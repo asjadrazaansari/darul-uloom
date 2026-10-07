@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** An uploaded photo / PDF. The bytes live in MySQL (LONGBLOB) so one backup contains everything. */
+/** An uploaded photo / PDF. The bytes live on Cloudinary when it is configured (cloudPublicId set), otherwise in MySQL (LONGBLOB). */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -32,5 +32,20 @@ public class StoredFile {
     @Column(columnDefinition = "LONGBLOB")
     private byte[] content;
 
+    /** set when the file is stored on Cloudinary (then `content` stays empty) */
+    @JsonIgnore
+    @Column(length = 255)
+    private String cloudPublicId;
+
+    @JsonIgnore
+    @Column(length = 20)
+    private String cloudResourceType;
+
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    /** deleting the record also removes the file from Cloudinary (best effort) */
+    @PostRemove
+    void removeFromCloud() {
+        com.darululoom.portal.service.CloudinaryService.destroyQuietly(cloudPublicId, cloudResourceType);
+    }
 }

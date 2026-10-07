@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react";
 import { PageHeader, Reveal, SectionHead } from "../components";
-import { GALLERY } from "../content";
-
-const CATS = ["All", ...Array.from(new Set(GALLERY.map((g) => g.cat)))];
+import { useGalleryItems } from "../gallery";
 
 export default function Gallery() {
+  const all = useGalleryItems();
+  const CATS = useMemo(() => ["All", ...Array.from(new Set(all.map((g) => g.cat)))], [all]);
   const [cat, setCat] = useState("All");
   const [open, setOpen] = useState<number | null>(null);
 
   const items = useMemo(
-    () => (cat === "All" ? GALLERY : GALLERY.filter((g) => g.cat === cat)),
-    [cat]
+    () => (cat === "All" ? all : all.filter((g) => g.cat === cat)),
+    [cat, all]
   );
 
   const current = open !== null ? items[open] : null;
@@ -53,7 +53,8 @@ export default function Gallery() {
                 <img
                   src={g.src}
                   alt={g.title}
-                  className={`w-full object-cover ${i % 3 === 0 ? "aspect-[4/5]" : i % 3 === 1 ? "aspect-[16/11]" : "aspect-square"}`}
+                  loading="lazy"
+                  className="block h-auto w-full"
                 />
                 <span className="gal-veil absolute inset-0 flex items-end p-4">
                   <span className="text-left text-[#fffdf8]">
@@ -76,7 +77,7 @@ export default function Gallery() {
             className="lightbox-in relative max-h-[88vh] w-full max-w-5xl overflow-hidden border border-[#e4d9c5] bg-[#fffdf8]"
             onClick={(e) => e.stopPropagation()}
           >
-            <img src={current.src} alt={current.title} className="max-h-[72vh] w-full object-cover" />
+            <img src={current.src} alt={current.title} className="max-h-[72vh] w-full bg-[#f3ece0] object-contain" />
             <div className="flex items-center justify-between gap-4 px-5 py-4">
               <div>
                 <p className="text-[11px] tracking-[0.2em] text-[#c4a574] uppercase">{current.cat}</p>

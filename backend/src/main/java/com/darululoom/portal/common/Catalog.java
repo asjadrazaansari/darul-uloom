@@ -25,6 +25,11 @@ public final class Catalog {
         STUDENT_AADHAAR, FATHER_AADHAAR, MOTHER_AADHAAR, PARENT_PAN,
         PARENT_PHOTO, RATION_CARD, ELECTRICITY_BILL, SCHOOL_TC, MADRASA_CERTS);
 
+    /** Documents that can be uploaded for an enrolled student (the admission documents + the student photograph + Other). */
+    public static final List<String> STUDENT_DOCUMENTS = List.of(
+        STUDENT_AADHAAR, FATHER_AADHAAR, MOTHER_AADHAAR, PARENT_PAN, "Student Photograph",
+        PARENT_PHOTO, RATION_CARD, ELECTRICITY_BILL, SCHOOL_TC, MADRASA_CERTS, "Other");
+
     public static final List<String> TEACHER_DOCUMENTS = List.of(
         "Aadhaar Card", "PAN Card", "Educational Certificates", "Photograph",
         "Appointment Letter", "Police Verification", "Other");

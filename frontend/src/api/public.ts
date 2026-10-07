@@ -105,3 +105,8 @@ export function requestBoxRemote(r: SadqaRequest) {
     { auth: false }
   );
 }
+
+
+/** Pictures the admin added for the Gallery page (saved on Cloudinary). */
+export type GalleryPic = { id: number; title: string; category: string; url: string };
+export const fetchGallery = (): Promise<GalleryPic[]> => api<GalleryPic[]>("GET", "/api/public/gallery");

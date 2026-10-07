@@ -5,16 +5,20 @@ import static com.darululoom.portal.common.Txt.nz;
 import static com.darululoom.portal.common.Txt.pad;
 
 import com.darululoom.portal.common.ApiException;
+import com.darululoom.portal.common.Catalog;
 import com.darululoom.portal.common.Enums.StudentStatus;
 import com.darululoom.portal.domain.AdmissionApplication;
 import com.darululoom.portal.domain.AssignmentHistory;
 import com.darululoom.portal.domain.Room;
+import com.darululoom.portal.domain.StoredFile;
 import com.darululoom.portal.domain.Student;
+import com.darululoom.portal.domain.StudentDocument;
 import com.darululoom.portal.domain.Teacher;
 import com.darululoom.portal.dto.Dtos.ReleaseRequest;
 import com.darululoom.portal.dto.Dtos.StudentRequest;
 import com.darululoom.portal.repo.AssignmentHistoryRepository;
 import com.darululoom.portal.repo.RoomRepository;
+import com.darululoom.portal.repo.StudentDocumentRepository;
 import com.darululoom.portal.repo.StudentRepository;
 import com.darululoom.portal.repo.TeacherRepository;
 import java.time.LocalDate;
@@ -25,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +41,8 @@ public class StudentService {
     private final AssignmentHistoryRepository history;
     private final SequenceService seq;
     private final LogService log;
+    private final StudentDocumentRepository docs;
+    private final FileService files;
 
     @Transactional(readOnly = true)
     public List<Student> list(String q, StudentStatus status, Long teacherId, boolean unassigned, Boolean hostel,
@@ -166,5 +173,37 @@ public class StudentService {
             s.setAddress(String.join(", ", java.util.stream.Stream.of(ad.getAddress(), ad.getMohalla(), ad.getCity(), ad.getPin())
                 .filter(x -> !blank(x)).toList()));
         }
+    }
+
+    /* ---------------- documents ---------------- */
+
+    @Transactional(readOnly = true)
+    public List<StudentDocument> documents(Long studentId) {
+        get(studentId);
+        return docs.findByStudent_IdOrderByAddedAtDesc(studentId);
+    }
+
+    @Transactional
+    public StudentDocument addDocument(Long studentId, String label, MultipartFile file, String actor) {
+        Student s = get(studentId);
+        if (!Catalog.STUDENT_DOCUMENTS.contains(label)) throw ApiException.bad("Unknown document type");
+        StoredFile sf = files.store(file);
+        StudentDocument d = new StudentDocument();
+        d.setStudent(s);
+        d.setLabel(label);
+        d.setFile(sf);
+        d.setFileName(sf.getFileName());
+        d.setContentType(sf.getContentType());
+        d.setSizeBytes(sf.getSizeBytes());
+        log.log(actor, "Uploaded " + label + " for student " + s.getName() + " (" + s.getCode() + ")");
+        return docs.save(d);
+    }
+
+    @Transactional
+    public void deleteDocument(Long studentId, Long docId, String actor) {
+        StudentDocument d = docs.findById(docId).orElseThrow(() -> ApiException.notFound("Document not found"));
+        if (d.getStudent() == null || !d.getStudent().getId().equals(studentId)) throw ApiException.notFound("Document not found");
+        log.log(actor, "Deleted a document (" + d.getLabel() + ") of student " + d.getStudent().getName());
+        docs.delete(d); // the stored file is removed with it (cascade REMOVE)
     }
 }

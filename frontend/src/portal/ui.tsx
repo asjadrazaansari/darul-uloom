@@ -232,10 +232,6 @@ export function Avatar({ name, photo, size = 40 }: { name: string; photo?: strin
   );
 }
 
-export function Label({ children }: { children: ReactNode }) {
-  return <p className="text-[11px] uppercase tracking-[0.16em] text-muted">{children}</p>;
-}
-
 /* ---------------- toasts ---------------- */
 type T = { id: number; msg: string; tone: "ok" | "warn" };
 let toasts: T[] = [];

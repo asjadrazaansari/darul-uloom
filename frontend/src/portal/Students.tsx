@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PROGRAMMES } from "../content";
 import { Field, Toggle } from "../forms/ui";
 import {
@@ -17,6 +17,10 @@ import {
   type StudentInput,
 } from "./db";
 import { IdCardDialog, studentToId } from "./IdCard";
+import StudentDocs from "./StudentDocsPanel";
+import { downloadText, parseTable } from "./boxIO";
+import { xlsxToTable } from "./xlsxRead";
+import { findExisting, importStudents, readExtra, rowsFromTable, fmtAadhaar, sampleCsv, studentsToCsv, type ImportRow } from "./studentIO";
 import { Avatar, Badge, Btn, Empty, KV, Modal, Panel, SearchBox, Seg, TableWrap, td, th, toast } from "./ui";
 
 export function CourseChip({ date, days }: { date: string; days: number }) {
@@ -109,7 +113,8 @@ function StudentForm({ init, who, onClose }: { init: Student | null; who: string
       const n = inRoom(s, f.roomId).filter((x) => x.id !== f.id).length;
       if (room && n >= room.capacity) return setErr(`${room.name} is already full (${room.capacity} beds)`);
     }
-    saveStudent({ ...f, name: f.name.trim() }, who);
+    const { docs: _docs, ...rest } = f; // documents are saved separately, the moment they are uploaded
+    saveStudent({ ...rest, name: f.name.trim() }, who);
     toast(init ? "Student updated" : "Student added");
     onClose();
   };
@@ -161,8 +166,135 @@ function StudentForm({ init, who, onClose }: { init: Student | null; who: string
         )}
         <Field label="Address" className="sm:col-span-2"><input className="field" value={f.address} onChange={(e) => set("address", e.target.value)} /></Field>
         <Field label="Notes" className="sm:col-span-2"><textarea className="field resize-y" rows={2} value={f.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
+        {init ? (
+          <StudentDocs student={init} who={who} />
+        ) : (
+          <p className="sm:col-span-2 text-xs text-muted">To upload this student&apos;s documents, save the student first and then open <b>Edit</b>.</p>
+        )}
       </div>
       {err && <p className="mt-4 border-l-2 border-[#b9704f] bg-cream px-3 py-2 text-sm text-[#9a5a3a]">{err}</p>}
+    </Modal>
+  );
+}
+
+function ImportForm({ who, existing, onClose }: { who: string; existing: Student[]; onClose: () => void }) {
+  const [fileName, setFileName] = useState("");
+  const [rows, setRows] = useState<ImportRow[]>([]);
+  const [error, setError] = useState("");
+  const [program, setProgram] = useState(PROGRAMMES[0].title);
+  const [mode, setMode] = useState("Add new + update existing");
+  const [table, setTable] = useState<string[][] | null>(null);
+  const pick = useRef<HTMLInputElement>(null);
+
+  const parse = (t: string[][], prog: string) => {
+    const r = rowsFromTable(t, prog);
+    setError(r.error ?? "");
+    setRows(r.rows);
+  };
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    setFileName(f.name);
+    try {
+      const t = /\.xlsx$/i.test(f.name) ? await xlsxToTable(await f.arrayBuffer()) : parseTable(await f.text());
+      setTable(t);
+      parse(t, program);
+    } catch (e) {
+      setRows([]);
+      setError(e instanceof Error ? e.message : "This file could not be read.");
+    }
+  };
+
+  // the same person twice inside the file is imported once
+  const seen = new Set<string>();
+  const dupInFile = new Set<number>();
+  rows.forEach((r) => {
+    const k = r.aadhaar || `${r.student.name.toLowerCase()}|${r.student.dob}`;
+    if (seen.has(k)) dupInFile.add(r.line);
+    seen.add(k);
+  });
+  const usable = rows.filter((r) => !dupInFile.has(r.line));
+  const matched = new Map(usable.map((r) => [r.line, findExisting(existing, r)] as const));
+  const updating = mode.startsWith("Add new + ");
+  const nUpdate = usable.filter((r) => matched.get(r.line)).length;
+  const nNew = usable.length - nUpdate;
+  const withWarn = rows.filter((r) => r.warnings.length);
+  const count = updating ? usable.length : nNew;
+
+  const run = () => {
+    const res = importStudents(usable, who, updating);
+    toast(`Import done — ${res.added} added, ${res.updated} updated${res.skipped ? `, ${res.skipped} skipped` : ""}`);
+    onClose();
+  };
+
+  return (
+    <Modal
+      wide
+      title="Import students from file"
+      onClose={onClose}
+      footer={
+        <>
+          <Btn variant="line" onClick={onClose}>Cancel</Btn>
+          <Btn disabled={!count} onClick={run}>Import {count} student{count === 1 ? "" : "s"}</Btn>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        <p className="text-sm text-muted">
+          Choose your Excel file (<b>.xlsx</b>, first sheet) or a <b>CSV</b> file. The columns of the “Madarsa Student Register” sheet
+          (Full Name, Date of Birth, Gender, Aadhar Number, Father&apos;s Name, Contact Number …) and the file downloaded from this page are both understood.
+          A student already in the portal is matched by <b>Aadhaar</b> (or name + date of birth) and updated — nothing already saved is blanked out.
+          Gender and Aadhaar are kept in the student&apos;s <b>Notes</b>.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <input ref={pick} type="file" accept=".xlsx,.csv,.tsv,.txt,text/csv,text/plain" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
+          <Btn onClick={() => pick.current?.click()}>{fileName ? "Choose another file" : "Choose Excel / CSV file"}</Btn>
+          <Btn variant="line" onClick={() => downloadText("students-sample.csv", sampleCsv())}>Download sample format</Btn>
+          {fileName && <span className="text-sm text-muted">{fileName}</span>}
+        </div>
+        <Field label="Programme for students whose row has none">
+          <select className="field" value={program} onChange={(e) => { setProgram(e.target.value); if (table) parse(table, e.target.value); }}>
+            {PROGRAMMES.map((p) => <option key={p.id}>{p.title}</option>)}
+          </select>
+        </Field>
+        {error && <p className="border border-[#e6c2b0] bg-[#f1ddd0] px-3 py-2 text-sm text-[#9a5a3a]">{error}</p>}
+        {rows.length > 0 && (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="border border-line bg-cream/50 px-4 py-3"><p className="text-[11px] uppercase tracking-[0.16em] text-muted">New students</p><p className="font-display text-2xl text-sage-deep">{nNew}</p></div>
+              <div className="border border-line bg-cream/50 px-4 py-3"><p className="text-[11px] uppercase tracking-[0.16em] text-muted">Already in portal</p><p className="font-display text-2xl text-ink">{nUpdate}</p></div>
+              <div className="border border-line bg-cream/50 px-4 py-3"><p className="text-[11px] uppercase tracking-[0.16em] text-muted">Repeated in file (ignored)</p><p className="font-display text-2xl text-ink">{dupInFile.size}</p></div>
+            </div>
+            {nUpdate > 0 && <Field label="Students that already exist" group><Toggle options={["Add new + update existing", "Add new only"]} value={mode} onChange={setMode} /></Field>}
+            <div className="max-h-64 overflow-auto border border-line">
+              <table className="w-full text-left text-sm">
+                <thead className="sticky top-0 bg-cream"><tr><th className={th}>Row</th><th className={th}>Name</th><th className={th}>DOB</th><th className={th}>Aadhaar</th><th className={th}>Mobile</th><th className={th}>What happens</th></tr></thead>
+                <tbody>
+                  {rows.slice(0, 12).map((r) => (
+                    <tr key={r.line}>
+                      <td className={`${td} text-muted`}>{r.line}</td>
+                      <td className={`${td} font-medium`}>{r.student.name}</td>
+                      <td className={td}>{r.student.dob ? fmtD(r.student.dob) : "—"}</td>
+                      <td className={td}>{r.aadhaar ? fmtAadhaar(r.aadhaar) : "—"}</td>
+                      <td className={td}>{r.student.mobile || "—"}</td>
+                      <td className={td}>{dupInFile.has(r.line) ? <Badge tone="clay">Repeated</Badge> : matched.get(r.line) ? <Badge tone="gold">Update</Badge> : <Badge tone="sage">New</Badge>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {rows.length > 12 && <p className="-mt-3 text-xs text-muted">Showing the first 12 of {rows.length} rows.</p>}
+            {(withWarn.length > 0 || dupInFile.size > 0) && (
+              <details className="border border-line px-4 py-3 text-sm">
+                <summary className="cursor-pointer font-medium text-ink">{withWarn.length + dupInFile.size} note{withWarn.length + dupInFile.size === 1 ? "" : "s"} about your file (import still works)</summary>
+                <ul className="mt-3 max-h-40 list-disc space-y-1 overflow-auto pl-5 text-muted">
+                  {rows.filter((r) => dupInFile.has(r.line)).map((r) => <li key={`d${r.line}`}>Row {r.line}: {r.student.name} appears more than once — this later row is ignored.</li>)}
+                  {withWarn.map((r) => <li key={r.line}>Row {r.line} ({r.student.name}): {r.warnings.join("; ")}</li>)}
+                </ul>
+              </details>
+            )}
+          </>
+        )}
+      </div>
     </Modal>
   );
 }
@@ -180,6 +312,7 @@ export default function Students({ who, autoAdd }: PageProps) {
   const [rel, setRel] = useState<Student | null>(null);
   const [view, setView] = useState<Student | null>(null);
   const [idCards, setIdCards] = useState<Student[] | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const list = s.students.filter(
     (x) =>
@@ -189,7 +322,7 @@ export default function Students({ who, autoAdd }: PageProps) {
       (prog === "all" || x.program === prog) &&
       (!jf || x.joinedAt >= jf) &&
       (!jt || x.joinedAt <= jt) &&
-      `${x.id} ${x.name} ${x.fatherName} ${x.mobile} ${x.program}`.toLowerCase().includes(q.toLowerCase())
+      `${x.id} ${x.name} ${x.fatherName} ${x.mobile} ${x.program} ${x.notes.replace(/\s/g, "")} ${x.notes}`.toLowerCase().includes(q.toLowerCase())
   );
 
   return (
@@ -200,6 +333,10 @@ export default function Students({ who, autoAdd }: PageProps) {
         <div className="flex flex-wrap gap-2">
           <Btn variant="line" onClick={() => setIdCards(list)} disabled={list.length === 0}>
             Print ID cards ({list.length})
+          </Btn>
+          <Btn variant="line" onClick={() => setImporting(true)}>Import file</Btn>
+          <Btn variant="line" onClick={() => downloadText(`students-${todayStr()}.csv`, studentsToCsv(list))} disabled={list.length === 0}>
+            Download ({list.length})
           </Btn>
           <Btn onClick={() => setEdit("new")}>+ Add student</Btn>
         </div>
@@ -321,6 +458,7 @@ export default function Students({ who, autoAdd }: PageProps) {
         </TableWrap>
       )}
 
+      {importing && <ImportForm who={who} existing={s.students} onClose={() => setImporting(false)} />}
       {edit && <StudentForm init={edit === "new" ? null : edit} who={who} onClose={() => setEdit(null)} />}
       {rel && <ReleaseDialog student={rel} who={who} onClose={() => setRel(null)} />}
       {idCards && <IdCardDialog people={idCards.map((x) => studentToId(s, x))} onClose={() => setIdCards(null)} />}
@@ -348,6 +486,8 @@ export default function Students({ who, autoAdd }: PageProps) {
                 ["Student ID", view.id],
                 ["Father / guardian", view.fatherName],
                 ["Date of birth", view.dob ? fmtD(view.dob) : ""],
+                ["Gender", readExtra(view.notes || "").gender],
+                ["Aadhaar", readExtra(view.notes || "").aadhaar ? fmtAadhaar(readExtra(view.notes || "").aadhaar) : ""],
                 ["Mobile", view.mobile],
                 ["Programme", view.program],
                 ["Teacher", view.teacherId ? teacherName(s, view.teacherId) : "Unassigned"],
@@ -356,7 +496,7 @@ export default function Students({ who, autoAdd }: PageProps) {
                 ["Course ends", fmtD(view.courseEnd)],
                 ["Status", view.status === "Released" ? `Released ${fmtD(view.releasedAt)} — ${view.releaseReason}` : "Active"],
                 ["Address", view.address],
-                ["Notes", view.notes || view.releaseRemarks],
+                ["Notes", readExtra(view.notes || "").rest || view.releaseRemarks],
               ]}
             />
           </div>

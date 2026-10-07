@@ -21,6 +21,13 @@ spring:
       max-request-size: 25MB
 
 app:
+  cloudinary:
+    # ALL documents (private) and gallery pictures (public) are saved on Cloudinary; MySQL keeps only their address.
+    # Set CLOUDINARY_API_SECRET (never write the secret in this file). Uploads are refused while these 3 are empty.
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+    api-key: ${CLOUDINARY_API_KEY:}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    folder: ${CLOUDINARY_FOLDER:darul-uloom}
   jwt:
     secret: ${JWT_SECRET}
   crypto:

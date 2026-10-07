@@ -79,9 +79,6 @@ export const nextSadqaNo = () => nextNo("drlm_sbx_seq", "SBX-2026-");
 export const saveDonation = (r: DonationRecord) => save("drlm_donations", r.no, r);
 export const saveSadqa = (r: SadqaRequest) => save("drlm_sadqa", r.no, r);
 
-export const findSadqa = (no: string): SadqaRequest | null =>
-  load<SadqaRequest>("drlm_sadqa")[no.trim().toUpperCase()] ?? null;
-
 export const inr = (n: number) => `₹ ${n.toLocaleString("en-IN")}`;
 export const onlyDigits = (s: string) => s.replace(/\D/g, "");
 

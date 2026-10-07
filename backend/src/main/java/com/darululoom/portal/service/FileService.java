@@ -15,6 +15,7 @@ public class FileService {
 
     private static final long MAX_BYTES = 10L * 1024 * 1024;
     private final StoredFileRepository repo;
+    private final CloudinaryService cloud;
 
     /** Saves a photo (JPG / PNG / WEBP / GIF) or PDF. The real file header is checked, not just the name. */
     @Transactional
@@ -34,12 +35,12 @@ public class FileService {
         s.setFileName(cleanName(f.getOriginalFilename()));
         s.setContentType(type);
         s.setSizeBytes(bytes.length);
-        s.setContent(bytes);
+        put(s, bytes);
         return repo.save(s);
     }
 
     /** Saves bytes that are already on the server (first-run seed documents). Same header check as an upload. */
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public StoredFile storeBytes(String fileName, byte[] bytes) {
         String type = bytes == null ? null : detect(bytes);
         if (type == null) throw ApiException.bad("Only photos (JPG / PNG / WEBP) and PDF files are allowed");
@@ -47,7 +48,7 @@ public class FileService {
         s.setFileName(cleanName(fileName));
         s.setContentType(type);
         s.setSizeBytes(bytes.length);
-        s.setContent(bytes);
+        put(s, bytes);
         return repo.save(s);
     }
 
@@ -56,7 +57,61 @@ public class FileService {
         return repo.findById(id).orElseThrow(() -> ApiException.notFound("File not found"));
     }
 
-    private static String detect(byte[] b) {
+    /** True when Cloudinary is configured (the only place new files are kept). */
+    public boolean cloudReady() {
+        return cloud.enabled();
+    }
+
+    /**
+     * Every new file goes to Cloudinary (private "authenticated" asset). The database keeps only the address
+     * (cloudPublicId) and the file's name / type / size — never the file itself, so the database stays small and fast.
+     */
+    private void put(StoredFile s, byte[] bytes) {
+        if (!cloud.enabled()) {
+            throw ApiException.bad("File storage is not configured on the server (set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET)");
+        }
+        CloudinaryService.Stored st = cloud.upload(bytes, s.getContentType(), s.getFileName());
+        s.setCloudPublicId(st.publicId());
+        s.setCloudResourceType(st.resourceType());
+        s.setContent(null);
+    }
+
+    /**
+     * Moves files that were saved inside the database earlier (before Cloudinary was switched on) to Cloudinary,
+     * then empties their database column. Safe to run again: only rows without a Cloudinary address are touched,
+     * and a file that fails stays in the database untouched.
+     * @return {moved, failed}
+     */
+    public int[] migrateLegacyToCloud() {
+        if (!cloud.enabled()) return new int[] {0, 0};
+        int moved = 0, failed = 0;
+        for (Long id : repo.legacyIds()) {
+            try {
+                StoredFile s = repo.findById(id).orElse(null);
+                if (s == null || s.getCloudPublicId() != null) continue;
+                byte[] bytes = s.getContent();
+                if (bytes == null || bytes.length == 0) continue;
+                CloudinaryService.Stored st = cloud.upload(bytes, s.getContentType(), s.getFileName());
+                s.setCloudPublicId(st.publicId());
+                s.setCloudResourceType(st.resourceType());
+                s.setContent(null);
+                repo.save(s);
+                moved++;
+            } catch (RuntimeException e) {
+                failed++;
+                org.slf4j.LoggerFactory.getLogger(FileService.class).warn("Could not move file {} to Cloudinary: {}", id, e.getMessage());
+            }
+        }
+        return new int[] {moved, failed};
+    }
+
+    /** The file's bytes, wherever they are kept. */
+    public byte[] bytes(StoredFile f) {
+        if (f.getCloudPublicId() != null) return cloud.download(f.getCloudPublicId(), f.getCloudResourceType(), f.getContentType());
+        return f.getContent();
+    }
+
+    static String detect(byte[] b) {
         if (b.length < 12) return null;
         if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8) return "image/jpeg";
         if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";

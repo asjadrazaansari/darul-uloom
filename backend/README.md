@@ -43,6 +43,8 @@ First deployment on an empty database: add `DDL_AUTO=update` once, then remove i
 | `FORWARD_HEADERS` | none | `framework` behind a proxy / load balancer |
 | `DDL_AUTO` | update (dev) / validate (prod) | Hibernate schema mode |
 | `APP_TIMEZONE` | Asia/Kolkata | "today", months and salary periods |
+| `CLOUDINARY_CLOUD_NAME` `CLOUDINARY_API_KEY` `CLOUDINARY_API_SECRET` | *none* — **required** | all documents (private) + gallery pictures live on Cloudinary; MySQL keeps only the address. Uploads are refused without them; prod refuses to start |
+| `MIGRATE_FILES_ON_START` | true | on start, moves files still stored in MySQL to Cloudinary (background, safe to repeat) |
 
 ## Security & error handling (short)
 * Login → JWT. Roles `ADMIN` (`/api/admin/**`), `TEACHER` (`/api/teacher/**`), anonymous (`/api/public/**`). A teacher's id comes from the token only.
@@ -59,7 +61,7 @@ Errors always look like `{ "timestamp", "status", "message", "errors": {field: m
 `app_user` · `teacher` · `teacher_document` · `student` · `room` · `admission_application` (+ `admission_document`) ·
 `attendance_record` (unique per student per day) · `student_leave` · `teacher_leave` · `salary_record` (unique per teacher per month) ·
 `assignment_history` · `mess_entry` · `bill` · `maintenance_task` · `expense` · `sadqa_request` · `sadqa_box` · `box_collection` ·
-`donation` · `activity_log` · `portal_setting` · `sequence_counter` · `stored_file` (LONGBLOB).
+`donation` · `activity_log` · `portal_setting` · `sequence_counter` · `stored_file` (file name / type / size + Cloudinary address; the LONGBLOB column stays empty).
 
 Application / donation / request numbers come from `sequence_counter` read with a row lock — two people can never get the same number.
 
@@ -126,3 +128,25 @@ To switch: replace the storage calls in `src/portal/db.ts` and the website forms
 * Lists are filtered in memory (fine for one institution; add paging / JPQL filters for tens of thousands of rows).
 * Files live in MySQL; raise `max_allowed_packet` (compose sets 64M). Move to S3 / disk for heavy use.
 * No e-mail / SMS; no refresh tokens (sign in again after `JWT_EXPIRY_HOURS`).
+
+
+## Cloudinary (document storage)
+
+Set these environment variables and every uploaded photo / PDF (student, teacher, admission, madarsa documents) is saved on Cloudinary instead of MySQL:
+
+```
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+CLOUDINARY_FOLDER=darul-uloom        # optional
+```
+
+Files are stored as private ("authenticated") assets and are opened only through `GET /api/admin/files/{id}` by a signed-in admin.
+Files uploaded earlier stay in MySQL and keep working. On a DB with `DDL_AUTO=validate`, run `stored_file_cloudinary.sql` first.
+
+### Website Gallery
+
+Admin portal → **Website Gallery** → *Add picture* (title, category, picture up to 10 MB). The picture is saved on Cloudinary as a public asset
+(folder `<CLOUDINARY_FOLDER>/gallery`) and appears at once on the public Gallery page and the home-page preview, before the built-in pictures.
+The website reads them from `GET /api/public/gallery`. Gallery upload needs the `CLOUDINARY_*` variables (there is no database fallback).
+On a DB with `DDL_AUTO=validate`, run `gallery_image.sql` first.

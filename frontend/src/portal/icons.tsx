@@ -16,6 +16,7 @@ const P: Record<string, string> = {
   payroll: "M3 7h18v10H3z M8 12h8 M6 9.5v5 M18 9.5v5",
   finance: "M14 5l5 5-9 9H5v-5z M12 7l5 5",
   docs: "M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8 13h8 M8 16h5",
+  gallery: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21",
   settings: "M4 7h10 M18 7h2 M4 17h2 M10 17h10 M14 5v4 M6 15v4",
   chevL: "M15 6l-6 6 6 6",
   chevR: "M9 6l6 6-6 6",

@@ -6,6 +6,7 @@ import com.darululoom.portal.domain.AdmissionApplication;
 import com.darululoom.portal.domain.AssignmentHistory;
 import com.darululoom.portal.domain.AttendanceRecord;
 import com.darululoom.portal.domain.Student;
+import com.darululoom.portal.domain.StudentDocument;
 import com.darululoom.portal.dto.Dtos.AppDecision;
 import com.darululoom.portal.dto.Dtos.ApplicationDetail;
 import com.darululoom.portal.dto.Dtos.AssignRequest;
@@ -24,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,6 +36,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /** Admin: admission applications, students, teacher assignment and attendance. */
 @RestController
@@ -105,6 +109,26 @@ public class AdminAcademicController {
     @PostMapping("/students/{id}/readmit")
     public Student readmit(@PathVariable Long id) {
         return students.readmit(id, CurrentUser.actor());
+    }
+
+    /* ---------- student documents (uploaded while editing a student) ---------- */
+
+    @GetMapping("/students/{id}/documents")
+    public List<StudentDocument> studentDocuments(@PathVariable Long id) {
+        return students.documents(id);
+    }
+
+    /** multipart/form-data: <b>label</b> (text) + <b>file</b>. The file is shown through GET /api/admin/files/{fileId}. */
+    @PostMapping(value = "/students/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public StudentDocument addStudentDocument(@PathVariable Long id, @RequestParam String label, @RequestParam("file") MultipartFile file) {
+        return students.addDocument(id, label, file, CurrentUser.actor());
+    }
+
+    @DeleteMapping("/students/{id}/documents/{docId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteStudentDocument(@PathVariable Long id, @PathVariable Long docId) {
+        students.deleteDocument(id, docId, CurrentUser.actor());
     }
 
     /* ---------- assignment of students to teachers ---------- */

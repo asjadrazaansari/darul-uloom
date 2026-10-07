@@ -20,6 +20,7 @@ import Payroll from "./Payroll";
 import Reports from "./Reports";
 import Find from "./Find";
 import MadarsaDocsPage from "./MadarsaDocsPage";
+import GalleryAdmin from "./GalleryAdmin";
 import { Icon } from "./icons";
 import { getSession, setSession, useDb, type AdminPage, type Session } from "./db";
 import ServerGate from "./ServerGate";
@@ -49,6 +50,7 @@ const NAVS: { id: AdminPage; label: string; group: string }[] = [
   { id: "finance", label: "Bills & Maintenance", group: "Expenses" },
 
   { id: "docs", label: "Madarsa Documents", group: "System" },
+  { id: "gallery", label: "Website Gallery", group: "System" },
   { id: "settings", label: "Settings", group: "System" },
 ];
 
@@ -230,6 +232,7 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
           {page === "payroll" && <Payroll {...pp} />}
           {page === "finance" && <Finance {...pp} />}
           {page === "docs" && <MadarsaDocsPage {...pp} />}
+          {page === "gallery" && <GalleryAdmin {...pp} />}
           {page === "settings" && <Settings {...pp} />}
         </main>
       </div>

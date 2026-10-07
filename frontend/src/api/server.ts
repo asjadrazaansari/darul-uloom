@@ -540,7 +540,7 @@ const boxBody = (b: SadqaBox) => ({
   frequency: b.frequency || null,
   status: up(b.status),
   notes: b.notes || null,
-  serial: null, // the server numbers the boxes itself (SB-001, SB-002 …)
+  serial: b.serial && !/^SB-\d+$/i.test(b.serial) ? b.serial : null, // imported serials (e.g. BX-001) are kept; for SB-… the server numbers the boxes itself
 });
 
 export async function applyChanges(role: "admin" | "teacher", o: Core, n: Core): Promise<void> {

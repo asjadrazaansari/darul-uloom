@@ -123,6 +123,6 @@ public class AdminReportController {
             .header("X-Content-Type-Options", "nosniff")
             .cacheControl(CacheControl.noStore());
         if (f.getContentType().startsWith("image/")) b = b.header("Content-Security-Policy", "default-src 'none'");
-        return b.body(f.getContent());
+        return b.body(files.bytes(f));
     }
 }

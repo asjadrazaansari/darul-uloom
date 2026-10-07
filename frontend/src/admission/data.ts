@@ -226,11 +226,6 @@ export async function readDocument(file: File): Promise<DocFile> {
   return { name: file.name, type: "image/jpeg", size: Math.round((data.length * 3) / 4), data };
 }
 
-export function findApplication(no: string): Application | null {
-  const key = no.trim().toUpperCase();
-  return loadApplications()[key] ?? null;
-}
-
 export function nextAppNo() {
   let n = 122;
   try {

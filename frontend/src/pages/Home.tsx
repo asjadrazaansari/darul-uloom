@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { AnimatedLetters, Counter, GeometricFrame, HeroSlider, Reveal, SectionHead, Star } from "../components";
 import { Logo } from "../logos";
+import { useGalleryItems } from "../gallery";
 import {
   ACTIVITIES,
   ADMISSION_STEPS,
   DOCUMENTS,
   DOC_TAGS,
   FAQS,
-  GALLERY,
   HERO_SLIDES,
   IMG,
   LEGACY_TABS,
@@ -26,6 +26,7 @@ const btnLine =
   "inline-block border border-sage px-7 py-3.5 text-[12px] uppercase tracking-[0.22em] text-sage-deep transition hover:bg-sage hover:text-paper";
 
 export default function Home({ onNavigate }: { onNavigate: Navigate }) {
+  const gallery = useGalleryItems();
   const [tab, setTab] = useState(LEGACY_TABS[0].id);
   const current = LEGACY_TABS.find((t) => t.id === tab) ?? LEGACY_TABS[0];
   const [faq, setFaq] = useState<number | null>(0);
@@ -335,7 +336,7 @@ export default function Home({ onNavigate }: { onNavigate: Navigate }) {
       <section className="px-5 py-24 lg:px-8">
         <SectionHead kicker="Gallery" title="Moments of Light" sub="Worship, learning and service — a living album of the Darul Uloom." />
         <div className="mx-auto mt-14 grid max-w-7xl grid-cols-2 gap-3 md:grid-cols-4">
-          {GALLERY.slice(0, 8).map((g, i) => {
+          {gallery.slice(0, 8).map((g, i) => {
             const big = i === 0 || i === 5;
             return (
               <Reveal key={g.src} delay={i * 50} className={`gal-item relative overflow-hidden ${big ? "md:col-span-2 md:row-span-2" : ""}`}>

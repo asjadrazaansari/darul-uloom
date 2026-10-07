@@ -33,6 +33,7 @@ export type AdminPage =
   | "reports"
   | "studentLeaves"
   | "docs"
+  | "gallery"
   | "settings";
 
 export type PageProps = {
@@ -64,6 +65,8 @@ export type Student = {
   releaseReason: string;
   releaseRemarks: string;
   notes: string;
+  /** documents uploaded for the student (demo mode keeps them here; in server mode they are loaded on demand) */
+  docs?: DocMeta[];
 };
 export type StudentInput = Omit<Student, "id"> & { id?: string };
 
@@ -914,6 +917,34 @@ export function saveBox(b: BoxInput, who: string) {
     who,
     `${b.id ? "Updated" : "Added"} Sadqa Box for ${b.holderName}`
   );
+}
+
+/** Bulk import from a spreadsheet. A box whose serial already exists is updated (if allowed), every other row is added. */
+export function importBoxes(items: BoxInput[], who: string, updateExisting: boolean): { added: number; updated: number; skipped: number } {
+  const res = { added: 0, updated: 0, skipped: 0 };
+  update(
+    (c) => {
+      const bySerial = new Map(c.boxes.map((b) => [b.serial.toUpperCase(), b]));
+      items.forEach((it, i) => {
+        const key = (it.serial ?? "").toUpperCase();
+        const old = key ? bySerial.get(key) : undefined;
+        if (old) {
+          if (!updateExisting) { res.skipped++; return; }
+          Object.assign(old, { ...it, id: old.id, serial: old.serial, requestNo: old.requestNo });
+          res.updated++;
+          return;
+        }
+        const n = key ? 0 : bump(c, "box");
+        const box: SadqaBox = { ...it, id: `${uid("bx")}${i}`, serial: key || `SB-${String(n).padStart(3, "0")}` };
+        c.boxes.push(box);
+        bySerial.set(box.serial.toUpperCase(), box);
+        res.added++;
+      });
+    },
+    who,
+    `Imported Sadqa Box register from file — ${items.length} row(s)`
+  );
+  return res;
 }
 
 export function saveAttendance(date: string, marks: { studentId: string; status: Att }[], byId: string, byName: string) {

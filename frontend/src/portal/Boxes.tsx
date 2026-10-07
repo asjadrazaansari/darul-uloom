@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { SadqaRequest } from "../forms/store";
 import { Field, Toggle } from "../forms/ui";
 import {
   decideRequest,
   fmtD,
   fmtDT,
+  importBoxes,
   money,
   saveBox,
   todayStr,
@@ -14,6 +15,7 @@ import {
   type PageProps,
   type SadqaBox,
 } from "./db";
+import { boxesToCsv, downloadText, rowsFromText, sampleCsv, type ImportRow } from "./boxIO";
 import { Badge, Btn, Empty, KV, Modal, Panel, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
 
 const tone = (s: string): Tone => (s === "Approved" ? "sage" : s === "Declined" ? "clay" : "gold");
@@ -83,6 +85,108 @@ function BoxForm({ init, who, onClose }: { init: SadqaBox | null; who: string; o
   );
 }
 
+function ImportForm({ who, existing, onClose }: { who: string; existing: SadqaBox[]; onClose: () => void }) {
+  const [fileName, setFileName] = useState("");
+  const [rows, setRows] = useState<ImportRow[]>([]);
+  const [error, setError] = useState("");
+  const [mode, setMode] = useState("Add new + update existing");
+  const pick = useRef<HTMLInputElement>(null);
+
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    setFileName(f.name);
+    const r = rowsFromText(await f.text());
+    setError(r.error ?? "");
+    setRows(r.rows);
+  };
+
+  const have = new Set(existing.map((b) => b.serial.toUpperCase()));
+  const seen = new Set<string>();
+  const dupInFile = new Set<number>();
+  rows.forEach((r) => {
+    const k = (r.box.serial ?? "").toUpperCase();
+    if (!k) return;
+    if (seen.has(k)) dupInFile.add(r.line);
+    seen.add(k);
+  });
+  const usable = rows.filter((r) => !dupInFile.has(r.line));
+  const updating = mode.startsWith("Add new + ");
+  const nUpdate = usable.filter((r) => have.has((r.box.serial ?? "").toUpperCase())).length;
+  const nNew = usable.length - nUpdate;
+  const withWarn = rows.filter((r) => r.warnings.length);
+
+  const run = () => {
+    const res = importBoxes(usable.map((r) => r.box), who, updating);
+    toast(`Import done — ${res.added} added, ${res.updated} updated${res.skipped ? `, ${res.skipped} skipped` : ""}`);
+    onClose();
+  };
+
+  return (
+    <Modal
+      wide
+      title="Import boxes from file"
+      onClose={onClose}
+      footer={
+        <>
+          <Btn variant="line" onClick={onClose}>Cancel</Btn>
+          <Btn disabled={!usable.length || (!updating && !nNew)} onClick={run}>Import {updating ? usable.length : nNew} box{(updating ? usable.length : nNew) === 1 ? "" : "es"}</Btn>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        <p className="text-sm text-muted">
+          Upload your Excel sheet saved as <b>CSV</b> (Excel: File → Save As → CSV). The Airtable “Box Registry” columns (Box Number, Location Name, Specific Area, Complete Address, Assignment Date, Assigned To …) and the file downloaded from this page are both understood.
+          A box whose <b>Box Number</b> already exists is matched and updated — collections already recorded stay untouched.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <input ref={pick} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
+          <Btn onClick={() => pick.current?.click()}>{fileName ? "Choose another file" : "Choose CSV file"}</Btn>
+          <Btn variant="line" onClick={() => downloadText("sadqa-boxes-sample.csv", sampleCsv())}>Download sample format</Btn>
+          {fileName && <span className="text-sm text-muted">{fileName}</span>}
+        </div>
+        {error && <p className="border border-[#e6c2b0] bg-[#f1ddd0] px-3 py-2 text-sm text-[#9a5a3a]">{error}</p>}
+        {rows.length > 0 && (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="border border-line bg-cream/50 px-4 py-3"><p className="text-[11px] uppercase tracking-[0.16em] text-muted">New boxes</p><p className="font-display text-2xl text-sage-deep">{nNew}</p></div>
+              <div className="border border-line bg-cream/50 px-4 py-3"><p className="text-[11px] uppercase tracking-[0.16em] text-muted">Already in register</p><p className="font-display text-2xl text-ink">{nUpdate}</p></div>
+              <div className="border border-line bg-cream/50 px-4 py-3"><p className="text-[11px] uppercase tracking-[0.16em] text-muted">Repeated in file (ignored)</p><p className="font-display text-2xl text-ink">{dupInFile.size}</p></div>
+            </div>
+            {nUpdate > 0 && <Field label="Boxes that already exist" group><Toggle options={["Add new + update existing", "Add new only"]} value={mode} onChange={setMode} /></Field>}
+            <div className="max-h-64 overflow-auto border border-line">
+              <table className="w-full text-left text-sm">
+                <thead className="sticky top-0 bg-cream"><tr><th className={th}>Row</th><th className={th}>Box</th><th className={th}>Holder</th><th className={th}>Place</th><th className={th}>Mobile</th><th className={th}>Issued</th><th className={th}>What happens</th></tr></thead>
+                <tbody>
+                  {rows.slice(0, 12).map((r) => {
+                    const k = (r.box.serial ?? "").toUpperCase();
+                    return (
+                      <tr key={r.line}>
+                        <td className={`${td} text-muted`}>{r.line}</td><td className={`${td} font-medium`}>{r.box.serial || "auto"}</td><td className={td}>{r.box.holderName}</td>
+                        <td className={td}>{r.box.place || "—"}</td><td className={td}>{r.box.mobile || "—"}</td><td className={td}>{fmtD(r.box.issuedOn)}</td>
+                        <td className={td}>{dupInFile.has(r.line) ? <Badge tone="clay">Repeated</Badge> : have.has(k) ? <Badge tone="gold">Update</Badge> : <Badge tone="sage">New</Badge>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {rows.length > 12 && <p className="-mt-3 text-xs text-muted">Showing the first 12 of {rows.length} rows.</p>}
+            {(withWarn.length > 0 || dupInFile.size > 0) && (
+              <details className="border border-line px-4 py-3 text-sm">
+                <summary className="cursor-pointer font-medium text-ink">{withWarn.length + dupInFile.size} note{withWarn.length + dupInFile.size === 1 ? "" : "s"} about your file (import still works)</summary>
+                <ul className="mt-3 max-h-40 list-disc space-y-1 overflow-auto pl-5 text-muted">
+                  {rows.filter((r) => dupInFile.has(r.line)).map((r) => <li key={`d${r.line}`}>Row {r.line}: Box Number {r.box.serial} appears more than once — this later row is ignored.</li>)}
+                  {withWarn.map((r) => <li key={r.line}>Row {r.line}{r.box.serial ? ` (${r.box.serial})` : ""}: {r.warnings.join("; ")}</li>)}
+                </ul>
+              </details>
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 function CollectForm({ box, who, onClose }: { box: SadqaBox; who: string; onClose: () => void }) {
   const [f, setF] = useState({ date: todayStr(), amount: "", collectedBy: who, notes: "" });
   const save = () => {
@@ -112,6 +216,7 @@ export default function Boxes({ who }: PageProps) {
   const [open, setOpen] = useState<string | null>(null);
   const [form, setForm] = useState<SadqaBox | null | "new">(null);
   const [collect, setCollect] = useState<SadqaBox | null>(null);
+  const [importing, setImporting] = useState(false);
   const [boxFilter, setBoxFilter] = useState("all");
   const [cq, setCq] = useState("");
   const [cf, setCf] = useState("");
@@ -192,9 +297,13 @@ export default function Boxes({ who }: PageProps) {
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-cream/50 px-5 py-3">
               <input className="field !w-full sm:!w-72" value={rq} onChange={(e) => setRq(e.target.value)} placeholder="Find by holder name, serial, mobile, place…" />
-              <Btn onClick={() => setForm("new")}>+ Add box</Btn>
+              <div className="flex flex-wrap gap-2">
+                <Btn variant="line" onClick={() => setImporting(true)}>Import file</Btn>
+                <Btn variant="line" disabled={!boxesShown.length} onClick={() => downloadText(`sadqa-boxes-${todayStr()}.csv`, boxesToCsv(boxesShown, total, (id) => s.collections.filter((c) => c.boxId === id).map((c) => c.date).sort().pop() ?? ""))}>Download ({boxesShown.length})</Btn>
+                <Btn onClick={() => setForm("new")}>+ Add box</Btn>
+              </div>
             </div>
-            {s.boxes.length === 0 ? <Empty text="The register is empty. Approving a request adds its boxes here automatically." /> : (
+            {s.boxes.length === 0 ? <Empty text="The register is empty. Use “Import file” to load your existing sheet, or approve a request to add boxes automatically." /> : (
               <TableWrap min={880}>
                 <thead><tr><th className={th}>Serial</th><th className={th}>Holder</th><th className={th}>Place</th><th className={th}>Issued</th><th className={th}>Collected</th><th className={th}>Last</th><th className={th}>Status</th><th className={th} /></tr></thead>
                 <tbody>
@@ -269,6 +378,7 @@ export default function Boxes({ who }: PageProps) {
 
       {cur && <RequestDetail key={cur.no} r={cur} who={who} onClose={() => setOpen(null)} />}
       {form && <BoxForm key={form === "new" ? "n" : form.id} init={form === "new" ? null : form} who={who} onClose={() => setForm(null)} />}
+      {importing && <ImportForm who={who} existing={s.boxes} onClose={() => setImporting(false)} />}
       {collect && <CollectForm box={collect} who={who} onClose={() => setCollect(null)} />}
     </div>
   );

@@ -7,6 +7,13 @@ spring:
     hibernate:
       ddl-auto: update
 app:
+  cloudinary:
+    # ALL documents (private) and gallery pictures (public) are saved on Cloudinary; MySQL keeps only their address.
+    # Set CLOUDINARY_API_SECRET (never write the secret in this file). Uploads are refused while these 3 are empty.
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:wwme1op3}
+    api-key: ${CLOUDINARY_API_KEY:789816144195626}
+    api-secret: ${CLOUDINARY_API_SECRET:}
+    folder: ${CLOUDINARY_FOLDER:darul-uloom}
   jwt:
     secret: local-dev-only-jwt-secret-change-me-0123456789
   security:
