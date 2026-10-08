@@ -37,8 +37,7 @@ function readIdleNote(): boolean {
   }
 }
 
-export default function Login({ onLogin }: { onLogin: (s: Session) => void }) {
-  const [role, setRole] = useState<"admin" | "teacher">("admin");
+export default function Login({ role, onLogin }: { role: "admin" | "teacher"; onLogin: (s: Session) => void }) {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
   const [show, setShow] = useState(false);
@@ -74,9 +73,11 @@ export default function Login({ onLogin }: { onLogin: (s: Session) => void }) {
         <div className="absolute inset-0 bg-gradient-to-t from-cream via-cream/40 to-cream/10" />
         <div className="relative flex h-full flex-col justify-end p-12">
           <p className="urdu text-3xl text-sage-deep">{ORG.nameUrdu}</p>
-          <h2 className="mt-2 max-w-md font-display text-5xl leading-tight text-ink">Staff Portal</h2>
+          <h2 className="mt-2 max-w-md font-display text-5xl leading-tight text-ink">{role === "admin" ? "Admin Portal" : "Teacher Portal"}</h2>
           <p className="mt-3 max-w-md text-sm leading-7 text-[#5c564c]">
-            Admissions, hostel, teachers, attendance, mess, bills and maintenance — all managed in one place.
+            {role === "admin"
+              ? "Admissions, hostel, teachers, attendance, mess, bills and maintenance — all managed in one place."
+              : "Take daily attendance, manage your students' leave and see your salary slips — all in one place."}
           </p>
         </div>
       </div>
@@ -89,7 +90,7 @@ export default function Login({ onLogin }: { onLogin: (s: Session) => void }) {
             <Logo kind="society" className="h-16 w-16" />
           </div>
           <h1 className="mt-6 font-display text-4xl text-ink">Welcome back</h1>
-          <p className="mt-1 text-sm text-muted">Sign in to the Darul Uloom staff portal.</p>
+          <p className="mt-1 text-sm text-muted">Sign in to the Darul Uloom {role === "admin" ? "admin" : "teacher"} portal.</p>
 
           {idle && (
             <p className="tab-panel mt-5 border-l-2 border-gold bg-paper px-3 py-2 text-sm text-muted">
@@ -97,24 +98,7 @@ export default function Login({ onLogin }: { onLogin: (s: Session) => void }) {
             </p>
           )}
 
-          <div className="mt-7 grid grid-cols-2 border border-line bg-paper">
-            {(["admin", "teacher"] as const).map((r) => (
-              <button
-                key={r}
-                onClick={() => {
-                  setRole(r);
-                  setErr("");
-                }}
-                className={`py-3 text-[11px] uppercase tracking-[0.2em] transition ${
-                  role === r ? "bg-sage text-paper" : "text-muted hover:bg-cream"
-                }`}
-              >
-                {r === "admin" ? "Admin" : "Teacher"}
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={submit} className="mt-6 border border-line bg-paper p-6">
+          <form onSubmit={submit} className="mt-7 border border-line bg-paper p-6">
             <label className="block text-[11px] uppercase tracking-[0.16em] text-muted">
               Username
               <input

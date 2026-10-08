@@ -14,12 +14,21 @@ import Contact from "./pages/Contact";
 import Donate from "./pages/Donate";
 import SadqaBox from "./pages/SadqaBox";
 import PortalApp from "./portal/PortalApp";
+import { useManifest } from "./pwa";
 
 type IntroState = "show" | "leaving" | "done";
 
 const ROUTE_IDS: PageId[] = ["home", "about", "courses", "admission", "activities", "gallery", "donate", "sadqa", "contact"];
 
-const isPortalHash = () => window.location.hash.startsWith("#admin");
+/** "#admin" and "#teacher" are two separate staff addresses; anything else is the public website. */
+type PortalMode = "admin" | "teacher";
+const portalFromHash = (): PortalMode | null => {
+  const h = window.location.hash;
+  if (h.startsWith("#admin")) return "admin";
+  if (h.startsWith("#teacher")) return "teacher";
+  return null;
+};
+const isPortalHash = () => portalFromHash() !== null;
 
 /** Never trust the address bar: a broken "%" sequence used to crash the whole app. */
 function safeDecode(v: string): string {
@@ -109,7 +118,7 @@ export default function App() {
   const [enterKey, setEnterKey] = useState(0);
   const [progress, setProgress] = useState(0);
   const [intro, setIntro] = useState<IntroState>(readIntro);
-  const [portal, setPortal] = useState(isPortalHash);
+  const [portal, setPortal] = useState<PortalMode | null>(portalFromHash);
   const pageRef = useRef(page);
 
   useEffect(() => {
@@ -119,7 +128,7 @@ export default function App() {
   // browser back / forward and pasted links
   useEffect(() => {
     const onHash = () => {
-      const p = isPortalHash();
+      const p = portalFromHash();
       setPortal(p);
       if (p) return;
       setStatusQuery(readStatusHash());
@@ -177,6 +186,9 @@ export default function App() {
     return undefined;
   }, [intro]);
 
+  // each address installs as its own app (website / admin / teacher)
+  useManifest(portal ?? "site");
+
   const navigate = (id: PageId, opts?: NavOpts) => {
     if (id === page && !opts?.program && !opts?.purpose) {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -203,8 +215,8 @@ export default function App() {
 
   if (portal) {
     return (
-      <ErrorBoundary resetKey="portal">
-        <PortalApp />
+      <ErrorBoundary resetKey={`portal-${portal}`}>
+        <PortalApp key={portal} mode={portal} />
       </ErrorBoundary>
     );
   }

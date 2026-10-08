@@ -11,7 +11,7 @@
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://images.pexels.com https://res.cloudinary.com; frame-src 'self' blob: https://maps.google.com https://www.google.com; connect-src 'self' %VITE_API_URL%; object-src 'self' blob:; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://images.pexels.com; frame-src 'self' blob: https://maps.google.com https://www.google.com; connect-src 'self' %VITE_API_URL%; object-src 'self' blob:; base-uri 'self'; form-action 'self'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 
@@ -19,18 +19,23 @@
     <title>Darul Uloom Razvia Lateefia Misbahul Uloom | Jalna</title>
     <meta
       name="description"
-      content="Darul Uloom Razvia Lateefia Misbahul Uloom, Jalna — run by Aalahazrat Educational and Welfare Society (Trust). Nazra Quran, Hifz e Quran and Alimiyat. Admissions open for 2026–27."
+      content="Darul Uloom Razvia Lateefia Misbahul Uloom, Jalna — run by Aalahazrat Educational and Welfare Society (Trust). Nazra, Tajweed, Hifzul Quran, Alimiyat, Fazilat and Iftaa. Admissions open for 2026–27."
     />
     <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta name="author" content="Aalahazrat Educational and Welfare Society (Trust)" />
     <meta name="theme-color" content="#f7f2e8" />
+    <link rel="manifest" href="/manifest-site.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Darul Uloom" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="canonical" href="https://www.darululoomjalna.org/" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f7f2e8'/%3E%3Cpath d='M32 4 L38 26 L60 32 L38 38 L32 60 L26 38 L4 32 L26 26 Z' fill='%237f9170'/%3E%3C/svg%3E"
+    />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Darul Uloom Razvia Lateefia Misbahul Uloom" />
@@ -38,7 +43,7 @@
     <meta property="og:title" content="Darul Uloom Razvia Lateefia Misbahul Uloom | Jalna" />
     <meta
       property="og:description"
-      content="Quran, Hifz and Islamic studies from Nazra to Alimiyat at Noori Colony, Kharpudi Road, Jalna. Admissions open for 2026–27."
+      content="Quran, Hifz and Islamic studies from Nazra to Iftaa at Noori Colony, Kharpudi Road, Jalna. Admissions open for 2026–27."
     />
     <meta property="og:url" content="https://www.darululoomjalna.org/" />
     <meta property="og:image" content="https://www.darululoomjalna.org/images/mosque-garden.jpg" />
@@ -46,7 +51,7 @@
     <meta name="twitter:title" content="Darul Uloom Razvia Lateefia Misbahul Uloom | Jalna" />
     <meta
       name="twitter:description"
-      content="Quran, Hifz and Islamic studies from Nazra to Alimiyat. Admissions open for 2026–27."
+      content="Quran, Hifz and Islamic studies from Nazra to Iftaa. Admissions open for 2026–27."
     />
     <meta name="twitter:image" content="https://www.darululoomjalna.org/images/mosque-garden.jpg" />
 
@@ -57,9 +62,8 @@
         "name": "Darul Uloom Razvia Lateefia Misbahul Uloom",
         "alternateName": "دارالعلوم رضویہ لطیفیہ مصباح العلوم",
         "url": "https://www.darululoomjalna.org/",
-        "email": "aalahazrattrusts@gmail.com",
-        "telephone": "+91-9423652786",
-        "description": "Islamic seminary in Jalna, Maharashtra teaching Nazra Quran, Hifz e Quran and Alimiyat.",
+        "email": "info@darululoomjalna.org",
+        "description": "Islamic seminary in Jalna, Maharashtra teaching Nazra, Tajweed, Hifzul Quran, Hifzul Quran Plus, Alimiyat, Fazilat and Iftaa.",
         "parentOrganization": {
           "@type": "Organization",
           "name": "Aalahazrat Educational and Welfare Society (Trust)"
@@ -88,12 +92,13 @@
     <!-- Shown to crawlers / visitors without JavaScript -->
     <noscript>
       <main style="font-family: Georgia, serif; max-width: 720px; margin: 40px auto; padding: 0 20px; line-height: 1.7; color: #4a453c">
-        <h1>Darul <Uloo></Uloo>m Razvia Lateefia Misbahul Uloom, Jalna</h1>
+        <h1>Darul Uloom Razvia Lateefia Misbahul Uloom, Jalna</h1>
         <p>
           An Islamic seminary run by Aalahazrat Educational and Welfare Society (Trust), Gut No. 196, Noori Colony,
-          Kharpudi Road, Jalna – 431203, Maharashtra, India. Programmes: Nazra Quran, Hifz e Quran and Alimiyat. Admissions open for the session 2026–27.
+          Kharpudi Road, Jalna – 431203, Maharashtra, India. Programmes: Nazra &amp; Tajweed, Hifzul Quran, Hifzul
+          Quran Plus, Alimiyat, Fazilat and Iftaa. Admissions open for the session 2026–27.
         </p>
-        <p>Director General: Ghulam Jilani Misbahi · Phone: +91-9423652786 · Email: aalahazrattrusts@gmail.com</p>
+        <p>Secretary: Ghulam Jilani Misbahi · Email: info@darululoomjalna.org</p>
         <p>Please enable JavaScript to use the admission form, donations and Sadqa Box request.</p>
         <ul>
           <li><a href="#/about">About</a></li>

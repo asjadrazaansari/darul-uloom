@@ -19,8 +19,6 @@ import { StudentLeavePage, TeacherLeavePage } from "./Leaves";
 import Payroll from "./Payroll";
 import Reports from "./Reports";
 import Find from "./Find";
-import MadarsaDocsPage from "./MadarsaDocsPage";
-import GalleryAdmin from "./GalleryAdmin";
 import { Icon } from "./icons";
 import { getSession, setSession, useDb, type AdminPage, type Session } from "./db";
 import ServerGate from "./ServerGate";
@@ -49,8 +47,6 @@ const NAVS: { id: AdminPage; label: string; group: string }[] = [
   { id: "payroll", label: "Teacher Salary", group: "Expenses" },
   { id: "finance", label: "Bills & Maintenance", group: "Expenses" },
 
-  { id: "docs", label: "Madarsa Documents", group: "System" },
-  { id: "gallery", label: "Website Gallery", group: "System" },
   { id: "settings", label: "Settings", group: "System" },
 ];
 
@@ -231,8 +227,6 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
           {page === "boxes" && <Boxes {...pp} />}
           {page === "payroll" && <Payroll {...pp} />}
           {page === "finance" && <Finance {...pp} />}
-          {page === "docs" && <MadarsaDocsPage {...pp} />}
-          {page === "gallery" && <GalleryAdmin {...pp} />}
           {page === "settings" && <Settings {...pp} />}
         </main>
       </div>
@@ -240,16 +234,25 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
   );
 }
 
-export default function PortalApp() {
-  const [session, setS] = useState<Session | null>(getSession);
+export default function PortalApp({ mode }: { mode: "admin" | "teacher" }) {
+  // #admin and #teacher are separate addresses: a session of the other role is never carried over
+  const [session, setS] = useState<Session | null>(() => {
+    const cur = getSession();
+    return cur && cur.role === mode ? cur : null;
+  });
+
+  useEffect(() => {
+    const cur = getSession();
+    if (cur && cur.role !== mode) setSession(null);
+  }, [mode]);
 
   useEffect(() => {
     const prev = document.title;
-    document.title = "Staff Portal | Darul Uloom Razvia Lateefia Misbahul Uloom";
+    document.title = `${mode === "admin" ? "Admin" : "Teacher"} Portal | Darul Uloom Razvia Lateefia Misbahul Uloom`;
     return () => {
       document.title = prev;
     };
-  }, []);
+  }, [mode]);
 
   const signOut = () => {
     setSession(null);
@@ -287,6 +290,7 @@ export default function PortalApp() {
     <>
       {!session ? (
         <Login
+          role={mode}
           onLogin={(x) => {
             setSession(x);
             setS(x);

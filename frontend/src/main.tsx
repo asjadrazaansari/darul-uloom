@@ -4,6 +4,9 @@ import "./index.css";
 import App from "./App";
 import ErrorBoundary from "./ErrorBoundary";
 import { Toaster } from "./portal/ui";
+import { registerSW } from "./pwa";
+
+registerSW();
 
 // Last line of defence: errors outside React's render (event handlers, timers, promises) are logged, not silently lost.
 window.addEventListener("error", (e) => {

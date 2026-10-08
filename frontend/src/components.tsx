@@ -166,7 +166,7 @@ export function Navbar({ page, onNavigate }: { page: PageId; onNavigate: Navigat
         <button onClick={() => onNavigate("home")} className="flex min-w-0 items-center gap-3 text-left">
           <Logo kind="darul" className="h-12 w-12 shrink-0 sm:h-14 sm:w-14" />
           <span className="min-w-0 leading-none">
-            <span className="block truncate font-display text-[16px] font-semibold tracking-wide text-ink sm:text-xl lg:text-lg xl:text-xl">
+            <span className="block truncate font-display text-[16px] font-semibold tracking-wide text-ink sm:text-xl">
               Darul Uloom Razvia Lateefia
             </span>
             <span className="mt-1.5 block text-[9.5px] uppercase tracking-[0.26em] text-sage sm:text-[10px]">
@@ -175,12 +175,12 @@ export function Navbar({ page, onNavigate }: { page: PageId; onNavigate: Navigat
           </span>
         </button>
 
-        <nav className="hidden items-center gap-3 lg:flex xl:gap-4 2xl:gap-6">
+        <nav className="hidden items-center gap-4 xl:flex 2xl:gap-6">
           {NAV.map((item) => (
             <button
               key={item.id}
               onClick={() => onNavigate(item.id)}
-              className={`nav-link whitespace-nowrap text-[10px] uppercase tracking-[0.06em] xl:text-[11px] xl:tracking-[0.1em] 2xl:text-[12px] 2xl:tracking-[0.15em] ${
+              className={`nav-link whitespace-nowrap text-[11px] uppercase tracking-[0.1em] 2xl:text-[12px] 2xl:tracking-[0.15em] ${
                 page === item.id ? "active text-moss" : "text-muted hover:text-ink"
               }`}
             >
@@ -192,14 +192,14 @@ export function Navbar({ page, onNavigate }: { page: PageId; onNavigate: Navigat
         <div className="flex shrink-0 items-center gap-3">
           <button
             onClick={() => onNavigate("admission")}
-            className="hidden border border-gold bg-gold px-5 py-2.5 text-[11px] uppercase tracking-[0.2em] text-paper transition hover:bg-[#b39264] sm:inline-block lg:hidden xl:inline-block"
+            className="hidden border border-gold bg-gold px-5 py-2.5 text-[11px] uppercase tracking-[0.2em] text-paper transition hover:bg-[#b39264] sm:inline-block"
           >
             Apply Now
           </button>
           <button
             aria-label="Menu"
             onClick={() => setOpen((v) => !v)}
-            className="grid h-10 w-10 place-items-center border border-line bg-paper/70 text-ink lg:hidden"
+            className="grid h-10 w-10 place-items-center border border-line bg-paper/70 text-ink xl:hidden"
           >
             <span className="flex w-4 flex-col gap-1">
               <span className={`h-px w-full bg-current transition ${open ? "translate-y-[5px] rotate-45" : ""}`} />
@@ -211,7 +211,7 @@ export function Navbar({ page, onNavigate }: { page: PageId; onNavigate: Navigat
       </div>
 
       {open && (
-        <div className="mobile-panel border-t border-line bg-paper px-5 py-4 lg:hidden">
+        <div className="mobile-panel border-t border-line bg-paper px-5 py-4 xl:hidden">
           {NAV.map((item) => (
             <button
               key={item.id}
@@ -283,7 +283,7 @@ export function Footer({ onNavigate }: { onNavigate: Navigate }) {
             <span className="block">Web: {ORG.website}</span>
           </p>
           <p className="mt-3 border-l-2 border-gold pl-3 text-sm text-ink">
-            Director General: <span className="font-semibold">{ORG.secretary}</span>
+            Secretary: <span className="font-semibold">{ORG.secretary}</span>
           </p>
         </div>
       </div>
@@ -291,6 +291,22 @@ export function Footer({ onNavigate }: { onNavigate: Navigate }) {
         <span>
           © {new Date().getFullYear()} {ORG.name} · {ORG.trustShort}
         </span>
+        <a
+          href="#admin"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="border border-line bg-paper/70 px-3 py-1.5 text-sage-deep transition hover:border-gold"
+        >
+          Admin Login ↗
+        </a>
+        <a
+          href="#teacher"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="border border-line bg-paper/70 px-3 py-1.5 text-sage-deep transition hover:border-gold"
+        >
+          Teacher Login ↗
+        </a>
       </div>
     </footer>
   );
@@ -363,16 +379,8 @@ export function HeroSlider({ slides, onNavigate }: { slides: Slide[]; onNavigate
   return (
     <section className="relative h-[92vh] min-h-[660px] overflow-hidden">
       {slides.map((s, idx) => (
-        <div
-          key={s.image}
-          className={`blend-layer absolute inset-0 ${s.flip ? "-scale-x-100" : ""} ${idx === i ? "opacity-100" : "opacity-0"}`}
-        >
-          <img
-            src={s.image}
-            alt=""
-            style={s.position ? { objectPosition: s.position } : undefined}
-            className={`h-full w-full object-cover ${idx === i ? "kenburns" : ""}`}
-          />
+        <div key={s.image} className={`blend-layer absolute inset-0 ${idx === i ? "opacity-100" : "opacity-0"}`}>
+          <img src={s.image} alt="" className={`h-full w-full object-cover ${idx === i ? "kenburns" : ""}`} />
         </div>
       ))}
       <div className="hero-wash absolute inset-0" />
