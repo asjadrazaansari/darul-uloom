@@ -41,8 +41,8 @@ export default function About({ onNavigate }: { onNavigate: Navigate }) {
             </p>
             <div className="mt-8 grid grid-cols-2 gap-4">
               {[
-                ["6", "Programmes"],
-                ["4", "Sanad courses"],
+                ["4", "Programmes"],
+                ["2", "Sanad courses"],
                 ["2026–27", "Admissions open"],
                 ["431203", "Jalna, Maharashtra"],
               ].map(([n, l]) => (
@@ -59,7 +59,7 @@ export default function About({ onNavigate }: { onNavigate: Navigate }) {
       {/* name meanings */}
       <section className="bg-linen px-5 py-24 lg:px-8">
         <SectionHead kicker="Our Name" title="Meaning Behind the Name" sub="Every word of our name is a promise we try to keep." />
-        <div className="mx-auto mt-14 grid max-w-7xl gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mx-auto mt-14 grid max-w-7xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {NAME_MEANINGS.map((m, i) => (
             <Reveal key={m.word} delay={i * 90} className="pillar border border-line bg-paper p-7">
               <div className="pillar-icon text-gold">

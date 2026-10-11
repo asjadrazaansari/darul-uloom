@@ -1,4 +1,5 @@
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 export type Tone = "sage" | "gold" | "clay" | "muted";
 
@@ -119,9 +120,15 @@ export function Modal({
   footer?: ReactNode;
   wide?: boolean;
 }) {
+  // keep the latest onClose without re-running the effect on every render (that used to
+  // re-attach listeners and fight with the page scroll lock whenever the form re-rendered)
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const pressedOnBackdrop = useRef(false);
+
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") closeRef.current();
     };
     window.addEventListener("keydown", f);
     const prev = document.body.style.overflow;
@@ -130,28 +137,38 @@ export function Modal({
       window.removeEventListener("keydown", f);
       document.body.style.overflow = prev;
     };
-  }, [onClose]);
+  }, []);
 
-  return (
+  // Rendered on <body>: the page/tab animations leave a CSS transform on their wrapper, which would otherwise turn
+  // "position: fixed" into "relative to the long page" and push the pop-up off-screen / break its scrolling.
+  return createPortal(
     <div
-      className="fixed inset-0 z-[95] flex items-start justify-center overflow-y-auto bg-cream/85 p-3 backdrop-blur-sm sm:p-8"
+      className="modal-root fixed inset-0 z-[95] flex items-center justify-center bg-cream/85 p-2 backdrop-blur-sm sm:p-6"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        pressedOnBackdrop.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        // only a real click on the dim area closes it — not a text-selection drag that ends outside
+        if (e.target === e.currentTarget && pressedOnBackdrop.current) onClose();
       }}
     >
       <div
-        className={`lightbox-in w-full ${wide ? "max-w-5xl" : "max-w-2xl"} border border-line bg-paper shadow-[0_30px_80px_rgba(74,69,60,0.14)]`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={`lightbox-in flex max-h-[calc(100dvh-1rem)] w-full flex-col sm:max-h-[calc(100dvh-3rem)] ${wide ? "max-w-5xl" : "max-w-2xl"} border border-line bg-paper shadow-[0_30px_80px_rgba(74,69,60,0.14)]`}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-line bg-cream px-5 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line bg-cream px-5 py-3">
           <h3 className="font-display text-2xl leading-tight text-ink">{title}</h3>
           <button onClick={onClose} aria-label="Close" className="px-2 text-2xl leading-none text-muted hover:text-ink">
             ×
           </button>
         </div>
-        <div className="p-5">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-cream/60 px-5 py-3">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-cream/60 px-5 py-3">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

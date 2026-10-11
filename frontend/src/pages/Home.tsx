@@ -126,7 +126,7 @@ export default function Home({ onNavigate }: { onNavigate: Navigate }) {
           title="Programmes of Study"
           sub="From the first letters of the Quran to Hifz and Alimiyat — a complete path of sacred knowledge."
         />
-        <div className="mx-auto mt-14 grid max-w-7xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto mt-14 grid max-w-7xl gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {PROGRAMMES.map((p, i) => (
             <Reveal
               key={p.id}

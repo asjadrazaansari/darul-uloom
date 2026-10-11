@@ -16,14 +16,18 @@ import org.springframework.web.multipart.MultipartFile;
 public class GalleryService {
 
     private static final long MAX_BYTES = 10L * 1024 * 1024;
+    static final String OLD_SEED_MARK = "/gallery/seed-";
 
     private final GalleryImageRepository repo;
     private final CloudinaryService cloud;
     private final LogService log;
 
+    /** Pictures the admin uploaded. The built-in pictures ship with the website (public/gallery) and are not listed here. */
     @Transactional(readOnly = true)
     public List<GalleryImage> list() {
-        return repo.findAllByOrderByAddedAtDesc();
+        return repo.findAllByOrderByAddedAtDesc().stream()
+            .filter(g -> g.getPublicId() == null || !g.getPublicId().contains(OLD_SEED_MARK)) // copies an older version uploaded at start-up
+            .toList();
     }
 
     @Transactional

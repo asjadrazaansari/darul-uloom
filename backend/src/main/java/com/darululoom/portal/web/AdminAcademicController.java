@@ -90,6 +90,12 @@ public class AdminAcademicController {
         return students.get(id);
     }
 
+    /** Extra admission details (parents, address parts, education) — admin only, never in the list. */
+    @GetMapping("/students/{id}/profile")
+    public Map<String, String> studentProfile(@PathVariable Long id) {
+        return students.profile(id);
+    }
+
     @PostMapping("/students")
     @ResponseStatus(HttpStatus.CREATED)
     public Student addStudent(@Valid @RequestBody StudentRequest r) {

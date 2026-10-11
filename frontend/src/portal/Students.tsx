@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
-import { PROGRAMMES } from "../content";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { fmtSize, readDocument, type DocFile } from "../admission/data";
+import { MEDIUMS, PROGRAMMES } from "../content";
 import { Field, Toggle } from "../forms/ui";
 import {
   RELEASE_REASONS,
@@ -8,8 +9,10 @@ import {
   inRoom,
   releaseStudent,
   roomName,
+  getSnap,
   saveStudent,
   teacherName,
+  whenSynced,
   todayStr,
   useDb,
   type PageProps,
@@ -18,9 +21,12 @@ import {
 } from "./db";
 import { IdCardDialog, studentToId } from "./IdCard";
 import StudentDocs from "./StudentDocsPanel";
+import { STUDENT_DOC_LABELS, addStudentDoc } from "./studentDocStore";
 import { downloadText, parseTable } from "./boxIO";
 import { xlsxToTable } from "./xlsxRead";
-import { findExisting, importStudents, readExtra, rowsFromTable, fmtAadhaar, sampleCsv, studentsToCsv, type ImportRow } from "./studentIO";
+import { detailsToProfile, profileToDetails, type ParentDetails, type StudentDetails } from "./studentDetails";
+import { cleanProfile, loadStudentProfile, profileSections, type Profile } from "./studentProfile";
+import { buildNotes, findExisting, importStudents, readExtra, rowsFromTable, fmtAadhaar, sampleCsv, studentsToCsv, type ImportRow } from "./studentIO";
 import { Avatar, Badge, Btn, Empty, KV, Modal, Panel, SearchBox, Seg, TableWrap, td, th, toast } from "./ui";
 
 export function CourseChip({ date, days }: { date: string; days: number }) {
@@ -100,21 +106,125 @@ const blank = (): StudentInput => ({
   notes: "",
 });
 
+const YEARS = Array.from({ length: 15 }, (_, i) => String(new Date().getFullYear() - i));
+
+function Section({ children }: { children: string }) {
+  return <p className="eyebrow mt-2 border-t border-line pt-4 sm:col-span-2">{children}</p>;
+}
+
+function ParentBox({ title, v, onChange }: { title: string; v: ParentDetails; onChange: (k: keyof ParentDetails, val: string) => void }) {
+  const inp = (k: keyof ParentDetails, label: string, extra?: { digits?: number }) => (
+    <Field label={label}>
+      <input
+        className="field"
+        value={v[k]}
+        inputMode={extra?.digits ? "numeric" : undefined}
+        maxLength={extra?.digits}
+        onChange={(e) => onChange(k, extra?.digits ? e.target.value.replace(/\D/g, "") : e.target.value)}
+      />
+    </Field>
+  );
+  return (
+    <>
+      <Section>{title}</Section>
+      {inp("fullName", `${title} — full name`)}
+      {inp("mobile", "Mobile", { digits: 10 })}
+      {inp("occupation", "Occupation")}
+      {inp("qualification", "Qualification")}
+      {inp("income", "Annual income (₹)", { digits: 9 })}
+    </>
+  );
+}
+
 function StudentForm({ init, who, onClose }: { init: Student | null; who: string; onClose: () => void }) {
   const s = useDb();
   const [f, setF] = useState<StudentInput>(init ?? blank());
+  const x0 = readExtra(init?.notes ?? "");
+  const [gender, setGender] = useState(x0.gender);
+  const [aadhaar, setAadhaar] = useState(x0.aadhaar);
+  const [note, setNote] = useState(x0.rest);
+  const [d, setD] = useState<StudentDetails>(profileToDetails(init?.profile));
+  // server mode: the extra details are not part of the student list, so they are fetched when the form opens
+  const [baseProfile, setBaseProfile] = useState<Profile | null>(init ? (init.profile ?? null) : {});
+  const [loadingProfile, setLoadingProfile] = useState(!!init);
+  useEffect(() => {
+    if (!init) return undefined;
+    let alive = true;
+    loadStudentProfile(init)
+      .then((p) => {
+        if (!alive) return;
+        setBaseProfile(p);
+        setD(profileToDetails(p));
+      })
+      .catch(() => undefined) // could not load: details stay untouched on save (profile is simply not sent)
+      .finally(() => alive && setLoadingProfile(false));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [showDocs, setShowDocs] = useState(false);
+  // new student: documents are picked now and attached the moment the student is saved
+  const [pending, setPending] = useState<{ label: string; doc: DocFile }[]>([]);
+  const [pLabel, setPLabel] = useState(STUDENT_DOC_LABELS[0]);
+  const [pBusy, setPBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const pickPending = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setPBusy(true);
+    setErr("");
+    try {
+      const doc = await readDocument(file);
+      setPending((p) => [...p, { label: pLabel, doc }]);
+    } catch (x) {
+      setErr(x instanceof Error ? x.message : "Upload failed");
+    }
+    setPBusy(false);
+  };
   const [err, setErr] = useState("");
   const set = <K extends keyof StudentInput>(k: K, v: StudentInput[K]) => setF((p) => ({ ...p, [k]: v }));
+  const setDet = <K extends keyof StudentDetails>(k: K, v: StudentDetails[K]) => setD((p) => ({ ...p, [k]: v }));
+  const setParent = (who2: "father" | "mother") => (k: keyof ParentDetails, v: string) =>
+    setD((p) => ({ ...p, [who2]: { ...p[who2], [k]: v } }));
+  const txt = (k: Exclude<keyof StudentDetails, "father" | "mother">, label: string, cls = "") => (
+    <Field label={label} className={cls}>
+      <input className="field" value={d[k]} onChange={(e) => setDet(k, e.target.value)} />
+    </Field>
+  );
 
-  const save = () => {
+  const save = async () => {
+    if (saving) return;
     if (!f.name.trim()) return setErr("Student name is required");
+    if (aadhaar && aadhaar.length !== 12) return setErr("Aadhaar must be 12 digits");
+    if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) return setErr("Email address looks wrong");
     if (f.hostel && f.roomId) {
       const room = s.rooms.find((r) => r.id === f.roomId);
       const n = inRoom(s, f.roomId).filter((x) => x.id !== f.id).length;
       if (room && n >= room.capacity) return setErr(`${room.name} is already full (${room.capacity} beds)`);
     }
-    const { docs: _docs, ...rest } = f; // documents are saved separately, the moment they are uploaded
-    saveStudent({ ...rest, name: f.name.trim() }, who);
+    const { docs: _docs, profile: _old, ...rest } = f; // documents are saved separately, the moment they are uploaded
+    const profile = baseProfile ? cleanProfile(detailsToProfile(d, baseProfile, { gender })) : undefined;
+    setSaving(true);
+    const savedId = saveStudent({ ...rest, name: f.name.trim(), notes: buildNotes(gender, aadhaar, note.trim()), ...(profile ? { profile } : {}) }, who);
+    if (!init && pending.length) {
+      try {
+        await whenSynced(); // server mode: wait until the student exists on the server
+        const me = getSnap().students.find((x) => x.id === savedId) ?? [...getSnap().students].reverse().find((x) => x.name === f.name.trim() && x.mobile === f.mobile);
+        if (!me) throw new Error("not found");
+        let failed = 0;
+        for (const p of pending) if (await addStudentDoc(me, p.label, p.doc, who)) failed += 1;
+        if (failed) toast(`Student added, but ${failed} document${failed > 1 ? "s" : ""} could not be uploaded — open Edit → Show documents`, "warn");
+        else toast(`Student added with ${pending.length} document${pending.length > 1 ? "s" : ""}`);
+      } catch {
+        toast("Student added, but the documents could not be attached — open Edit → Show documents to upload them", "warn");
+      }
+      setSaving(false);
+      onClose();
+      return;
+    }
+    setSaving(false);
     toast(init ? "Student updated" : "Student added");
     onClose();
   };
@@ -127,16 +237,24 @@ function StudentForm({ init, who, onClose }: { init: Student | null; who: string
       footer={
         <>
           <Btn variant="line" onClick={onClose}>Cancel</Btn>
-          <Btn onClick={save}>Save student</Btn>
+          <Btn onClick={save} disabled={loadingProfile || saving}>{loadingProfile ? "Loading…" : saving ? "Saving…" : "Save student"}</Btn>
         </>
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
+        <Section>Student</Section>
         <Field label="Student name" required className="sm:col-span-2">
           <input className="field" value={f.name} onChange={(e) => set("name", e.target.value)} />
         </Field>
-        <Field label="Father / guardian"><input className="field" value={f.fatherName} onChange={(e) => set("fatherName", e.target.value)} /></Field>
+        <Field label="Date of birth"><input type="date" className="field" value={f.dob} max={todayStr()} onChange={(e) => set("dob", e.target.value)} /></Field>
+        <Field label="Gender" group>
+          <Toggle options={["Male", "Female"]} value={gender} onChange={setGender} />
+        </Field>
         <Field label="Mobile"><input className="field" inputMode="numeric" maxLength={10} value={f.mobile} onChange={(e) => set("mobile", e.target.value.replace(/\D/g, ""))} /></Field>
+        {txt("email", "Email")}
+        <Field label="Aadhaar number (student)"><input className="field" inputMode="numeric" maxLength={12} value={aadhaar} onChange={(e) => setAadhaar(e.target.value.replace(/\D/g, ""))} /></Field>
+
+        <Section>Admission</Section>
         <Field label="Programme">
           <select className="field" value={f.program} onChange={(e) => set("program", e.target.value)}>
             {PROGRAMMES.map((p) => <option key={p.id}>{p.title}</option>)}
@@ -164,12 +282,95 @@ function StudentForm({ init, who, onClose }: { init: Student | null; who: string
             </select>
           </Field>
         )}
-        <Field label="Address" className="sm:col-span-2"><input className="field" value={f.address} onChange={(e) => set("address", e.target.value)} /></Field>
-        <Field label="Notes" className="sm:col-span-2"><textarea className="field resize-y" rows={2} value={f.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
+
+        <Section>Address</Section>
+        <Field label="Address (house / street)" className="sm:col-span-2"><input className="field" value={f.address} onChange={(e) => set("address", e.target.value)} /></Field>
+        {txt("mohalla", "Mohalla / area")}
+        {txt("corporation", "Ward / corporation")}
+        {txt("city", "City / village")}
+        {txt("taluqa", "Taluqa")}
+        {txt("district", "District")}
+        {txt("state", "State")}
+        <Field label="PIN code"><input className="field" inputMode="numeric" maxLength={6} value={d.pin} onChange={(e) => setDet("pin", e.target.value.replace(/\D/g, ""))} /></Field>
+
+        <ParentBox title="Father / guardian" v={{ ...d.father, fullName: f.fatherName }} onChange={(k, v) => (k === "fullName" ? set("fatherName", v) : setParent("father")(k, v))} />
+        <ParentBox title="Mother" v={d.mother} onChange={setParent("mother")} />
+
+        <Section>Education</Section>
+        <Field label="Studied in a madrasa before?" group>
+          <Toggle options={["Yes", "No"]} value={d.hasMadrasa} onChange={(v) => setDet("hasMadrasa", v)} />
+        </Field>
+        <div />
+        {d.hasMadrasa === "Yes" && (
+          <>
+            {txt("prevMadrasa", "Previous madrasa name")}
+            <Field label="Year last attended">
+              <select className="field" value={d.yearLast} onChange={(e) => setDet("yearLast", e.target.value)}>
+                <option value="">Select</option>
+                {YEARS.map((y) => <option key={y}>{y}</option>)}
+              </select>
+            </Field>
+            {txt("course", "Course / study details", "sm:col-span-2")}
+          </>
+        )}
+        <Field label="Studies in a school?" group>
+          <Toggle options={["Yes", "No"]} value={d.modern} onChange={(v) => setDet("modern", v)} />
+        </Field>
+        <div />
+        {d.modern === "Yes" && (
+          <>
+            {txt("schoolName", "School name")}
+            <Field label="Medium">
+              <select className="field" value={d.medium} onChange={(e) => setDet("medium", e.target.value)}>
+                <option value="">Select</option>
+                {MEDIUMS.map((m) => <option key={m}>{m}</option>)}
+              </select>
+            </Field>
+            {txt("standard", "Standard / class")}
+            <Field label="TC / marksheet" group>
+              <Toggle options={["Submitted", "Not Submitted"]} value={d.tc} onChange={(v) => setDet("tc", v)} />
+            </Field>
+          </>
+        )}
+
+        <Section>Notes &amp; documents</Section>
+        <Field label="Notes" className="sm:col-span-2"><textarea className="field resize-y" rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         {init ? (
-          <StudentDocs student={init} who={who} />
+          <div className="sm:col-span-2">
+            <Btn variant="line" onClick={() => setShowDocs((v) => !v)}>{showDocs ? "Hide documents" : "Show documents"}</Btn>
+            {showDocs && <div className="mt-4"><StudentDocs student={init} who={who} /></div>}
+          </div>
         ) : (
-          <p className="sm:col-span-2 text-xs text-muted">To upload this student&apos;s documents, save the student first and then open <b>Edit</b>.</p>
+          <div className="border-t border-line pt-5 sm:col-span-2">
+            <p className="eyebrow">Upload documents</p>
+            <p className="mt-1 text-sm text-muted">Optional. Photo (JPG / PNG) or PDF up to 1.5 MB each — they are saved together with the student.</p>
+            <div className="mt-3 flex flex-wrap items-end gap-3 border border-line bg-cream/60 p-4">
+              <Field label="Document type" className="min-w-[220px] flex-1">
+                <select className="field" value={pLabel} onChange={(e) => setPLabel(e.target.value)}>
+                  {STUDENT_DOC_LABELS.map((d) => (
+                    <option key={d}>{d}</option>
+                  ))}
+                </select>
+              </Field>
+              <label className={`cursor-pointer px-5 py-3 text-[11px] uppercase tracking-[0.18em] text-paper transition ${pBusy ? "bg-muted" : "bg-sage hover:bg-sage-deep"}`}>
+                {pBusy ? "Reading…" : "Choose file"}
+                <input type="file" accept="image/*,application/pdf" className="hidden" disabled={pBusy} onChange={pickPending} />
+              </label>
+            </div>
+            {pending.length > 0 && (
+              <ul className="mt-3 divide-y divide-line border border-line">
+                {pending.map((p, i) => (
+                  <li key={i} className="flex items-center gap-3 px-4 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-ink">{p.label}</p>
+                      <p className="truncate text-xs text-muted">{p.doc.name} · {fmtSize(p.doc.size)}</p>
+                    </div>
+                    <Btn size="sm" variant="ghost" onClick={() => setPending((x) => x.filter((_, j) => j !== i))}>Remove</Btn>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </div>
       {err && <p className="mt-4 border-l-2 border-[#b9704f] bg-cream px-3 py-2 text-sm text-[#9a5a3a]">{err}</p>}
@@ -299,6 +500,32 @@ function ImportForm({ who, existing, onClose }: { who: string; existing: Student
   );
 }
 
+function DetailRows({ student }: { student: Student }) {
+  const [p, setP] = useState<Profile | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadStudentProfile(student)
+      .then((x) => alive && setP(x))
+      .catch(() => alive && setP({}));
+    return () => {
+      alive = false;
+    };
+  }, [student]);
+  if (!p) return <p className="mt-4 border-t border-line pt-4 text-xs text-muted">Loading details…</p>;
+  const sections = profileSections(p);
+  if (!sections.length) return null;
+  return (
+    <div className="mt-4 space-y-4 border-t border-line pt-4">
+      {sections.map((sec) => (
+        <div key={sec.title}>
+          <p className="eyebrow mb-1">{sec.title}</p>
+          <KV rows={sec.rows.filter(([, v]) => v)} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Students({ who, autoAdd }: PageProps) {
   const s = useDb();
   const [tab, setTab] = useState("Active");
@@ -313,6 +540,7 @@ export default function Students({ who, autoAdd }: PageProps) {
   const [view, setView] = useState<Student | null>(null);
   const [idCards, setIdCards] = useState<Student[] | null>(null);
   const [importing, setImporting] = useState(false);
+  const [docsOf, setDocsOf] = useState<Student | null>(null);
 
   const list = s.students.filter(
     (x) =>
@@ -435,6 +663,7 @@ export default function Students({ who, autoAdd }: PageProps) {
                 <td className={`${td} text-right`}>
                   <div className="flex justify-end gap-2">
                     <Btn size="sm" variant="line" onClick={() => setIdCards([x])}>ID card</Btn>
+                    <Btn size="sm" variant="line" onClick={() => setDocsOf(x)}>Documents</Btn>
                     <Btn size="sm" variant="line" onClick={() => setEdit(x)}>Edit</Btn>
                     {x.status === "Active" ? (
                       <Btn size="sm" variant="gold" onClick={() => setRel(x)}>Release</Btn>
@@ -461,7 +690,12 @@ export default function Students({ who, autoAdd }: PageProps) {
       {importing && <ImportForm who={who} existing={s.students} onClose={() => setImporting(false)} />}
       {edit && <StudentForm init={edit === "new" ? null : edit} who={who} onClose={() => setEdit(null)} />}
       {rel && <ReleaseDialog student={rel} who={who} onClose={() => setRel(null)} />}
-      {idCards && <IdCardDialog people={idCards.map((x) => studentToId(s, x))} onClose={() => setIdCards(null)} />}
+      {docsOf && (
+        <Modal title={`Documents — ${docsOf.name}`} wide onClose={() => setDocsOf(null)} footer={<Btn onClick={() => setDocsOf(null)}>Close</Btn>}>
+          <StudentDocs student={docsOf} who={who} />
+        </Modal>
+      )}
+      {idCards && <IdCardDialog people={idCards.map((x) => studentToId(s, x, who))} onClose={() => setIdCards(null)} />}
       {view && (
         <Modal
           title={view.name}
@@ -499,6 +733,7 @@ export default function Students({ who, autoAdd }: PageProps) {
                 ["Notes", readExtra(view.notes || "").rest || view.releaseRemarks],
               ]}
             />
+            <DetailRows student={view} />
           </div>
         </Modal>
       )}

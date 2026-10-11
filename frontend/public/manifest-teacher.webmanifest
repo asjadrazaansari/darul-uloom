@@ -3,7 +3,7 @@
   "name": "Darul Uloom \u2013 Teacher",
   "short_name": "DU Teacher",
   "description": "Darul Uloom teacher portal",
-  "start_url": "/#teacher",
+  "start_url": "/?app=teacher#teacher",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

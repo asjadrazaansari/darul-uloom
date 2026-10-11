@@ -39,16 +39,24 @@ public class FileService {
         return repo.save(s);
     }
 
-    /** Saves bytes that are already on the server (first-run seed documents). Same header check as an upload. */
+    /** cloudResourceType of a file that ships with the project (resources/seed-docs): kept in the database, never sent to Cloudinary. */
+    public static final String LOCAL = "local";
+
+    /**
+     * Saves a file that SHIPS WITH THE PROJECT (first-run seed documents). It is NOT uploaded to Cloudinary: only what
+     * the admin uploads later goes there. It is marked LOCAL so the Cloudinary migration leaves it alone.
+     */
     @Transactional(noRollbackFor = ApiException.class)
-    public StoredFile storeBytes(String fileName, byte[] bytes) {
+    public StoredFile storeBuiltIn(String fileName, byte[] bytes) {
         String type = bytes == null ? null : detect(bytes);
         if (type == null) throw ApiException.bad("Only photos (JPG / PNG / WEBP) and PDF files are allowed");
         StoredFile s = new StoredFile();
         s.setFileName(cleanName(fileName));
         s.setContentType(type);
         s.setSizeBytes(bytes.length);
-        put(s, bytes);
+        s.setContent(bytes);
+        s.setCloudPublicId(null);
+        s.setCloudResourceType(LOCAL);
         return repo.save(s);
     }
 

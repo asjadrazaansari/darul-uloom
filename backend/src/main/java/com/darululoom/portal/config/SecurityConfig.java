@@ -1,6 +1,8 @@
 package com.darululoom.portal.config;
 
+import com.darululoom.portal.repo.AccessGrantRepository;
 import com.darululoom.portal.repo.AppUserRepository;
+import com.darululoom.portal.security.AccessModule;
 import com.darululoom.portal.security.BodyLimitFilter;
 import com.darululoom.portal.security.JwtAuthFilter;
 import com.darululoom.portal.security.JwtService;
@@ -32,6 +34,7 @@ public class SecurityConfig {
     private final AppProperties props;
     private final JwtService jwtService;
     private final AppUserRepository users;
+    private final AccessGrantRepository accessGrants;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -46,13 +49,32 @@ public class SecurityConfig {
                 .httpStrictTransportSecurity(s -> s.includeSubDomains(true).maxAgeInSeconds(31_536_000))
                 .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
                 .permissionsPolicy(p -> p.policy("geolocation=(), camera=(), microphone=(), payment=()")))
-            .authorizeHttpRequests(a -> a
-                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/api/public/**", "/api/auth/login", "/actuator/health", "/error").permitAll()
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/teacher/**").hasRole("TEACHER")
-                .requestMatchers("/api/auth/**").authenticated()
-                .anyRequest().denyAll())
+            .authorizeHttpRequests(a -> {
+                a.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+                a.requestMatchers("/api/public/**", "/api/auth/login", "/actuator/health", "/error").permitAll();
+
+                // Order matters — the first rule that matches wins.
+                // 1) access control itself is ADMIN ONLY and is never grantable
+                a.requestMatchers("/api/admin/access/**").hasRole("ADMIN");
+                // 2) read-only helpers every granted person needs to open a page (settings values, uploaded files)
+                a.requestMatchers(HttpMethod.GET, "/api/admin/settings").access(AccessModule.adminOrAnyGrant());
+                a.requestMatchers(HttpMethod.GET, "/api/admin/files/**").hasAnyAuthority(
+                    "ROLE_ADMIN",
+                    AccessModule.APPLICATIONS.fullAuthority(), AccessModule.APPLICATIONS.viewAuthority(),
+                    AccessModule.STUDENTS.fullAuthority(), AccessModule.STUDENTS.viewAuthority(),
+                    AccessModule.TEACHERS.fullAuthority(), AccessModule.TEACHERS.viewAuthority());
+                // 3) one rule pair per section: GET = admin, "view only" or "full"; anything else = admin or "full"
+                for (AccessModule m : AccessModule.values()) {
+                    String[] paths = m.patterns().toArray(new String[0]);
+                    a.requestMatchers(HttpMethod.GET, paths).hasAnyAuthority("ROLE_ADMIN", m.fullAuthority(), m.viewAuthority());
+                    a.requestMatchers(paths).hasAnyAuthority("ROLE_ADMIN", m.fullAuthority());
+                }
+                // 4) everything else under /api/admin (settings changes, activity log, ...) stays admin-only
+                a.requestMatchers("/api/admin/**").hasRole("ADMIN");
+                a.requestMatchers("/api/teacher/**").hasRole("TEACHER");
+                a.requestMatchers("/api/auth/**").authenticated();
+                a.anyRequest().denyAll();
+            })
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> {
                     res.setStatus(401);
@@ -68,7 +90,7 @@ public class SecurityConfig {
             .addFilterBefore(new RequestIdFilter(), UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new BodyLimitFilter(), UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new PublicRateLimitFilter(), UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(new JwtAuthFilter(jwtService, users), UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(new JwtAuthFilter(jwtService, users, accessGrants), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

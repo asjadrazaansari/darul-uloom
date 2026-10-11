@@ -21,6 +21,7 @@ export type AdminPage =
   | "students"
   | "hostel"
   | "teachers"
+  | "supportStaff"
   | "attendance"
   | "mess"
   | "finance"
@@ -34,6 +35,8 @@ export type AdminPage =
   | "studentLeaves"
   | "docs"
   | "gallery"
+  | "dawatRecord"
+  | "access"
   | "settings";
 
 export type PageProps = {
@@ -67,6 +70,8 @@ export type Student = {
   notes: string;
   /** documents uploaded for the student (demo mode keeps them here; in server mode they are loaded on demand) */
   docs?: DocMeta[];
+  /** extra details (demo mode keeps them here; in server mode they are loaded on demand) */
+  profile?: Record<string, string>;
 };
 export type StudentInput = Omit<Student, "id"> & { id?: string };
 
@@ -89,6 +94,14 @@ export type Teacher = {
   docs: DocMeta[];
   /** monthly salary in ₹ (older records may not have it — treat as 0) */
   salary: number;
+  /** date of birth (yyyy-mm-dd) */
+  dob?: string;
+  /** Principal, Sadar Mudarris … */
+  designation?: string;
+  /** 12 digits — admin only */
+  aadhaar?: string;
+  /** ABCDE1234F — admin only */
+  pan?: string;
 };
 export type TeacherInput = Omit<Teacher, "id" | "passHash" | "docs"> & { id?: string };
 
@@ -412,6 +425,8 @@ export function bump(c: Core, key: string): number {
 /*  Server mode: load and save through the API                         */
 /* ------------------------------------------------------------------ */
 let chain: Promise<void> = Promise.resolve();
+/** resolves when every change sent to the server so far has been saved and the screen has been refreshed */
+export const whenSynced = (): Promise<void> => chain;
 let inflight = 0;
 
 function notifyError(e: unknown) {
@@ -442,7 +457,7 @@ function enqueue(job: () => Promise<void>) {
 export async function hydrateAll(): Promise<void> {
   const s = getSession();
   if (!SERVER || !s) return;
-  const r = s.role === "admin" ? await hydrateAdmin() : await hydrateTeacher();
+  const r = s.role === "admin" ? await hydrateAdmin(!!s.viaGrant) : await hydrateTeacher();
   coreState = { ...emptyCore(), ...r.core, seq: {} };
   remote = { apps: r.apps, requests: r.requests, donations: r.donations };
   emit();
@@ -475,7 +490,22 @@ export function update(fn: (c: Core) => void, who?: string, text?: string) {
 /*  Session + login                                                    */
 /* ------------------------------------------------------------------ */
 /** mustChange: the server says this password was set by someone else — it has to be changed before anything else works */
-export type Session = { role: "admin" | "teacher"; id: string; name: string; mustChange?: boolean };
+/** one section the admin has given to a staff member (the "Admin access" button in the teacher portal) */
+export type AccessInfo = { module: string; moduleLabel: string; readOnly: boolean; expiresAt: string | null };
+
+/**
+ * viaGrant: a staff member who is looking at the admin screens through access the admin gave them.
+ * homeId is their own teacher id, so "Back to my portal" returns to their normal page.
+ */
+export type Session = {
+  role: "admin" | "teacher";
+  id: string;
+  name: string;
+  mustChange?: boolean;
+  viaGrant?: boolean;
+  homeId?: string;
+  grants?: AccessInfo[];
+};
 const K_SESSION = "drlm_session";
 
 export function getSession(): Session | null {
@@ -571,13 +601,14 @@ export const leaveCovers = (leaves: Leave[], studentId: string, date: string) =>
   leaves.find((l) => l.studentId === studentId && l.from <= date && date <= l.to);
 export const whoName = (s: Snap, id: string) => (id === "admin" ? "Admin" : (s.teachers.find((t) => t.id === id)?.name ?? "Teacher"));
 
-export function monthTotals(s: Snap, ym: string) {
+/** `staffSalary` = what was paid to the non-teaching staff in that month (see supportPaidIn) */
+export function monthTotals(s: Snap, ym: string, staffSalary = 0) {
   const bills = s.bills.filter((b) => b.status === "Paid" && b.paidOn.startsWith(ym)).reduce((a, b) => a + b.amount, 0);
   const maint = s.maint.filter((m) => m.cost > 0 && (m.doneOn || m.reportedOn).startsWith(ym)).reduce((a, m) => a + m.cost, 0);
   const expenses = s.expenses.filter((e) => e.date.startsWith(ym)).reduce((a, e) => a + e.amount, 0);
   const mess = s.mess.filter((m) => m.date.startsWith(ym)).reduce((a, m) => a + (m.actualCost || 0), 0);
   const salary = s.salaries.filter((r) => r.paidOn.startsWith(ym)).reduce((a, r) => a + r.net, 0);
-  return { bills, maint, expenses, mess, salary, total: bills + maint + expenses + mess + salary };
+  return { bills, maint, expenses, mess, salary, staffSalary, total: bills + maint + expenses + mess + salary + staffSalary };
 }
 
 /* ---------- teacher leave & salary helpers ---------- */
@@ -831,7 +862,8 @@ export function markDonation(no: string, patch: Partial<DonationRecord>, who: st
   update(() => undefined, who, text);
 }
 
-export function saveStudent(st: StudentInput, who: string) {
+export function saveStudent(st: StudentInput, who: string): string {
+  let savedId = st.id ?? "";
   update(
     (c) => {
       const clean: StudentInput = { ...st, roomId: st.hostel ? st.roomId : "" };
@@ -849,6 +881,7 @@ export function saveStudent(st: StudentInput, who: string) {
         const n = bump(c, "student");
         const id = `STU-${new Date().getFullYear()}-${String(n).padStart(3, "0")}`;
         c.students.push({ ...clean, id });
+        savedId = id;
         if (clean.teacherId) logMove(id, "", clean.teacherId);
       }
       c.assignments = c.assignments.slice(0, 500);
@@ -856,6 +889,7 @@ export function saveStudent(st: StudentInput, who: string) {
     who,
     `${st.id ? "Updated" : "Added"} student ${st.name}`
   );
+  return savedId;
 }
 
 export function releaseStudent(id: string, reason: string, date: string, remarks: string, who: string) {

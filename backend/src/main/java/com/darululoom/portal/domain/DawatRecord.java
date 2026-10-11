@@ -1,0 +1,66 @@
+package com.darululoom.portal.domain;
+
+import jakarta.persistence.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * One Dawat record: whose dawat it is, contact details, why (Fatiha, Quran Khwani ...),
+ * when the students were taken and when they are due to be taken next.
+ */
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
+@Table(name = "dawat_record")
+public class DawatRecord {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    /** whose dawat it is */
+    @Column(nullable = false, length = 120)
+    private String name;
+
+    @Column(length = 300)
+    private String address;
+
+    @Column(length = 15)
+    private String mobile;
+
+    /** Fatiha, Quran Khwani, Milad / Naat, Khatm-e-Quran, Niyaz / Dawat, Other */
+    @Column(nullable = false, length = 40)
+    private String purpose;
+
+    /** why exactly: e.g. "Fatiha for the late Haji Saleem, 3rd day" */
+    @Column(length = 300)
+    private String reason;
+
+    /** when the students were taken (null = not yet taken) */
+    private LocalDate takenDate;
+
+    /** time of day the students were taken (optional) */
+    private LocalTime takenTime;
+
+    /** when they are going to be taken next (null = nothing scheduled) */
+    private LocalDate nextDate;
+
+    /** time of day they are to be taken next (optional) */
+    private LocalTime nextTime;
+
+    /** how many students were / are to be taken (null = not noted) */
+    private Integer studentCount;
+
+    @Column(length = 500)
+    private String notes;
+
+    @Column(length = 60)
+    private String createdBy;
+
+    private LocalDateTime createdAt = LocalDateTime.now();
+}

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { PageHeader, Reveal, SectionHead } from "../components";
 import { useGalleryItems } from "../gallery";
 
@@ -14,6 +15,22 @@ export default function Gallery() {
   );
 
   const current = open !== null ? items[open] : null;
+
+  // lock the page behind the lightbox, close on Escape
+  const lightboxOpen = open !== null;
+  useEffect(() => {
+    if (!lightboxOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [lightboxOpen]);
 
   return (
     <div>
@@ -68,7 +85,7 @@ export default function Gallery() {
         </div>
       </section>
 
-      {current && open !== null && (
+      {current && open !== null && createPortal(
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-[#f7f2e8]/88 p-4 backdrop-blur-sm"
           onClick={() => setOpen(null)}
@@ -105,7 +122,8 @@ export default function Gallery() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

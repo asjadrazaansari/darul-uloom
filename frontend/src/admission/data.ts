@@ -122,6 +122,19 @@ export function emptyDraft(program = ""): Draft {
   };
 }
 
+/** An empty application — used to print the blank admission form from the admin dashboard. */
+export function emptyApplication(): Application {
+  const d = emptyDraft("");
+  return {
+    ...d,
+    student: { ...d.student, gender: "" },
+    address: { ...d.address, state: "" },
+    appNo: "",
+    submittedAt: "",
+    status: "",
+  };
+}
+
 const KEY = "drlm_applications";
 const SEQ = "drlm_seq";
 

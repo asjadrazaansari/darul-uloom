@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Application } from "../admission/data";
-import { calcAge, docStatus, fmtDob, fmtSize, formatINR, hasDoc } from "../admission/data";
-import { DOCUMENTS } from "../content";
+import { calcAge, docStatus, emptyApplication, fmtDob, fmtSize, formatINR, hasDoc } from "../admission/data";
+import Slip from "../admission/Slip";
+import { DOCUMENTS, SUBJECTS } from "../content";
 import { decideApplication, fmtD, fmtDT, useDb, type PageProps } from "./db";
 import { Avatar, Badge, Btn, Empty, KV, Modal, Panel, SearchBox, Seg, TableWrap, td, th, toast, type Tone } from "./ui";
 import { FileViewer } from "./viewer";
 
 const tone = (s: string): Tone => (s === "Approved" ? "sage" : s === "Declined" ? "clay" : "gold");
 
-import { useEffect } from "react";
 import { SERVER, errorText } from "../api/client";
 import { loadApplicationFull } from "../api/server";
 
@@ -89,7 +90,7 @@ function Detail({ app: initial, who, onClose }: { app: Application; who: string;
           </div>
           <div>
             <p className="eyebrow mb-2">Mother</p>
-            <KV rows={[["Name", p("mother").fullName], ["Occupation", p("mother").occupation], ["Mobile", p("mother").mobile], ["Aadhaar", p("mother").aadhaar], ["PAN", p("mother").pan]]} />
+            <KV rows={[["Name", p("mother").fullName], ["Occupation", p("mother").occupation], ["Qualification", p("mother").qualification], ["Mobile", p("mother").mobile], ["Aadhaar", p("mother").aadhaar], ["PAN", p("mother").pan]]} />
           </div>
         </div>
         <div>
@@ -102,6 +103,11 @@ function Detail({ app: initial, who, onClose }: { app: Application; who: string;
               ["TC / Marksheet", app.education.tc],
             ]}
           />
+        </div>
+
+        <div>
+          <p className="eyebrow mb-2">Compulsory subjects (auto-selected)</p>
+          <p className="text-sm text-ink">{SUBJECTS.map((x) => x.en).join(" · ")}</p>
         </div>
 
         <div>
@@ -156,6 +162,18 @@ function Detail({ app: initial, who, onClose }: { app: Application; who: string;
 
 export default function Applications({ who }: PageProps) {
   const s = useDb();
+  const [printBlank, setPrintBlank] = useState(false);
+  // print the empty form, then remove it from the page again
+  useEffect(() => {
+    if (!printBlank) return undefined;
+    const done = () => setPrintBlank(false);
+    window.addEventListener("afterprint", done);
+    const t = window.setTimeout(() => window.print(), 250);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("afterprint", done);
+    };
+  }, [printBlank]);
   const [tab, setTab] = useState("Under Review");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -171,7 +189,14 @@ export default function Applications({ who }: PageProps) {
     <Panel
       title="Admission applications"
       sub="Review each application, check documents, then approve or decline."
-      action={<SearchBox value={q} onChange={setQ} placeholder="Search name, number, mobile…" />}
+      action={
+        <div className="flex flex-wrap items-center gap-2">
+          <Btn variant="line" onClick={() => setPrintBlank(true)}>
+            Download blank admission form
+          </Btn>
+          <SearchBox value={q} onChange={setQ} placeholder="Search name, number, mobile…" />
+        </div>
+      }
       flush
     >
       <div className="border-b border-line px-5 py-3">
@@ -226,6 +251,13 @@ export default function Applications({ who }: PageProps) {
           </tbody>
         </TableWrap>
       )}
+      {printBlank &&
+        createPortal(
+          <div className="print-portal">
+            <Slip app={emptyApplication()} blank />
+          </div>,
+          document.body
+        )}
       {current && <Detail key={current.appNo} app={current} who={who} onClose={() => setOpen(null)} />}
     </Panel>
   );

@@ -14,6 +14,7 @@ import com.darululoom.portal.repo.ExpenseRepository;
 import com.darululoom.portal.repo.MaintenanceRepository;
 import com.darululoom.portal.repo.MessRepository;
 import com.darululoom.portal.repo.SalaryRepository;
+import com.darululoom.portal.repo.SupportStaffPaymentRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -27,18 +28,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Builds one combined ledger of every rupee that came in (received donations, Sadqa box collections)
- * and went out (teacher salary, paid bills, repairs, mess, other expenses).
+ * and went out (teacher salary, non-teaching staff salary, paid bills, repairs, mess, other expenses).
  */
 @Service
 @RequiredArgsConstructor
 public class LedgerService {
 
     public static final List<String> IN_SOURCES = List.of("Donation", "Sadqa Box");
-    public static final List<String> OUT_SOURCES = List.of("Teacher Salary", "Bill", "Maintenance", "Mess / Kitchen", "Other Expense");
+    public static final List<String> OUT_SOURCES = List.of("Teacher Salary", "Staff Salary", "Bill", "Maintenance", "Mess / Kitchen", "Other Expense");
 
     private final DonationRepository donations;
     private final BoxCollectionRepository collections;
     private final SalaryRepository salaries;
+    private final SupportStaffPaymentRepository staffPayments;
     private final BillRepository bills;
     private final MaintenanceRepository maint;
     private final ExpenseRepository expenses;
@@ -64,6 +66,12 @@ public class LedgerService {
             "sal-" + r.getId(), r.getPaidOn(), "out", "Teacher Salary", "Salary",
             r.getTeacher().getName(), nz(r.getRef()).isEmpty() ? r.getMonth() : r.getRef(), nz(r.getMode()),
             r.getNet(), "Salary for " + r.getMonth())));
+
+        // non-teaching staff (cook, peon …) salary is an expense too
+        staffPayments.findAll().forEach(p -> out.add(new Tx(
+            "ssal-" + p.getId(), p.getPaidOn(), "out", "Staff Salary", "Salary",
+            p.getStaff().getName() + " (" + p.getStaff().getRole() + ")", p.getForMonth(), nz(p.getMode()),
+            p.getAmount(), "Salary for " + p.getForMonth() + (nz(p.getNote()).isEmpty() ? "" : " — " + p.getNote()))));
 
         bills.findAll().stream().filter(b -> b.getStatus() == BillStatus.PAID && b.getPaidOn() != null).forEach(b -> out.add(new Tx(
             "bill-" + b.getId(), b.getPaidOn(), "out", "Bill", b.getKind(),

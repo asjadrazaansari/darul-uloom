@@ -7,6 +7,7 @@ import {
   activeStudents,
   fmtD,
   money,
+  roomName,
   saveStudent,
   saveTeacher,
   studentsOf,
@@ -21,6 +22,7 @@ import {
   type TeacherInput,
 } from "./db";
 import { delFile, putFile } from "./files";
+import { buildCsv, downloadText } from "./boxIO";
 import { IdCardDialog, teacherToId } from "./IdCard";
 import { Avatar, Badge, Btn, Empty, Modal, Panel, Stat, TableWrap, td, th, toast } from "./ui";
 import { FileViewer } from "./viewer";
@@ -37,7 +39,13 @@ type Form = {
   password: string;
   status: string;
   salary: string;
+  dob: string;
+  designation: string;
+  aadhaar: string;
+  pan: string;
 };
+
+const DESIGNATIONS = ["Principal", "Vice Principal", "Sadar Mudarris", "Naib Sadar", "Mudarris (Teacher)", "Hafiz / Qari", "Mufti", "Nazim", "Clerk / Office", "Other staff"];
 
 function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string; onClose: () => void }) {
   const s = useDb();
@@ -53,6 +61,10 @@ function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string
     password: "",
     status: init?.status ?? "Active",
     salary: init?.salary ? String(init.salary) : "",
+    dob: init?.dob ?? "",
+    designation: init?.designation ?? "",
+    aadhaar: init?.aadhaar ?? "",
+    pan: init?.pan ?? "",
   });
   const [files, setFiles] = useState<Record<string, DocFile>>({});
   const [skipDocs, setSkipDocs] = useState(false);
@@ -82,6 +94,9 @@ function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string
     if (!/^[a-z0-9._-]{3,}$/.test(u)) return setErr("Username: at least 3 letters / numbers (a-z, 0-9, . _ -)");
     if (u === s.settings.adminUser.toLowerCase() || s.teachers.some((t) => t.id !== init?.id && t.username.toLowerCase() === u))
       return setErr("This username is already taken");
+    if (f.aadhaar && f.aadhaar.length !== 12) return setErr("Aadhaar number must be 12 digits");
+    if (f.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(f.pan)) return setErr("PAN number looks wrong (format: ABCDE1234F)");
+    if (f.dob && f.dob > todayStr()) return setErr("Date of birth cannot be in the future");
     if (!init && f.password.length < 6) return setErr("Set a password of at least 6 characters");
     if (init && f.password && f.password.length < 6) return setErr("New password must be at least 6 characters");
     const missing = TEACHER_REQUIRED.filter((l) => !files[l]);
@@ -102,6 +117,10 @@ function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string
       username: u,
       status: f.status as "Active" | "Inactive",
       salary: Number(f.salary.replace(/\D/g, "")) || 0,
+      dob: f.dob,
+      designation: f.designation.trim(),
+      aadhaar: f.aadhaar,
+      pan: f.pan,
     };
     let ok = true;
     if (init) {
@@ -142,6 +161,23 @@ function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Full name" required>
             <input className="field" value={f.name} onChange={(e) => set("name", e.target.value)} />
+          </Field>
+          <Field label="Designation (post)">
+            <input className="field" list="teacher-designations" value={f.designation} onChange={(e) => set("designation", e.target.value)} placeholder="e.g. Principal, Sadar Mudarris" />
+            <datalist id="teacher-designations">
+              {DESIGNATIONS.map((d) => (
+                <option key={d} value={d} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label="Date of birth">
+            <input type="date" className="field" max={todayStr()} value={f.dob} onChange={(e) => set("dob", e.target.value)} />
+          </Field>
+          <Field label="Aadhaar number">
+            <input className="field" inputMode="numeric" maxLength={12} value={f.aadhaar} onChange={(e) => set("aadhaar", e.target.value.replace(/\D/g, ""))} placeholder="12 digits" />
+          </Field>
+          <Field label="PAN number">
+            <input className="field" maxLength={10} value={f.pan} onChange={(e) => set("pan", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="ABCDE1234F" />
           </Field>
           <Field label="Subject / responsibility">
             <input className="field" value={f.subject} onChange={(e) => set("subject", e.target.value)} placeholder="e.g. Hifz & Tajweed" />
@@ -385,6 +421,32 @@ function StudentsModal({ teacherId, who, onClose, go }: { teacherId: string; who
           >
             Open Student Assignment
           </Btn>
+          <Btn
+            variant="line"
+            disabled={mine.length === 0}
+            onClick={() => {
+              const dmy = (d: string) => (d ? fmtD(d) : "");
+              downloadText(
+                `students-of-${t.name.trim().replace(/\s+/g, "-").toLowerCase()}-${todayStr()}.csv`,
+                buildCsv([
+                  ["Sr", "Student ID", "Name", "Father / Guardian", "Mobile", "Programme", "Hostel / Day", "Joined On", "Course Ends"],
+                  ...mine.map((x, i) => [
+                    i + 1,
+                    x.id,
+                    x.name,
+                    x.fatherName,
+                    x.mobile,
+                    x.program,
+                    x.hostel ? (x.roomId ? `Hostel · ${roomName(s, x.roomId)}` : "Hostel") : "Day scholar",
+                    dmy(x.joinedAt),
+                    dmy(x.courseEnd),
+                  ]),
+                ])
+              );
+            }}
+          >
+            Download list ({mine.length})
+          </Btn>
           <Btn onClick={onClose}>Done</Btn>
         </>
       }
@@ -456,7 +518,7 @@ export default function Teachers({ who, go, autoAdd }: PageProps) {
         (tdocs === "missing"
           ? TEACHER_REQUIRED.some((l) => !t.docs.some((d) => d.label === l))
           : TEACHER_REQUIRED.every((l) => t.docs.some((d) => d.label === l)))) &&
-      (!tql || `${t.name} ${t.username} ${t.mobile} ${t.subject} ${t.qualification} ${t.email}`.toLowerCase().includes(tql))
+      (!tql || `${t.name} ${t.username} ${t.mobile} ${t.subject} ${t.designation ?? ""} ${t.qualification} ${t.email}`.toLowerCase().includes(tql))
   );
 
   return (
@@ -514,7 +576,7 @@ export default function Teachers({ who, go, autoAdd }: PageProps) {
             <thead>
               <tr>
                 <th className={th}>Teacher</th>
-                <th className={th}>Subject</th>
+                <th className={th}>Designation / Subject</th>
                 <th className={th}>Students</th>
                 <th className={th}>Documents</th>
                 <th className={th}>Salary / month</th>
@@ -546,7 +608,10 @@ export default function Teachers({ who, go, autoAdd }: PageProps) {
                         </div>
                       </div>
                     </td>
-                    <td className={td}>{t.subject || "—"}</td>
+                    <td className={td}>
+                      {t.designation && <p className="font-medium">{t.designation}</p>}
+                      <p className={t.designation ? "text-xs text-muted" : ""}>{t.subject || (t.designation ? "" : "—")}</p>
+                    </td>
                     <td className={td}>
                       <button onClick={() => setStuds(t.id)} className="block w-32 text-left">
                         <span className="font-display text-2xl text-sage-deep">{n}</span>
@@ -592,7 +657,7 @@ export default function Teachers({ who, go, autoAdd }: PageProps) {
       </Panel>
 
       {form && <TeacherForm key={form === "new" ? "n" : form.id} init={form === "new" ? null : form} who={who} onClose={() => setForm(null)} />}
-      {idCard && <IdCardDialog people={[teacherToId(idCard)]} onClose={() => setIdCard(null)} />}
+      {idCard && <IdCardDialog people={[teacherToId(idCard, who)]} onClose={() => setIdCard(null)} />}
       {docs && <DocsModal teacherId={docs} who={who} onClose={() => setDocs(null)} />}
       {studs && <StudentsModal teacherId={studs} who={who} go={go} onClose={() => setStuds(null)} />}
     </div>

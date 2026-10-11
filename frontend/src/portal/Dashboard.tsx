@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   activeStudents,
   buildAlerts,
@@ -17,6 +18,7 @@ import {
 } from "./db";
 import { Badge, Btn, Empty, Panel, Stat, toast } from "./ui";
 import { buildTx, sumTx } from "./ledger";
+import { loadSupportStaff, supportPaidIn, useSupportStaff } from "./supportStore";
 import { SERVER } from "../api/client";
 
 const LEVEL = { high: "clay", medium: "gold", info: "muted" } as const;
@@ -24,6 +26,10 @@ const LABEL = { high: "Urgent", medium: "Attention", info: "Info" } as const;
 
 export default function Dashboard({ who, go }: PageProps) {
   const s = useDb();
+  const { staff: support } = useSupportStaff();
+  useEffect(() => {
+    void loadSupportStaff(); // non-teaching staff salary is part of the expenses
+  }, []);
   const t = todayStr();
   const ym = t.slice(0, 7);
   const act = activeStudents(s);
@@ -35,7 +41,7 @@ export default function Dashboard({ who, go }: PageProps) {
   const pendBills = s.bills.filter((b) => b.status === "Pending");
   const openMaint = s.maint.filter((m) => m.status !== "Done").length;
   const alerts = buildAlerts(s);
-  const totals = monthTotals(s, ym);
+  const totals = monthTotals(s, ym, supportPaidIn(support, ym));
   const todayMess = s.mess.filter((m) => m.date === t);
   const messEst = todayMess.reduce((a, m) => a + (m.actualCost || m.estCost), 0);
 
@@ -47,7 +53,7 @@ export default function Dashboard({ who, go }: PageProps) {
   // the "load sample data" offer only makes sense in demo mode — never push sample rows into a real server
   const empty = !SERVER && !s.students.length && !s.teachers.length && !s.rooms.length;
 
-  const tx = buildTx(s);
+  const tx = buildTx(s, support);
   const inAll = sumTx(tx.filter((x) => x.kind === "in"));
   const outAll = sumTx(tx.filter((x) => x.kind === "out"));
   const inMonth = sumTx(tx.filter((x) => x.kind === "in" && x.date.startsWith(ym)));
@@ -94,11 +100,11 @@ export default function Dashboard({ who, go }: PageProps) {
         <Stat label="Sadqa requests" value={pendReq} sub={`${activeBoxes} boxes active`} tone={pendReq ? "gold" : "sage"} onClick={() => go("boxes")} />
         <Stat label="Bills pending" value={pendBills.length} sub={money(pendBills.reduce((a, b) => a + b.amount, 0))} tone={pendBills.length ? "clay" : "sage"} onClick={() => go("finance")} />
         <Stat label="Open maintenance" value={openMaint} sub="repairs & tasks" tone={openMaint ? "gold" : "sage"} onClick={() => go("finance")} />
-        <Stat label={`Spent · ${monthLabel(ym)}`} value={money(totals.total)} sub="bills + repairs + mess + salary + other" tone="gold" onClick={() => go("finance")} />
+        <Stat label={`Spent · ${monthLabel(ym)}`} value={money(totals.total)} sub="bills + repairs + mess + salaries + other" tone="gold" onClick={() => go("finance")} />
         <Stat label="Teacher leave requests" value={pendLeave} sub={`${tOnLeave} teacher${tOnLeave === 1 ? "" : "s"} on leave today`} tone={pendLeave ? "gold" : "sage"} onClick={() => go("leaves")} />
         <Stat label="Students on leave today" value={studOnLeave} sub="given by teachers / admin" tone="gold" onClick={() => go("studentLeaves")} />
         <Stat label={`Salary due · ${monthLabel(ym)}`} value={money(salDueAmt)} sub={`${salDue.length} teacher${salDue.length === 1 ? "" : "s"} unpaid`} tone={salDue.length ? "clay" : "sage"} onClick={() => go("payroll")} />
-        <Stat label="Salary paid this month" value={money(totals.salary)} sub="to teachers" onClick={() => go("payroll")} />
+        <Stat label="Salary paid this month" value={money(totals.salary + totals.staffSalary)} sub={`teachers ${money(totals.salary)} · staff ${money(totals.staffSalary)}`} onClick={() => go("payroll")} />
       </div>
 
       <Panel

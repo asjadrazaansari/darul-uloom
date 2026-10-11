@@ -9,6 +9,17 @@ import { SERVER, api, blobToDataUrl } from "../api/client";
 const DB_NAME = "drlm_files";
 const STORE = "files";
 
+/** A signed-in teacher may only open files through /api/teacher (the server checks the file is theirs). */
+const filePath = (id: number): string => {
+  let teacher = false;
+  try {
+    teacher = (JSON.parse(sessionStorage.getItem("drlm_session") || "null") as { role?: string } | null)?.role === "teacher";
+  } catch {
+    /* no session */
+  }
+  return `/api/${teacher ? "teacher" : "admin"}/files/${id}`;
+};
+
 /* ---------------- server mode helpers ---------------- */
 const pending = new Map<string, string>(); // key → data URL (not yet uploaded)
 const fileIds = new Map<string, number>(); // key → file id on the server
@@ -64,7 +75,7 @@ export async function getFile(key: string): Promise<string | null> {
     if (id == null) return null;
     try {
       // the file endpoint needs the Authorization header, so it is fetched as a blob (not an <img src>)
-      const blob = await api<Blob>("GET", `/api/admin/files/${id}`, undefined, { blob: true });
+      const blob = await api<Blob>("GET", filePath(id), undefined, { blob: true });
       return await blobToDataUrl(blob);
     } catch {
       return null;

@@ -3,7 +3,7 @@
   "name": "Darul Uloom \u2013 Admin",
   "short_name": "DU Admin",
   "description": "Darul Uloom admin portal",
-  "start_url": "/#admin",
+  "start_url": "/?app=admin#admin",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

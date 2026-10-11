@@ -21,9 +21,13 @@ import com.darululoom.portal.repo.RoomRepository;
 import com.darululoom.portal.repo.StudentDocumentRepository;
 import com.darululoom.portal.repo.StudentRepository;
 import com.darululoom.portal.repo.TeacherRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.time.Year;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -43,6 +47,8 @@ public class StudentService {
     private final LogService log;
     private final StudentDocumentRepository docs;
     private final FileService files;
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     @Transactional(readOnly = true)
     public List<Student> list(String q, StudentStatus status, Long teacherId, boolean unassigned, Boolean hostel,
@@ -105,6 +111,7 @@ public class StudentService {
         s.setJoinedAt(r.joinedAt() != null ? r.joinedAt() : (s.getJoinedAt() != null ? s.getJoinedAt() : LocalDate.now()));
         s.setCourseEnd(r.courseEnd());
         s.setNotes(r.notes());
+        if (r.profile() != null) s.setProfile(cleanProfile(r.profile()));
         s = students.save(s);
 
         if (!Objects.equals(before, r.teacherId())) {
@@ -158,7 +165,97 @@ public class StudentService {
         s.setProgram(a.getProgram());
         s.setJoinedAt(LocalDate.now());
         s.setPhoto(a.getPhoto());
+        s.setProfile(profileFromApplication(a));
         return students.save(s);
+    }
+
+    /* ---------------- extra details (profile) ---------------- */
+
+    /** Admin only: the extra admission details of one student (empty object when none were saved). */
+    @Transactional(readOnly = true)
+    public Map<String, String> profile(Long id) {
+        String raw = get(id).getProfile();
+        if (blank(raw)) return new LinkedHashMap<>();
+        try {
+            return JSON.readValue(raw, new TypeReference<LinkedHashMap<String, String>>() {});
+        } catch (Exception e) {
+            return new LinkedHashMap<>();
+        }
+    }
+
+    /** Only a flat JSON object of short texts is accepted; an empty object clears the details. */
+    private static String cleanProfile(String raw) {
+        if (blank(raw)) return null;
+        try {
+            Map<String, String> m = JSON.readValue(raw, new TypeReference<LinkedHashMap<String, String>>() {});
+            m.entrySet().removeIf(e -> e.getKey() == null || e.getKey().length() > 40 || blank(e.getValue()));
+            m.replaceAll((k, v) -> v.trim().length() > 300 ? v.trim().substring(0, 300) : v.trim());
+            return m.isEmpty() ? null : JSON.writeValueAsString(m);
+        } catch (Exception e) {
+            throw ApiException.bad("The extra student details are not valid");
+        }
+    }
+
+    private static void put(Map<String, String> m, String k, Object v) {
+        if (v != null && !blank(String.valueOf(v))) m.put(k, String.valueOf(v).trim());
+    }
+
+    /** Copies everything the family filled in on the admission form, so it is not lost on approval. */
+    private static String profileFromApplication(AdmissionApplication a) {
+        Map<String, String> m = new LinkedHashMap<>();
+        var st = a.getStudent();
+        if (st != null) {
+            put(m, "gender", st.getGender());
+            put(m, "email", st.getEmail());
+        }
+        var ad = a.getAddress();
+        if (ad != null) {
+            put(m, "mohalla", ad.getMohalla());
+            put(m, "corporation", ad.getCorporation());
+            put(m, "city", ad.getCity());
+            put(m, "taluqa", ad.getTaluqa());
+            put(m, "district", ad.getDistrict());
+            put(m, "state", ad.getState());
+            put(m, "pin", ad.getPin());
+        }
+        var f = a.getFather();
+        if (f != null) {
+            put(m, "fOccupation", f.getOccupation());
+            put(m, "fQualification", f.getQualification());
+            put(m, "fIncome", f.getAnnualIncome() == null ? null : f.getAnnualIncome().stripTrailingZeros().toPlainString());
+            put(m, "fMobile", f.getMobile());
+            put(m, "fAadhaar", f.getAadhaar());
+            put(m, "fPan", f.getPan());
+        }
+        var mo = a.getMother();
+        if (mo != null) {
+            put(m, "mName", mo.getFullName());
+            put(m, "mOccupation", mo.getOccupation());
+            put(m, "mQualification", mo.getQualification());
+            put(m, "mIncome", mo.getAnnualIncome() == null ? null : mo.getAnnualIncome().stripTrailingZeros().toPlainString());
+            put(m, "mMobile", mo.getMobile());
+            put(m, "mAadhaar", mo.getAadhaar());
+            put(m, "mPan", mo.getPan());
+        }
+        var e = a.getEducation();
+        if (e != null) {
+            boolean madrasa = !blank(e.getPrevMadrasa()) || (e.getCertificates() != null && !e.getCertificates().isEmpty());
+            m.put("hasMadrasa", madrasa ? "Yes" : "No");
+            put(m, "prevMadrasa", e.getPrevMadrasa());
+            put(m, "yearLast", e.getYearLast());
+            put(m, "course", e.getCourse());
+            if (e.getCertificates() != null && !e.getCertificates().isEmpty()) m.put("certificates", String.join(",", e.getCertificates()));
+            put(m, "modern", e.getModern());
+            put(m, "schoolName", e.getSchoolName());
+            put(m, "medium", e.getMedium());
+            put(m, "standard", e.getStandard());
+            put(m, "tc", e.getTc());
+        }
+        try {
+            return m.isEmpty() ? null : JSON.writeValueAsString(m);
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     private String nextCode() {

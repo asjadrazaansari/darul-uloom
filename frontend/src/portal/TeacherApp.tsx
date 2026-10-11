@@ -1,9 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { SERVER, api } from "../api/client";
 import { Logo } from "../logos";
+import { fmtSize } from "../admission/data";
+import { FileViewer } from "./viewer";
 import { ORG } from "../content";
 import { Avatar, Badge, Btn, Empty, Panel, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
 import { DailyAttendance, LeavePanel } from "./Attendance";
 import { TeacherLeaveForm } from "./Leaves";
+import { buildCsv, downloadText } from "./boxIO";
 import { PayslipModal } from "./Payroll";
 import {
   deleteTeacherLeave,
@@ -15,20 +19,37 @@ import {
   monthLabel,
   paidLeaveUsed,
   roomName,
+  TEACHER_REQUIRED,
   studentsOf,
   teacherOnLeave,
   todayStr,
   useDb,
+  type AccessInfo,
   type SalaryRec,
   type Session,
 } from "./db";
 
 const tone = (s: string): Tone => (s === "Approved" ? "sage" : s === "Declined" ? "clay" : "gold");
 
-export default function TeacherApp({ session, onLogout }: { session: Session; onLogout: () => void }) {
+export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session: Session; onLogout: () => void; onOpenAdmin?: (g: AccessInfo[]) => void }) {
   const s = useDb();
+  // sections of the admin portal the admin has given this person (usually none)
+  const [extra, setExtra] = useState<AccessInfo[]>([]);
+  useEffect(() => {
+    if (!SERVER) return undefined;
+    let alive = true;
+    api<AccessInfo[]>("GET", "/api/auth/my-access")
+      .then((g) => {
+        if (alive) setExtra(g);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [session.id]);
   const [tab, setTab] = useState("attendance");
   const [slip, setSlip] = useState<SalaryRec | null>(null);
+  const [view, setView] = useState<{ key: string; name: string; type: string } | null>(null);
   const me = s.teachers.find((t) => t.id === session.id);
   const mine = studentsOf(s, session.id);
   const t = todayStr();
@@ -41,6 +62,22 @@ export default function TeacherApp({ session, onLogout }: { session: Session; on
   const left = s.settings.leaveQuota - used;
   const myPay = s.salaries.filter((r) => r.teacherId === session.id).sort((a, b) => b.month.localeCompare(a.month));
   const away = teacherOnLeave(s, session.id, t);
+  const myDocs = [...(me?.docs ?? [])].sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+  /** CSV of this teacher's students (no Aadhaar / private notes) with this month's attendance. */
+  const downloadStudents = () => {
+    const rows = mine.map((st, i) => {
+      const r = s.attendance.filter((a) => a.studentId === st.id && a.date.startsWith(ym));
+      const P = r.filter((a) => a.status === "P").length;
+      const A = r.filter((a) => a.status === "A").length;
+      return [i + 1, st.id, st.name, st.fatherName || "", st.mobile || "", st.program, st.hostel ? `Hostel: ${roomName(s, st.roomId)}` : "Day scholar", st.address || "", P, A, P + A ? `${Math.round((P / (P + A)) * 100)}%` : ""];
+    });
+    downloadText(
+      `my-students-${t}.csv`,
+      buildCsv([["#", "Student ID", "Name", "Father's Name", "Mobile", "Programme", "Hostel / Day scholar", "Address", `Present (${monthLabel(ym)})`, `Absent (${monthLabel(ym)})`, "Attendance %"], ...rows])
+    );
+    toast("Student list downloaded");
+  };
+  const missingDocs = TEACHER_REQUIRED.filter((l) => !myDocs.some((d) => d.label === l));
 
   return (
     <div className="min-h-screen bg-cream">
@@ -58,6 +95,22 @@ export default function TeacherApp({ session, onLogout }: { session: Session; on
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+        {extra.length > 0 && onOpenAdmin && (
+          <div className="flex flex-wrap items-center justify-between gap-4 border border-gold/60 bg-paper px-5 py-4">
+            <div className="min-w-0">
+              <p className="eyebrow">Extra access from the admin</p>
+              <p className="mt-1 text-sm text-ink">
+                {extra.map((g) => g.moduleLabel + (g.readOnly ? " (view only)" : "")).join(" · ")}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                {extra.every((g) => g.expiresAt)
+                  ? `Until ${new Date(extra.map((g) => g.expiresAt as string).sort().slice(-1)[0]).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}`
+                  : "Until the admin removes it"}
+              </p>
+            </div>
+            <Btn onClick={() => onOpenAdmin(extra)}>Open admin screens</Btn>
+          </div>
+        )}
         {away && (
           <p className="border-l-2 border-gold bg-paper px-4 py-3 text-sm text-muted">
             You are on approved <span className="font-semibold text-ink">{away.type}</span> until {fmtD(away.to)}.
@@ -80,6 +133,7 @@ export default function TeacherApp({ session, onLogout }: { session: Session; on
                 { id: "leave", label: "Student leave" },
                 { id: "myleave", label: "My leave", count: pending || undefined },
                 { id: "pay", label: "My pay" },
+                { id: "docs", label: "My documents", count: missingDocs.length || undefined },
                 { id: "students", label: "My students" },
               ]}
             />
@@ -190,10 +244,54 @@ export default function TeacherApp({ session, onLogout }: { session: Session; on
               </div>
             ))}
 
+          {tab === "docs" && (
+            <div>
+              <div className="grid gap-2 border-b border-line p-5 sm:grid-cols-2 lg:grid-cols-4">
+                {TEACHER_REQUIRED.map((l) => {
+                  const ok = myDocs.some((d) => d.label === l);
+                  return (
+                    <div key={l} className={`border px-3 py-2 text-xs ${ok ? "border-sage bg-sage/10 text-sage-deep" : "border-[#e3c3ad] bg-[#f8ece3] text-[#9a5a3a]"}`}>
+                      {ok ? "✓" : "○"} {l}
+                    </div>
+                  );
+                })}
+              </div>
+              {missingDocs.length > 0 && (
+                <p className="border-b border-line bg-cream/50 px-5 py-3 text-sm text-muted">
+                  Please give the admin the missing document{missingDocs.length > 1 ? "s" : ""}: {missingDocs.join(", ")}.
+                </p>
+              )}
+              {myDocs.length === 0 ? (
+                <Empty text="No documents have been uploaded for you yet. Please contact the admin." />
+              ) : (
+                <ul className="divide-y divide-line">
+                  {myDocs.map((d) => (
+                    <li key={d.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                      <div className="min-w-0 flex-1 basis-48">
+                        <p className="text-sm font-medium text-ink">{d.label}</p>
+                        <p className="truncate text-xs text-muted">
+                          {d.name} · {fmtSize(d.size)} · {fmtD(d.addedAt)}
+                        </p>
+                      </div>
+                      <Btn size="sm" variant="line" onClick={() => setView({ key: `teacher:${session.id}:${d.id}`, name: d.name, type: d.type })}>
+                        View
+                      </Btn>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
           {tab === "students" &&
             (mine.length === 0 ? (
               <Empty text="No students have been assigned to you yet. Please contact the admin." />
             ) : (
+              <>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-cream/50 px-5 py-3">
+                <p className="text-sm text-muted">{mine.length} student{mine.length > 1 ? "s" : ""} assigned to you</p>
+                <Btn size="sm" variant="line" onClick={downloadStudents}>Download student list</Btn>
+              </div>
               <ul className="divide-y divide-line">
                 {mine.map((st) => {
                   const r = s.attendance.filter((a) => a.studentId === st.id && a.date.startsWith(ym));
@@ -222,10 +320,12 @@ export default function TeacherApp({ session, onLogout }: { session: Session; on
                   );
                 })}
               </ul>
+              </>
             ))}
         </Panel>
       </main>
 
+      {view && <FileViewer fileKey={view.key} name={view.name} type={view.type} onClose={() => setView(null)} />}
       {slip && me && <PayslipModal t={me} r={slip} onClose={() => setSlip(null)} />}
     </div>
   );

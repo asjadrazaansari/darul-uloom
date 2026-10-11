@@ -71,14 +71,10 @@ public class MadarsaDocumentService {
     @Transactional
     public void seedOnce() {
         if (sequences.existsById(SEED_MARK)) return;
-        if (!files.cloudReady()) {
-            slf.warn("Starter madarsa documents are not added: Cloudinary is not configured. They will be added on a later start once it is.");
-            return;
-        }
         if (docs.count() == 0) {
             for (Seed s : SEEDS) {
                 try (InputStream in = new ClassPathResource("seed-docs/" + s.resource()).getInputStream()) {
-                    StoredFile sf = files.storeBytes(s.fileName(), in.readAllBytes());
+                    StoredFile sf = files.storeBuiltIn(s.fileName(), in.readAllBytes()); // ships with the project: not uploaded to Cloudinary
                     docs.save(fill(new MadarsaDocument(), s.title(), s.category(), s.notes(), sf));
                 } catch (IOException | RuntimeException e) {
                     slf.warn("Could not load seed document {}: {}", s.resource(), e.getMessage());

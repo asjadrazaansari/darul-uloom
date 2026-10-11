@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Field, Toggle } from "../forms/ui";
 import {
   BILL_KINDS,
@@ -19,6 +19,7 @@ import {
   type Maint,
   type PageProps,
 } from "./db";
+import { loadSupportStaff, supportPaidIn, useSupportStaff } from "./supportStore";
 import { Badge, Btn, Empty, Modal, Panel, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
 
 const num = (v: string) => Number(v.replace(/\D/g, "")) || 0;
@@ -126,9 +127,13 @@ export default function Finance({ who }: PageProps) {
   const [mFilter, setMFilter] = useState("open");
   const [eq, setEq] = useState("");
   const [ecat, setEcat] = useState("all");
+  const { staff: support } = useSupportStaff();
+  useEffect(() => {
+    void loadSupportStaff(); // non-teaching staff salary is part of the total
+  }, []);
   const t = todayStr();
-  const tot = monthTotals(s, ym);
-  const max = Math.max(1, tot.bills, tot.maint, tot.expenses, tot.mess, tot.salary);
+  const tot = monthTotals(s, ym, supportPaidIn(support, ym));
+  const max = Math.max(1, tot.bills, tot.maint, tot.expenses, tot.mess, tot.salary, tot.staffSalary);
   const pending = s.bills.filter((b) => b.status === "Pending");
   const maints = s.maint.filter((m) => (mFilter === "open" ? m.status !== "Done" : true)).sort((a, b) => b.reportedOn.localeCompare(a.reportedOn));
   const bills = [...s.bills].sort((a, b) => b.dueDate.localeCompare(a.dueDate));
@@ -158,9 +163,10 @@ export default function Finance({ who }: PageProps) {
 
       {tab === "overview" && (
         <div className="space-y-6 p-5">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
             <Stat label={`Total · ${monthLabel(ym)}`} value={money(tot.total)} tone="gold" />
             <Stat label="Teacher salaries" value={money(tot.salary)} sub="paid this month" />
+            <Stat label="Non-teaching staff salaries" value={money(tot.staffSalary)} sub="cook, peon, watchman …" />
             <Stat label="Bills paid" value={money(tot.bills)} sub={`${pending.length} pending · ${money(pending.reduce((a, b) => a + b.amount, 0))}`} />
             <Stat label="Maintenance" value={money(tot.maint)} sub={`${s.maint.filter((m) => m.status !== "Done").length} open`} />
             <Stat label="Mess (kitchen)" value={money(tot.mess)} sub="from daily mess record" />
@@ -168,7 +174,7 @@ export default function Finance({ who }: PageProps) {
           <div className="border border-line">
             <p className="border-b border-line bg-cream/60 px-5 py-3 font-display text-xl text-ink">Where the money went — {monthLabel(ym)}</p>
             <div className="space-y-4 p-5">
-              {[["Teacher salaries", tot.salary], ["Bills paid", tot.bills], ["Maintenance", tot.maint], ["Mess / kitchen", tot.mess], ["Other expenses", tot.expenses]].map(([k, v]) => (
+              {[["Teacher salaries", tot.salary], ["Non-teaching staff salaries", tot.staffSalary], ["Bills paid", tot.bills], ["Maintenance", tot.maint], ["Mess / kitchen", tot.mess], ["Other expenses", tot.expenses]].map(([k, v]) => (
                 <div key={String(k)}>
                   <div className="flex justify-between text-sm"><span className="text-ink">{k}</span><span className="font-medium text-ink">{money(Number(v))}</span></div>
                   <div className="mt-1 h-2 bg-linen"><div className="h-full bg-sage transition-all duration-700" style={{ width: `${(Number(v) / max) * 100}%` }} /></div>

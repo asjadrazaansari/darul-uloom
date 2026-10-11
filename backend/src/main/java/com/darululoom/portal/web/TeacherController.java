@@ -5,7 +5,9 @@ import com.darululoom.portal.domain.AttendanceRecord;
 import com.darululoom.portal.domain.SalaryRecord;
 import com.darululoom.portal.domain.Student;
 import com.darululoom.portal.domain.StudentLeave;
+import com.darululoom.portal.domain.StoredFile;
 import com.darululoom.portal.domain.Teacher;
+import com.darululoom.portal.domain.TeacherDocument;
 import com.darululoom.portal.domain.TeacherLeave;
 import com.darululoom.portal.dto.Dtos.AttendanceRequest;
 import com.darululoom.portal.dto.Dtos.LeaveBalance;
@@ -14,18 +16,25 @@ import com.darululoom.portal.dto.Dtos.TeacherLeaveRequest;
 import com.darululoom.portal.security.AuthUser;
 import com.darululoom.portal.security.CurrentUser;
 import com.darululoom.portal.service.AttendanceService;
+import com.darululoom.portal.service.FileService;
 import com.darululoom.portal.service.LeaveService;
 import com.darululoom.portal.service.PayrollService;
 import com.darululoom.portal.service.StudentService;
 import com.darululoom.portal.service.TeacherService;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.Year;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,6 +59,7 @@ public class TeacherController {
     private final AttendanceService attendance;
     private final LeaveService leaves;
     private final PayrollService payroll;
+    private final FileService files;
 
     @GetMapping("/me")
     public Map<String, Object> me() {
@@ -64,7 +74,34 @@ public class TeacherController {
 
     @GetMapping("/students")
     public List<Student> myStudents() {
-        return students.list(null, StudentStatus.ACTIVE, CurrentUser.get().teacherId(), false, null, null, null, null);
+        return students.list(null, StudentStatus.ACTIVE, CurrentUser.get().teacherId(), false, null, null, null, null)
+            .stream().map(TeacherController::withoutDetails).toList();
+    }
+
+    /** a copy without the admin-only "details" (parents' income, mobile …) — teachers do not need them */
+    private static Student withoutDetails(Student s) {
+        Student c = new Student();
+        c.setId(s.getId());
+        c.setCode(s.getCode());
+        c.setApplicationNo(s.getApplicationNo());
+        c.setName(s.getName());
+        c.setFatherName(s.getFatherName());
+        c.setMobile(s.getMobile());
+        c.setDob(s.getDob());
+        c.setAddress(s.getAddress());
+        c.setProgram(s.getProgram());
+        c.setTeacher(s.getTeacher());
+        c.setHostel(s.isHostel());
+        c.setRoom(s.getRoom());
+        c.setJoinedAt(s.getJoinedAt());
+        c.setCourseEnd(s.getCourseEnd());
+        c.setStatus(s.getStatus());
+        c.setReleasedAt(s.getReleasedAt());
+        c.setReleaseReason(s.getReleaseReason());
+        c.setReleaseRemarks(s.getReleaseRemarks());
+        c.setNotes(s.getNotes());
+        c.setPhoto(s.getPhoto());
+        return c;
     }
 
     /* ---------- attendance ---------- */
@@ -132,6 +169,29 @@ public class TeacherController {
     @GetMapping("/leaves/balance")
     public LeaveBalance balance() {
         return leaves.balance(CurrentUser.get().teacherId(), Year.now().getValue());
+    }
+
+    /* ---------- my own documents (read only — the admin uploads them) ---------- */
+
+    @GetMapping("/documents")
+    public List<TeacherDocument> myDocuments() {
+        return teachers.documents(CurrentUser.get().teacherId());
+    }
+
+    /** Opens / downloads one of MY documents. A file that is not mine answers 404. */
+    @GetMapping("/files/{id}")
+    public ResponseEntity<byte[]> myFile(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean download) {
+        AuthUser me = CurrentUser.get();
+        StoredFile f = teachers.ownFile(me.teacherId(), id);
+        org.slf4j.LoggerFactory.getLogger("AUDIT").info("file {} ({}) opened by teacher {}", f.getId(), f.getContentType(), me.username());
+        ResponseEntity.BodyBuilder b = ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType(f.getContentType()))
+            .header(HttpHeaders.CONTENT_DISPOSITION,
+                ContentDisposition.builder(download ? "attachment" : "inline").filename(f.getFileName(), StandardCharsets.UTF_8).build().toString())
+            .header("X-Content-Type-Options", "nosniff")
+            .cacheControl(CacheControl.noStore());
+        if (f.getContentType().startsWith("image/")) b = b.header("Content-Security-Policy", "default-src 'none'");
+        return b.body(files.bytes(f));
     }
 
     /* ---------- my salary slips ---------- */

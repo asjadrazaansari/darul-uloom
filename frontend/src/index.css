@@ -819,12 +819,18 @@ button {
     background: #ffffff !important;
   }
 
-  body:has(.print-portal) #root {
+  body:has(.print-portal) #root,
+  body:has(.print-portal) .modal-root {
     display: none !important;
   }
 
   .print-portal {
     display: block !important;
+  }
+
+  /* admission form / slip: scale slightly so the complete declarations fit on two A4 pages */
+  .print-portal .admission-sheet {
+    zoom: 0.78;
   }
 
   * {

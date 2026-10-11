@@ -62,7 +62,12 @@ const list = (p: string) => api<R[]>("GET", p);
 /* ------------------------------------------------------------------ */
 /*  API → portal shapes                                                */
 /* ------------------------------------------------------------------ */
-const fStudent = (s: R): Student => ({
+const fStudent = (s: R): Student => {
+  // the photo uploaded with the admission form — opened on demand (e.g. for the ID card)
+  registerFile(`student-photo:${str(s.code)}`, typeof s.photoFileId === "number" ? s.photoFileId : null);
+  return fStudentBase(s);
+};
+const fStudentBase = (s: R): Student => ({
   id: str(s.code),
   appNo: str(s.applicationNo),
   name: str(s.name),
@@ -97,6 +102,10 @@ const fTeacher = (t: R, docs: R[]): Teacher => ({
   passHash: "",
   status: t.status === "INACTIVE" ? "Inactive" : "Active",
   salary: num(t.salary),
+  dob: str(t.dob),
+  designation: str(t.designation),
+  aadhaar: str(t.aadhaar),
+  pan: str(t.pan),
   docs: docs.map((d): DocMeta => {
     registerFile(`teacher:${t.id}:${d.id}`, d.fileId);
     return { id: str(d.id), label: str(d.label), name: str(d.fileName), type: str(d.contentType), size: num(d.sizeBytes), addedAt: str(d.addedAt) };
@@ -377,27 +386,39 @@ function rememberStudents(rows: R[]) {
 
 const codeOf = (n: number): string => ids.studentCode.get(n) ?? String(n);
 
-export async function hydrateAdmin(): Promise<Hydrated> {
+/**
+ * partial = true when a staff member is looking at the admin screens through an access grant: they only hold SOME
+ * sections, so a list the server refuses (403) is left empty instead of stopping the whole screen from loading.
+ */
+export async function hydrateAdmin(partial = false): Promise<Hydrated> {
   const today = shift(0);
+  const soft = <T>(p: Promise<T>, empty: T): Promise<T> =>
+    partial
+      ? p.catch((e: unknown) => {
+          if (e instanceof ApiError && e.status === 403 && e.code !== "PASSWORD_CHANGE_REQUIRED") return empty;
+          throw e;
+        })
+      : p;
+  const ld = (path: string) => soft(list(path), [] as R[]);
   const [st, tc, rm, at, sl, tl, ms, bl, mt, ex, bx, co, hi, lg, cfg, ap, rq, dn] = await Promise.all([
-    list("/api/admin/students"),
-    list("/api/admin/teachers"),
-    list("/api/admin/rooms"),
-    list(`/api/admin/attendance/range?from=${shift(-62)}&to=${today}`),
-    list("/api/admin/student-leaves"),
-    list("/api/admin/teacher-leaves"),
-    list(`/api/admin/mess/range?from=${shift(-400)}&to=${shift(90)}`),
-    list("/api/admin/bills"),
-    list("/api/admin/maintenance"),
-    list(`/api/admin/expenses/range?from=${shift(-800)}&to=${shift(1)}`),
-    list("/api/admin/boxes"),
-    list("/api/admin/box-collections"),
-    list("/api/admin/assignments/history"),
-    list("/api/admin/logs"),
-    api<R>("GET", "/api/admin/settings"),
-    list("/api/admin/applications"),
-    list("/api/admin/sadqa-requests"),
-    list("/api/admin/donations"),
+    ld("/api/admin/students"),
+    ld("/api/admin/teachers"),
+    ld("/api/admin/rooms"),
+    ld(`/api/admin/attendance/range?from=${shift(-62)}&to=${today}`),
+    ld("/api/admin/student-leaves"),
+    ld("/api/admin/teacher-leaves"),
+    ld(`/api/admin/mess/range?from=${shift(-400)}&to=${shift(90)}`),
+    ld("/api/admin/bills"),
+    ld("/api/admin/maintenance"),
+    ld(`/api/admin/expenses/range?from=${shift(-800)}&to=${shift(1)}`),
+    ld("/api/admin/boxes"),
+    ld("/api/admin/box-collections"),
+    ld("/api/admin/assignments/history"),
+    ld("/api/admin/logs"),
+    soft(api<R>("GET", "/api/admin/settings"), { alertDays: 30, messBudget: 0, leaveQuota: 0 } as R),
+    ld("/api/admin/applications"),
+    ld("/api/admin/sadqa-requests"),
+    ld("/api/admin/donations"),
   ]);
 
   rememberStudents(st);
@@ -406,9 +427,9 @@ export async function hydrateAdmin(): Promise<Hydrated> {
   dn.forEach((d) => ids.don.set(str(d.referenceNo), Number(d.id)));
 
   const teachers = await Promise.all(
-    tc.map(async (x) => fTeacher(x.teacher, await list(`/api/admin/teachers/${x.teacher.id}/documents`)))
+    tc.map(async (x) => fTeacher(x.teacher, await ld(`/api/admin/teachers/${x.teacher.id}/documents`)))
   );
-  const salaries = (await Promise.all(tc.map((x) => list(`/api/admin/payroll/history/${x.teacher.id}`)))).flat().map(fSalary);
+  const salaries = (await Promise.all(tc.map((x) => ld(`/api/admin/payroll/history/${x.teacher.id}`)))).flat().map(fSalary);
   const byName = new Map(teachers.map((t) => [t.name, t.id] as const));
 
   return {
@@ -446,16 +467,17 @@ export async function hydrateAdmin(): Promise<Hydrated> {
 
 /** A teacher only receives their own students, their own leave and their own salary. */
 export async function hydrateTeacher(): Promise<Hydrated> {
-  const [me, st, at, sl, tl, sal] = await Promise.all([
+  const [me, st, at, sl, tl, sal, myDocs] = await Promise.all([
     api<R>("GET", "/api/teacher/me"),
     list("/api/teacher/students"),
     list(`/api/teacher/attendance/range?from=${shift(-62)}&to=${shift(0)}`),
     list("/api/teacher/student-leaves"),
     list("/api/teacher/leaves"),
     list("/api/teacher/salary"),
+    list("/api/teacher/documents"), // the teacher's own documents (uploaded by the admin)
   ]);
   rememberStudents(st);
-  const teacher = fTeacher(me.teacher, []);
+  const teacher = fTeacher(me.teacher, myDocs);
   const byName = new Map([[teacher.name, teacher.id] as const]);
   return {
     core: {
@@ -506,6 +528,8 @@ const studentBody = (s: Student) => ({
   joinedAt: s.joinedAt || null,
   courseEnd: s.courseEnd || null,
   notes: s.notes || null,
+  // null = leave the stored details as they are (the list never carries them)
+  profile: s.profile ? JSON.stringify(s.profile) : null,
 });
 
 const messBody = (m: MessEntry) => ({
@@ -779,6 +803,10 @@ export async function saveTeacherRemote(t: TeacherInput, password: string, extra
     joinedAt: t.joinedAt || null,
     address: t.address || null,
     salary: t.salary || 0,
+    dob: t.dob || null,
+    designation: t.designation || null,
+    aadhaar: t.aadhaar || null,
+    pan: t.pan || null,
     username: t.username,
     password: password || null,
     active: t.status === "Active",

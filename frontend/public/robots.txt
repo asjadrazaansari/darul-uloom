@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /admin
+Disallow: /teacher
 
-Sitemap: https://www.darululoomjalna.org/sitemap.xml
+Sitemap: https://aalahazrattrusts.in/sitemap.xml

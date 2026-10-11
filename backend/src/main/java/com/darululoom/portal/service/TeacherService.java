@@ -111,6 +111,10 @@ public class TeacherService {
         t.setJoinedAt(r.joinedAt() != null ? r.joinedAt() : LocalDate.now());
         t.setAddress(r.address());
         t.setSalary(money(r.salary()));
+        t.setDob(r.dob());
+        t.setDesignation(blank(r.designation()) ? null : r.designation().trim());
+        t.setAadhaar(blank(r.aadhaar()) ? null : r.aadhaar().trim());
+        t.setPan(blank(r.pan()) ? null : r.pan().trim().toUpperCase());
         t.setStatus(r.active() ? TeacherStatus.ACTIVE : TeacherStatus.INACTIVE);
     }
 
@@ -120,6 +124,13 @@ public class TeacherService {
     public List<TeacherDocument> documents(Long teacherId) {
         get(teacherId);
         return docs.findByTeacher_IdOrderByAddedAtDesc(teacherId);
+    }
+
+    /** The file of one of this teacher's OWN documents. Any other file id is "not found" — a teacher never opens another person's file. */
+    @Transactional(readOnly = true)
+    public StoredFile ownFile(Long teacherId, Long fileId) {
+        if (docs.findFirstByTeacher_IdAndFile_Id(teacherId, fileId).isEmpty()) throw ApiException.notFound("File not found");
+        return files.get(fileId);
     }
 
     @Transactional

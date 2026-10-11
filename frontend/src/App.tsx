@@ -15,20 +15,15 @@ import Donate from "./pages/Donate";
 import SadqaBox from "./pages/SadqaBox";
 import PortalApp from "./portal/PortalApp";
 import { useManifest } from "./pwa";
+import { portalFromLocation, type PortalMode } from "./portalRoute";
 
 type IntroState = "show" | "leaving" | "done";
 
 const ROUTE_IDS: PageId[] = ["home", "about", "courses", "admission", "activities", "gallery", "donate", "sadqa", "contact"];
 
-/** "#admin" and "#teacher" are two separate staff addresses; anything else is the public website. */
-type PortalMode = "admin" | "teacher";
-const portalFromHash = (): PortalMode | null => {
-  const h = window.location.hash;
-  if (h.startsWith("#admin")) return "admin";
-  if (h.startsWith("#teacher")) return "teacher";
-  return null;
-};
-const isPortalHash = () => portalFromHash() !== null;
+/** Admin / teacher portals open from a sub-domain (admin.…), a path (/admin) or a hash (#admin); anything else is the public website. */
+const portalFromHash = portalFromLocation;
+const isPortalHash = () => portalFromLocation() !== null;
 
 /** Never trust the address bar: a broken "%" sequence used to crash the whole app. */
 function safeDecode(v: string): string {

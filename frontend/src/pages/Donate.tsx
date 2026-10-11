@@ -150,6 +150,8 @@ export default function Donate({ onNavigate, initialPurpose = "" }: { onNavigate
   const [busy, setBusy] = useState(false);
   const [rec, setRec] = useState<DonationRecord | null>(null);
   const [faq, setFaq] = useState<number | null>(0);
+  // the pledge form sits behind a button; it opens straight away when a purpose was picked elsewhere
+  const [showForm, setShowForm] = useState(!!initialPurpose);
   const formRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -228,6 +230,7 @@ export default function Donate({ onNavigate, initialPurpose = "" }: { onNavigate
     setRec(null);
     setNote("");
     setEsaal("");
+    setShowForm(true);
     window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   };
 
@@ -405,6 +408,14 @@ export default function Donate({ onNavigate, initialPurpose = "" }: { onNavigate
             <div className="pattern-veil pointer-events-none absolute inset-0" />
             <div ref={formRef} className="relative scroll-mt-24">
               <SectionHead kicker="Donation Pledge" title="Make Your Pledge" sub="Fields marked * are required. You will receive a reference slip right after submitting." />
+              {!showForm && (
+                <div className="mt-10 text-center">
+                  <button type="button" onClick={() => setShowForm(true)} className={btnSolid}>
+                    Make a Pledge
+                  </button>
+                </div>
+              )}
+              {showForm && (
               <form onSubmit={submit} noValidate className="mx-auto mt-12 grid max-w-6xl gap-8 lg:grid-cols-[1fr_320px]">
                 <div className="relative border border-line bg-paper p-6 md:p-10">
                   {busy && (
@@ -567,6 +578,7 @@ export default function Donate({ onNavigate, initialPurpose = "" }: { onNavigate
                   </div>
                 </aside>
               </form>
+              )}
             </div>
           </section>
         </>

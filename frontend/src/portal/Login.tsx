@@ -1,3 +1,4 @@
+import { leavePortal } from "../portalRoute";
 import { useState, type FormEvent } from "react";
 import { Logo } from "../logos";
 import { IMG, ORG } from "../content";
@@ -143,9 +144,7 @@ export default function Login({ role, onLogin }: { role: "admin" | "teacher"; on
           </form>
 
           <button
-            onClick={() => {
-              window.location.hash = "";
-            }}
+            onClick={leavePortal}
             className="mt-6 text-[11px] uppercase tracking-[0.2em] text-sage-deep"
           >
             ← Back to website

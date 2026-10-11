@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { addDays, fmtD, money, monthLabel, todayStr, useDb, type PageProps } from "./db";
+import { loadSupportStaff, useSupportStaff } from "./supportStore";
 import { IN_SOURCES, OUT_SOURCES, buildTx, downloadCsv, groupTx, inRange, monthsBack, sumTx, type Group, type Range, type Tx } from "./ledger";
 import { Badge, Btn, Empty, Modal, Panel, Seg, Stat, TableWrap, td, th } from "./ui";
 
@@ -74,7 +75,11 @@ function TxTable({ list, limit = 300 }: { list: Tx[]; limit?: number }) {
 
 export default function Reports({ go }: PageProps) {
   const s = useDb();
-  const all = useMemo(() => buildTx(s), [s]);
+  const { staff: support } = useSupportStaff();
+  useEffect(() => {
+    void loadSupportStaff(); // non-teaching staff salary is an expense too
+  }, []);
+  const all = useMemo(() => buildTx(s, support), [s, support]);
   const t = todayStr();
   const [preset, setPreset] = useState<Preset>("month");
   const [cf, setCf] = useState(`${t.slice(0, 7)}-01`);

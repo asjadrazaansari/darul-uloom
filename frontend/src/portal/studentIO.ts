@@ -43,7 +43,7 @@ export function studentsToCsv(list: Student[]): string {
     EXPORT_HEAD,
     ...list.map((s) => {
       const x = readExtra(s.notes || "");
-      return [s.id, s.name, s.fatherName, dmy(s.dob), x.gender, x.aadhaar ? fmtAadhaar(x.aadhaar) : "", s.mobile, s.program, dmy(s.joinedAt), dmy(s.courseEnd), s.hostel ? "Yes" : "No", s.address, s.status, x.rest];
+      return [s.id, s.name, s.fatherName, dmy(s.dob), s.profile?.gender || x.gender, x.aadhaar ? fmtAadhaar(x.aadhaar) : "", s.mobile, s.program, dmy(s.joinedAt), dmy(s.courseEnd), s.hostel ? "Yes" : "No", s.address, s.status, x.rest];
     }),
   ]);
 }

@@ -1,4 +1,5 @@
 import { teacherName, ymd, type AdminPage, type Snap } from "./db";
+import type { SStaff } from "./supportStore";
 
 /** One money movement — either coming in (collection) or going out (expense). */
 export type Tx = {
@@ -16,13 +17,14 @@ export type Tx = {
 };
 
 export const IN_SOURCES = ["Donation", "Sadqa Box"];
-export const OUT_SOURCES = ["Teacher Salary", "Bill", "Maintenance", "Mess / Kitchen", "Other Expense"];
+export const OUT_SOURCES = ["Teacher Salary", "Staff Salary", "Bill", "Maintenance", "Mess / Kitchen", "Other Expense"];
 
 export type Range = { from: string; to: string };
 export const inRange = (d: string, r: Range) => d >= r.from && d <= r.to;
 export const sumTx = (l: Tx[]) => l.reduce((a, x) => a + x.amount, 0);
 
-export function buildTx(s: Snap): Tx[] {
+/** `support` = the non-teaching staff (cook, peon …) — their salary payments are expenses too. */
+export function buildTx(s: Snap, support: SStaff[] = []): Tx[] {
   const out: Tx[] = [];
 
   s.donations
@@ -74,6 +76,24 @@ export function buildTx(s: Snap): Tx[] {
       note: `Salary for ${r.month}`,
       page: "payroll",
     })
+  );
+
+  support.forEach((st) =>
+    st.payments.forEach((p) =>
+      out.push({
+        id: `ssal-${st.id}-${p.id}`,
+        date: p.paidOn || `${p.forMonth}-01`,
+        kind: "out",
+        source: "Staff Salary",
+        category: "Salary",
+        name: `${st.name} (${st.role})`,
+        ref: p.forMonth,
+        mode: p.mode || "",
+        amount: p.amount,
+        note: `Salary for ${p.forMonth}${p.note ? ` — ${p.note}` : ""}`,
+        page: "supportStaff",
+      })
+    )
   );
 
   s.bills

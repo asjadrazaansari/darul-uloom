@@ -1,7 +1,21 @@
-import { PageHeader, Reveal, SectionHead, Star } from "../components";
+import { PageHeader, Reveal, Star } from "../components";
 import { IMG, ORG, PROGRAMMES, SUBJECTS, type Navigate } from "../content";
 
 export default function Courses({ onNavigate }: { onNavigate: Navigate }) {
+  // "Other Subjects" is shown exactly like the other programmes (image, text, points, apply button)
+  const ALL = [
+    ...PROGRAMMES,
+    {
+      id: "other",
+      title: "Other Subjects",
+      level: "Along with Deeni education",
+      ar: "دیگر مضامین",
+      text: "Along with Deeni education, students also study modern subjects so that their schooling goes hand in hand with madrasa education.",
+      image: IMG.hallBenches,
+      featured: false,
+      points: SUBJECTS.map((x) => x.en),
+    },
+  ];
   const jump = (id: string) =>
     document.getElementById(`prog-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -12,7 +26,7 @@ export default function Courses({ onNavigate }: { onNavigate: Navigate }) {
         kicker="Courses"
         title="Programmes of Study"
         urdu="العلم نور"
-        sub="Nazra Quran, Hifz e Quran and Alimiyat — a complete path of Quranic and Islamic education."
+        sub="Nazra Quran, Hifz e Quran, Qirat e Quran and Alimiyat — a complete path of Quranic and Islamic education."
       />
 
       <section className="px-5 py-16 lg:px-8">
@@ -32,10 +46,16 @@ export default function Courses({ onNavigate }: { onNavigate: Navigate }) {
               {p.title}
             </button>
           ))}
+          <button
+            onClick={() => jump("other")}
+            className="filter-chip text-[11px] uppercase tracking-[0.16em]"
+          >
+            Other Subjects
+          </button>
         </div>
       </section>
 
-      {PROGRAMMES.map((p, i) => {
+      {ALL.map((p, i) => {
         const flip = i % 2 === 1;
         return (
           <section key={p.id} id={`prog-${p.id}`} className={`scroll-mt-24 px-5 py-16 lg:px-8 ${flip ? "bg-linen" : ""}`}>
@@ -66,55 +86,19 @@ export default function Courses({ onNavigate }: { onNavigate: Navigate }) {
                     </li>
                   ))}
                 </ul>
+                {p.id !== "other" && (
                 <button
                   onClick={() => onNavigate("admission", { program: p.title })}
                   className="mt-8 bg-sage px-7 py-3.5 text-[12px] uppercase tracking-[0.22em] text-paper transition hover:bg-sage-deep"
                 >
                   Apply for {p.title}
                 </button>
+                )}
               </Reveal>
             </div>
           </section>
         );
       })}
-
-      <section className="px-5 py-24 lg:px-8">
-        <SectionHead kicker="Curriculum" title="Other Subjects" sub="Along with Deeni education, students also study these subjects." />
-        <div className="mx-auto mt-12 grid max-w-6xl grid-cols-2 gap-px bg-line md:grid-cols-3">
-          {SUBJECTS.map((s, i) => (
-            <Reveal key={s.en} delay={i * 50} className="pillar bg-paper p-6 text-center">
-              <p className="urdu text-2xl text-sage-deep" style={{ lineHeight: 2 }}>
-                {s.ar}
-              </p>
-              <p className="mt-1 font-display text-xl text-ink">{s.en}</p>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-parchment px-5 py-24 lg:px-8">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">
-          <Reveal className="img-blend overflow-hidden">
-            <img src={IMG.classroom} alt="Students at school" className="aspect-[5/4] w-full object-cover" />
-          </Reveal>
-          <Reveal variant="right">
-            <p className="eyebrow">Deeni + Asri</p>
-            <h2 className="mt-3 font-display text-4xl text-ink md:text-5xl">Modern Schooling in View</h2>
-            <p className="mt-5 text-base leading-8 text-muted">
-              The admission form records each student's modern education — whether they studied in a school, the school
-              name, medium, standard / class and TC or marksheet — so that the student's schooling is kept in view along
-              with madrasa education.
-            </p>
-            <div className="mt-6 grid grid-cols-2 gap-3 text-sm">
-              {["School name", "Medium (e.g. Urdu)", "Standard / Class", "TC / Marksheet"].map((t) => (
-                <div key={t} className="border-l-2 border-gold bg-paper px-4 py-3 text-ink">
-                  {t}
-                </div>
-              ))}
-            </div>
-          </Reveal>
-        </div>
-      </section>
 
       <section className="px-5 py-20 text-center lg:px-8">
         <Reveal>

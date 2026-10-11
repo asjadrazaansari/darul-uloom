@@ -17,7 +17,7 @@ export const PAGE_META: Record<PageId, Meta> = {
   courses: {
     title: "Courses: Nazra, Hifz & Alimiyat | Darul Uloom Jalna",
     description:
-      "Nazra Quran, Hifz e Quran and Alimiyat — programmes of study at Darul Uloom Razvia Lateefia Misbahul Uloom, Jalna.",
+      "Nazra Quran, Hifz e Quran, Qirat e Quran and Alimiyat — programmes of study at Darul Uloom Razvia Lateefia Misbahul Uloom, Jalna.",
   },
   admission: {
     title: "Admission 2026–27 | Darul Uloom Jalna",

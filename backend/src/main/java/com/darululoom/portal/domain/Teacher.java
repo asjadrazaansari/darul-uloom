@@ -41,6 +41,22 @@ public class Teacher {
     @Column(length = 300)
     private String address;
 
+    private LocalDate dob;
+
+    /** Principal, Sadar Mudarris … */
+    @Column(length = 60)
+    private String designation;
+
+    /** 12 digits, stored encrypted (admin screens and the teacher's own portal only) */
+    @Convert(converter = EncryptedStringConverter.class)
+    @Column(length = 255)
+    private String aadhaar;
+
+    /** ABCDE1234F, stored encrypted */
+    @Convert(converter = EncryptedStringConverter.class)
+    @Column(length = 255)
+    private String pan;
+
     /** monthly salary in rupees */
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal salary = BigDecimal.ZERO;

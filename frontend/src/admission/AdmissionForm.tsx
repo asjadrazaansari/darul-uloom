@@ -7,6 +7,7 @@ import {
   PROGRAMMES,
   STANDARDS,
   STUDENT_TERMS,
+  SUBJECTS,
   TERMS_VERSION,
 } from "../content";
 import DocumentsStep from "./DocumentsStep";
@@ -326,16 +327,14 @@ export default function AdmissionForm({
               onChange={(e) => setParent(who, "occupation", e.target.value)}
             />
           </Field>
-          {who === "father" && (
-            <Field label="Qualification">
-              <input
-                className="field"
-                value={p.qualification}
-                placeholder="e.g. Higher Secondary"
-                onChange={(e) => setParent(who, "qualification", e.target.value)}
-              />
-            </Field>
-          )}
+          <Field label={who === "mother" ? "Qualification (Optional)" : "Qualification"}>
+            <input
+              className="field"
+              value={p.qualification}
+              placeholder={who === "father" ? "e.g. Higher Secondary" : "e.g. Primary / Secondary (optional)"}
+              onChange={(e) => setParent(who, "qualification", e.target.value)}
+            />
+          </Field>
           {who === "father" && (
             <Field label="Annual Income (₹)">
               <input
@@ -738,6 +737,23 @@ export default function AdmissionForm({
                   </div>
                 )}
                 {errors.program && <p data-error className="mt-3 text-xs text-clay">{errors.program}</p>}
+
+                {/* compulsory modern subjects — always selected, cannot be changed */}
+                <div className="mt-6 border border-line bg-cream/60 p-4 sm:p-5">
+                  <SubHead>Other Subjects — Compulsory for Every Student</SubHead>
+                  <p className="mb-4 text-sm leading-6 text-muted">
+                    Along with Deeni education, these subjects are compulsory and are selected automatically.
+                  </p>
+                  <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {SUBJECTS.map((x) => (
+                      <li key={x.en} className="flex items-center gap-2 border border-sage bg-sage/10 px-3 py-2 text-sm text-ink">
+                        <span className="grid h-5 w-5 shrink-0 place-items-center bg-sage text-[11px] text-paper">✓</span>
+                        <span>{x.en}</span>
+                        <span className="urdu ml-auto text-sm text-sage-deep" style={{ lineHeight: 1.6 }}>{x.ar}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             )}
 

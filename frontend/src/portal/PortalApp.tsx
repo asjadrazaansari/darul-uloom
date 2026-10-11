@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { leavePortal } from "../portalRoute";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Logo } from "../logos";
 import { ORG } from "../content";
 import Login from "./Login";
@@ -8,6 +9,7 @@ import Applications from "./Applications";
 import Students from "./Students";
 import Hostel from "./Hostel";
 import Teachers from "./Teachers";
+import SupportStaff from "./SupportStaff";
 import AdminAttendance from "./Attendance";
 import Mess from "./Mess";
 import Finance from "./Finance";
@@ -19,8 +21,12 @@ import { StudentLeavePage, TeacherLeavePage } from "./Leaves";
 import Payroll from "./Payroll";
 import Reports from "./Reports";
 import Find from "./Find";
+import DawatRecordPage from "./DawatRecordPage";
+import AccessPage from "./AccessPage";
 import { Icon } from "./icons";
-import { getSession, setSession, useDb, type AdminPage, type Session } from "./db";
+import { getSession, setSession, useDb, type AccessInfo, type AdminPage, type Session } from "./db";
+import { Badge, toast } from "./ui";
+import { SERVER, api } from "../api/client";
 import ServerGate from "./ServerGate";
 
 const NAVS: { id: AdminPage; label: string; group: string }[] = [
@@ -35,6 +41,7 @@ const NAVS: { id: AdminPage; label: string; group: string }[] = [
   { id: "mess", label: "Mess / Kitchen", group: "Campus" },
 
   { id: "teachers", label: "Staff / Teachers", group: "Staff" },
+  { id: "supportStaff", label: "Non-teaching Staff", group: "Staff" },
   { id: "assign", label: "Student Assignment", group: "Staff" },
   { id: "attendance", label: "Attendance", group: "Staff" },
 
@@ -47,12 +54,50 @@ const NAVS: { id: AdminPage; label: string; group: string }[] = [
   { id: "payroll", label: "Teacher Salary", group: "Expenses" },
   { id: "finance", label: "Bills & Maintenance", group: "Expenses" },
 
+  { id: "dawatRecord", label: "Dawat Record", group: "Dawat" },
+
+  { id: "access", label: "Access Control", group: "System" },
   { id: "settings", label: "Settings", group: "System" },
 ];
 
-function AdminShell({ onLogout }: { onLogout: () => void }) {
+/**
+ * session.viaGrant = a staff member using the admin screens through access the admin gave them: only the sections
+ * they were given are shown, and the server checks every request again (so removing or ending the access works at once).
+ */
+function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; session: Session; onBack: () => void }) {
   const s = useDb();
-  const [page, setPage] = useState<AdminPage>("dashboard");
+  const viaGrant = !!session.viaGrant;
+  const [grants, setGrants] = useState<AccessInfo[]>(session.grants ?? []);
+  const grantMap = useMemo(() => new Map(grants.map((g) => [g.module, g] as const)), [grants]);
+  /** may this person open the page? (the admin may open everything) */
+  const can = (p: AdminPage) => !viaGrant || grantMap.has(p);
+  const readOnly = (p: AdminPage) => viaGrant && !!grantMap.get(p)?.readOnly;
+  const navs = useMemo(() => NAVS.filter((n) => (viaGrant ? grantMap.has(n.id) : true)), [viaGrant, grantMap]);
+  const [page, setPage] = useState<AdminPage>(() => (viaGrant ? ((session.grants ?? [])[0]?.module as AdminPage) ?? "dashboard" : "dashboard"));
+
+  // while looking through a grant: ask the server every minute what is still allowed, and leave when nothing is
+  useEffect(() => {
+    if (!viaGrant || !SERVER) return undefined;
+    let alive = true;
+    const check = () =>
+      api<AccessInfo[]>("GET", "/api/auth/my-access")
+        .then((g) => {
+          if (!alive) return;
+          if (g.length === 0) {
+            toast("Your extra access has ended", "warn");
+            onBack();
+            return;
+          }
+          setGrants(g);
+          setPage((cur) => (g.some((x) => x.module === cur) ? cur : (g[0].module as AdminPage)));
+        })
+        .catch(() => undefined);
+    const timer = window.setInterval(check, 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [viaGrant, onBack]);
   const [expanded, setExpanded] = useState(() => window.innerWidth >= 1024);
   const [autoAdd, setAutoAdd] = useState(false);
   const [qry, setQry] = useState("");
@@ -69,6 +114,10 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
   };
 
   const go = (p: AdminPage, opts?: { add?: boolean }) => {
+    if (!can(p)) {
+      toast("You do not have access to that section", "warn");
+      return;
+    }
     setPage(p);
     setAutoAdd(!!opts?.add);
     if (opts?.add) setAddTick((k) => k + 1);
@@ -82,9 +131,10 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
     go("search");
   };
 
-  const pp = { who: "Admin", go, autoAdd, query: qry };
+  const pp = { who: viaGrant ? session.name : "Admin", go, autoAdd, query: qry };
   const current = NAVS.find((n) => n.id === page);
-  const groups = Array.from(new Set(NAVS.map((n) => n.group)));
+  const groups = Array.from(new Set(navs.map((n) => n.group)));
+  const myGrant = viaGrant ? grantMap.get(page) : undefined;
 
   return (
     <div className="flex min-h-screen bg-cream">
@@ -102,13 +152,13 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
           {expanded && (
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate font-display text-lg text-ink">Staff Portal</p>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-sage">Admin</p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-sage">{viaGrant ? "Extra access" : "Admin"}</p>
             </div>
           )}
         </div>
 
         {/* quick add */}
-        <div className={`border-b border-line ${expanded ? "grid grid-cols-2 gap-2 p-3" : "flex flex-col items-center gap-2 py-3"}`}>
+        <div className={`border-b border-line ${expanded ? "grid grid-cols-2 gap-2 p-3" : "flex flex-col items-center gap-2 py-3"} ${(can("students") && !readOnly("students")) || (can("teachers") && !readOnly("teachers")) ? "" : "hidden"}`}>
           <button
             onClick={() => go("students", { add: true })}
             title="Add student"
@@ -135,7 +185,7 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
               ) : (
                 gi > 0 && <div className="mx-4 mb-2 h-px bg-line" />
               )}
-              {NAVS.filter((n) => n.group === g).map((n) => {
+              {navs.filter((n) => n.group === g).map((n) => {
                 const active = page === n.id;
                 const b = badge[n.id];
                 return (
@@ -181,7 +231,7 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
             <p className="hidden truncate text-[10px] uppercase tracking-[0.2em] text-muted sm:block">{current?.group} · {ORG.name}</p>
           </div>
           <form
-            className="hidden items-center md:flex"
+            className={`hidden items-center ${can("search") ? "md:flex" : ""}`}
             onSubmit={(e) => {
               e.preventDefault();
               runSearch();
@@ -197,10 +247,13 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
               <Icon name="search" className="h-4 w-4" />
             </button>
           </form>
+          {viaGrant && (
+            <button onClick={onBack} className="border border-line px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-muted transition hover:border-gold">
+              My portal
+            </button>
+          )}
           <button
-            onClick={() => {
-              window.location.hash = "";
-            }}
+            onClick={leavePortal}
             className="hidden border border-line px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-muted transition hover:border-gold lg:block"
           >
             View website
@@ -211,6 +264,13 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
         </header>
 
         <main key={page === "search" ? `search-${searchKey}` : `${page}-${autoAdd ? addTick : 0}`} className="tab-panel p-4 sm:p-6 lg:p-8">
+          {myGrant && (
+            <p className="mb-5 flex flex-wrap items-center gap-2 border-l-2 border-gold bg-paper px-4 py-3 text-sm text-muted">
+              <Badge tone={myGrant.readOnly ? "gold" : "sage"}>{myGrant.readOnly ? "View only" : "Full access"}</Badge>
+              {myGrant.readOnly ? "You can look at this section but not change it." : "The admin has given you this section."}
+              {myGrant.expiresAt ? ` Access ends ${new Date(myGrant.expiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.` : ""}
+            </p>
+          )}
           {page === "dashboard" && <Dashboard {...pp} />}
           {page === "search" && <Find {...pp} />}
           {page === "reports" && <Reports {...pp} />}
@@ -219,6 +279,7 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
           {page === "hostel" && <Hostel {...pp} />}
           {page === "mess" && <Mess {...pp} />}
           {page === "teachers" && <Teachers {...pp} />}
+          {page === "supportStaff" && !viaGrant && <SupportStaff {...pp} />}
           {page === "assign" && <Assign {...pp} />}
           {page === "attendance" && <AdminAttendance {...pp} />}
           {page === "leaves" && <TeacherLeavePage {...pp} />}
@@ -227,7 +288,9 @@ function AdminShell({ onLogout }: { onLogout: () => void }) {
           {page === "boxes" && <Boxes {...pp} />}
           {page === "payroll" && <Payroll {...pp} />}
           {page === "finance" && <Finance {...pp} />}
-          {page === "settings" && <Settings {...pp} />}
+          {page === "dawatRecord" && <DawatRecordPage {...pp} />}
+          {page === "access" && !viaGrant && <AccessPage />}
+          {page === "settings" && !viaGrant && <Settings {...pp} />}
         </main>
       </div>
     </div>
@@ -238,12 +301,14 @@ export default function PortalApp({ mode }: { mode: "admin" | "teacher" }) {
   // #admin and #teacher are separate addresses: a session of the other role is never carried over
   const [session, setS] = useState<Session | null>(() => {
     const cur = getSession();
-    return cur && cur.role === mode ? cur : null;
+    // a staff member looking at the admin screens through a grant lives at the #teacher address
+    const ok = cur && (cur.viaGrant ? mode === "teacher" : cur.role === mode);
+    return ok ? cur : null;
   });
 
   useEffect(() => {
     const cur = getSession();
-    if (cur && cur.role !== mode) setSession(null);
+    if (cur && !(cur.viaGrant ? mode === "teacher" : cur.role === mode)) setSession(null);
   }, [mode]);
 
   useEffect(() => {
@@ -258,6 +323,23 @@ export default function PortalApp({ mode }: { mode: "admin" | "teacher" }) {
     setSession(null);
     setS(null);
   };
+
+  /** a staff member opens the admin screens they were given (the server still checks every request) */
+  const openGranted = (g: AccessInfo[]) => {
+    if (!session || session.role !== "teacher" || g.length === 0) return;
+    const next: Session = { role: "admin", id: `grant-${session.id}`, name: session.name, viaGrant: true, homeId: session.id, grants: g };
+    setSession(next);
+    setS(next);
+  };
+
+  /** back from the granted admin screens to the staff member's own portal */
+  const backHome = useCallback(() => {
+    const cur = getSession();
+    if (!cur?.viaGrant || !cur.homeId) return;
+    const next: Session = { role: "teacher", id: cur.homeId, name: cur.name };
+    setSession(next);
+    setS(next);
+  }, []);
 
   // automatic sign-out after 30 minutes without any activity (protects a screen left open)
   useEffect(() => {
@@ -298,7 +380,11 @@ export default function PortalApp({ mode }: { mode: "admin" | "teacher" }) {
         />
       ) : (
         <ServerGate session={session} onSignOut={signOut}>
-          {session.role === "admin" ? <AdminShell onLogout={signOut} /> : <TeacherApp session={session} onLogout={signOut} />}
+          {session.role === "admin" ? (
+            <AdminShell onLogout={signOut} session={session} onBack={backHome} />
+          ) : (
+            <TeacherApp session={session} onLogout={signOut} onOpenAdmin={openGranted} />
+          )}
         </ServerGate>
       )}
     </>

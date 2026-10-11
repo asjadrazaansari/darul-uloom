@@ -46,7 +46,7 @@ export const ORG = {
   addressShort: "Kharpudi Road, Jalna, Maharashtra, India",
   phone: "+91-9423652786",
   email: "aalahazrattrusts@gmail.com",
-  website: "www.darululoomjalna.org",
+  website: "aalahazrattrusts.in",
   session: "2026 – 27",
   appPrefix: "DRLM-2026-",
   /** registration numbers of the Trust */
@@ -121,7 +121,7 @@ export const HERO_SLIDES: Slide[] = [
     image: IMG.quranOpen,
     kicker: "Nazra · Hifz · Alimiyat",
     title: "From Nazra to Alimiyat",
-    text: "A complete path of Quranic and Islamic education — Nazra Quran, Hifz e Quran and Alimiyat.",
+    text: "A complete path of Quranic and Islamic education — Nazra Quran, Hifz e Quran, Qirat e Quran and Alimiyat.",
   },
   {
     image: IMG.masjidRender,
@@ -166,6 +166,15 @@ export const PROGRAMMES: Programme[] = [
     points: ["Sabaq · Sabqi · Manzil", "Tajweed-based Hifz", "Regular assessment", "Dastar-e-Hifz"],
     image: IMG.hifzStudents,
     featured: true,
+  },
+  {
+    id: "qirat",
+    title: "Qirat e Quran",
+    ar: "قراءتِ قرآن",
+    level: "Specialisation",
+    text: "The art of beautiful Quranic recitation — Tajweed, Makharij and the Qirat styles — under experienced Qurra, so that every letter is recited as it was revealed.",
+    points: ["Tajweed & Makharij", "Lahn-e-Jali / Khafi correction", "Qirat practice & Mashq", "Recitation assessment"],
+    image: IMG.teacherStudent,
   },
   {
     id: "alimiyat",
@@ -271,7 +280,7 @@ export const MEDIUMS = ["Urdu", "Marathi", "English", "Hindi", "Semi-English"];
 export const STANDARDS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
 
 export const STATS = [
-  { n: 3, suffix: "", label: "Programmes of Study", note: "Nazra to Alimiyat", plain: false },
+  { n: 4, suffix: "", label: "Programmes of Study", note: "Nazra to Alimiyat", plain: false },
   { n: 2, suffix: "", label: "Sanad Courses", note: "Hifz · Alimiyat", plain: false },
   { n: 10, suffix: "", label: "Admission Documents", note: "One simple checklist", plain: false },
   { n: 2026, suffix: "–27", label: "Academic Session", note: "Admissions open", plain: true },
@@ -347,11 +356,6 @@ export const NAME_MEANINGS = [
     ar: "مصباح العلوم",
     meaning: "Lamp of Knowledge — the candle of guidance shown in our emblem.",
   },
-  {
-    word: "Al-Ilmu Noor",
-    ar: "العلم نور",
-    meaning: "Knowledge is Light — the words written on the open book of our emblem.",
-  },
 ];
 
 export const EMBLEMS = [
@@ -400,12 +404,13 @@ export const TRUSTEES: Trustee[] = [
   { name: "Abdul Wahab Abdul Latif Baghban", role: "Secretary", roleUr: "سیکریٹری" },
   { name: "Ghulam Jilani Abdul Hamid Ansari", role: "Joint Secretary", roleUr: "نائب سیکریٹری" },
   { name: "Faiyaz Ahmed Masood Ahmed", role: "Treasurer", roleUr: "خازن" },
-  { name: "Sajid Miyan Abdul Ghafoor Baghban" },
-  { name: "Nasir Miyan Ishaq Miyan Baghban" },
-  { name: "Mohammad Gaus Mohammad Hussain Baghban" },
-  { name: "Mohammad Anees Mohammad Ibrahim Baghban" },
+  { name: "Sajid Miyan Abdul Ghafoor Baghban", role: "Member", roleUr: "رکن" },
+  { name: "Nasir Miyan Ishaq Miyan Baghban", role: "Member", roleUr: "رکن" },
+  { name: "Mohammad Gaus Mohammad Hussain Baghban", role: "Member", roleUr: "رکن" },
+  { name: "Mohammad Anees Mohammad Ibrahim Baghban", role: "Member", roleUr: "رکن" },
 ];
 
+/** Modern subjects — compulsory for every student, so they are pre-selected on the admission form. */
 export const SUBJECTS = [
   { en: "English", ar: "انگریزی" },
   { en: "Hindi", ar: "ہندی" },

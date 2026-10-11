@@ -1,6 +1,9 @@
 package com.darululoom.portal.security;
 
+import com.darululoom.portal.common.Enums.Role;
+import com.darululoom.portal.domain.AccessGrant;
 import com.darululoom.portal.domain.AppUser;
+import com.darululoom.portal.repo.AccessGrantRepository;
 import com.darululoom.portal.repo.AppUserRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -10,10 +13,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -27,10 +33,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwt;
     private final AppUserRepository users;
+    private final AccessGrantRepository grants;
 
-    public JwtAuthFilter(JwtService jwt, AppUserRepository users) {
+    public JwtAuthFilter(JwtService jwt, AppUserRepository users, AccessGrantRepository grants) {
         this.jwt = jwt;
         this.users = users;
+        this.grants = grants;
     }
 
     @Override
@@ -53,8 +61,22 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     Object tid = c.get("tid");
                     Long teacherId = tid instanceof Number n ? n.longValue() : null;
                     Object name = c.get("name");
-                    AuthUser au = new AuthUser(u.getId(), u.getUsername(), u.getRole(), teacherId, name == null ? u.getUsername() : name.toString());
-                    var auth = new UsernamePasswordAuthenticationToken(au, null, List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name())));
+                    List<GrantedAuthority> authorities = new ArrayList<>();
+                    authorities.add(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()));
+                    Role effective = u.getRole();
+                    // Extra access given by the admin: read from the database on every admin request, so removing a
+                    // grant or letting it run out takes effect at once. The token itself never carries it.
+                    if (u.getRole() == Role.TEACHER && uri.startsWith("/api/admin")) {
+                        for (AccessGrant g : grants.findActive(u.getId(), LocalDateTime.now())) {
+                            AccessModule.fromStored(g.getModule())
+                                .ifPresent(m -> authorities.add(new SimpleGrantedAuthority(g.isReadOnly() ? m.viewAuthority() : m.fullAuthority())));
+                        }
+                        // services treat "admin screens" as an admin call (all students, not only "my" students);
+                        // the URL rules above still decide WHICH sections this person may open
+                        if (authorities.size() > 1) effective = Role.ADMIN;
+                    }
+                    AuthUser au = new AuthUser(u.getId(), u.getUsername(), effective, teacherId, name == null ? u.getUsername() : name.toString());
+                    var auth = new UsernamePasswordAuthenticationToken(au, null, authorities);
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }
             } catch (JwtException | IllegalArgumentException ignored) {

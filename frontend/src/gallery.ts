@@ -22,7 +22,7 @@ const load = (): Promise<GalleryPic[]> => {
   return pending;
 };
 
-/** Pictures added in the admin portal (newest first) followed by the built-in ones. */
+/** Pictures added in the admin portal (stored on Cloudinary, newest first) followed by the built-in ones (static files in the project). */
 export function useGalleryItems(): GalleryItem[] {
   const [pics, setPics] = useState<GalleryPic[]>(cache ?? []);
   useEffect(() => {
@@ -34,7 +34,6 @@ export function useGalleryItems(): GalleryItem[] {
     };
   }, []);
   const fromCloud = pics.map((p) => ({ src: cloudThumb(p.url), title: p.title, cat: p.category }));
-  // built-in pictures are uploaded to Cloudinary by the server; show the bundled copy only until/unless that copy exists
-  const have = new Set(fromCloud.map((g) => g.title.trim().toLowerCase()));
-  return [...fromCloud, ...GALLERY.filter((g) => !have.has(g.title.trim().toLowerCase()))];
+  // the built-in pictures live in the project (public/gallery) and are never uploaded to Cloudinary — only pictures the admin adds are
+  return [...fromCloud, ...GALLERY];
 }

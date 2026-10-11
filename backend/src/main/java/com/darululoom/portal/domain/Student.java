@@ -81,6 +81,15 @@ public class Student {
     @Column(length = 1000)
     private String notes;
 
+    /**
+     * Extra admission details (address parts, parents, education …) as one JSON object, stored encrypted.
+     * Never sent with the student list (teachers get that too) — admins read it from /students/{id}/profile.
+     */
+    @JsonIgnore
+    @Convert(converter = EncryptedStringConverter.class)
+    @Column(columnDefinition = "TEXT")
+    private String profile;
+
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "photo_file_id")

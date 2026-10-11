@@ -95,7 +95,9 @@ public final class Dtos {
         Long roomId,
         LocalDate joinedAt,
         LocalDate courseEnd,
-        @Size(max = 1000) String notes) {}
+        @Size(max = 1000) String notes,
+        /** JSON object of extra details; null = leave as it is */
+        @Size(max = 6000) String profile) {}
 
     public record ReleaseRequest(@NotBlank @Size(max = 80) String reason, @NotNull LocalDate date, @Size(max = 500) String remarks) {}
 
@@ -112,6 +114,10 @@ public final class Dtos {
         LocalDate joinedAt,
         @Size(max = 300) String address,
         @DecimalMin("0") BigDecimal salary,
+        LocalDate dob,
+        @Size(max = 60) String designation,
+        @Pattern(regexp = "^$|\\d{12}", message = "Aadhaar must be 12 digits") String aadhaar,
+        @Pattern(regexp = "^$|[A-Z]{5}[0-9]{4}[A-Z]", message = "PAN must look like ABCDE1234F") String pan,
         @NotBlank @Pattern(regexp = "[a-zA-Z0-9._-]{3,60}", message = "Username: 3+ letters / numbers (a-z 0-9 . _ -)") String username,
         @Pattern(regexp = "(?:" + PASSWORD_RX + ")?", message = PASSWORD_MSG) String password,
         boolean active) {}

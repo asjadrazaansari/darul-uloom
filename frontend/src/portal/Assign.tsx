@@ -13,6 +13,7 @@ import {
   whoName,
   type PageProps,
 } from "./db";
+import { buildCsv, downloadText } from "./boxIO";
 import { Avatar, Badge, Btn, Empty, Panel, SearchBox, Seg, TableWrap, td, th, toast } from "./ui";
 
 export default function Assign({ who }: PageProps) {
@@ -39,6 +40,27 @@ export default function Assign({ who }: PageProps) {
       `${x.id} ${x.name} ${x.program} ${x.fatherName}`.toLowerCase().includes(q.toLowerCase())
   );
   const allSelected = list.length > 0 && list.every((x) => sel.includes(x.id));
+
+  // assigned students (all teachers, or just the one picked in the workload cards), grouped by teacher
+  const assignedList = act
+    .filter((x) => x.teacherId && (filter === "all" || filter === "none" || x.teacherId === filter))
+    .sort((a, b) => teacherName(s, a.teacherId).localeCompare(teacherName(s, b.teacherId)) || a.name.localeCompare(b.name));
+  const downloadAssigned = () => {
+    if (!assignedList.length) return toast("No assigned students to download", "warn");
+    const rows = assignedList.map((x, i) => [
+      String(i + 1),
+      teacherName(s, x.teacherId),
+      x.id,
+      x.name,
+      x.fatherName,
+      x.mobile,
+      x.program,
+      x.hostel ? roomName(s, x.roomId) : "Day scholar",
+    ]);
+    const label = filter !== "all" && filter !== "none" ? teacherName(s, filter).replace(/\s+/g, "-") : "all-teachers";
+    downloadText(`assigned-students-${label}-${today}.csv`, buildCsv([["#", "Class teacher", "Student ID", "Student name", "Father / guardian", "Mobile", "Programme", "Hostel / residence"], ...rows]));
+    toast(`Downloaded ${assignedList.length} assigned student${assignedList.length === 1 ? "" : "s"}`);
+  };
 
   const toggle = (id: string) => setSel((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -144,7 +166,14 @@ export default function Assign({ who }: PageProps) {
       <Panel flush>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
           <Seg value={tab} onChange={setTab} items={[{ id: "assign", label: "Assign & reassign" }, { id: "history", label: "History", count: s.assignments.length }]} />
-          {tab === "assign" && <SearchBox value={q} onChange={setQ} placeholder="Search students…" />}
+          {tab === "assign" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Btn variant="line" onClick={downloadAssigned} disabled={!assignedList.length}>
+                Download assigned list ({assignedList.length})
+              </Btn>
+              <SearchBox value={q} onChange={setQ} placeholder="Search students…" />
+            </div>
+          )}
         </div>
 
         {tab === "assign" && (

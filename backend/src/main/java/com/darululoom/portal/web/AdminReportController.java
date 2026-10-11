@@ -61,7 +61,7 @@ public class AdminReportController {
 
     /**
      * Combined ledger with totals. kind = in (collection) | out (expenses); source = Donation, Sadqa Box,
-     * Teacher Salary, Bill, Maintenance, Mess / Kitchen, Other Expense.
+     * Teacher Salary, Staff Salary, Bill, Maintenance, Mess / Kitchen, Other Expense.
      */
     @GetMapping("/reports/ledger")
     public LedgerResponse ledger(
