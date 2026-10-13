@@ -94,7 +94,8 @@ public class SadqaService {
                 b.setHolderName(r.getName());
                 b.setMobile(r.getMobile());
                 b.setPlace(blank(r.getPlaceName()) ? r.getLocationType() : r.getPlaceName());
-                b.setAddress(String.join(", ", java.util.stream.Stream.of(r.getAddress(), r.getArea(), r.getCity(), r.getPin()).filter(x -> !blank(x)).toList()));
+                b.setArea(blank(r.getArea()) ? null : r.getArea().trim());
+                b.setAddress(String.join(", ", java.util.stream.Stream.of(r.getAddress(), r.getCity(), r.getPin()).filter(x -> !blank(x)).toList()));
                 b.setIssuedOn(LocalDate.now());
                 b.setFrequency(r.getFrequency());
                 boxes.save(b);
@@ -119,7 +120,7 @@ public class SadqaService {
         String ql = nz(q).trim().toLowerCase();
         return boxes.findAllByOrderBySerialAsc().stream()
             .filter(b -> status == null || b.getStatus() == status)
-            .filter(b -> ql.isEmpty() || (b.getSerial() + " " + b.getHolderName() + " " + nz(b.getMobile()) + " " + nz(b.getPlace()) + " " + nz(b.getAddress())).toLowerCase().contains(ql))
+            .filter(b -> ql.isEmpty() || (b.getSerial() + " " + b.getHolderName() + " " + nz(b.getMobile()) + " " + nz(b.getPlace()) + " " + nz(b.getArea()) + " " + nz(b.getAddress())).toLowerCase().contains(ql))
             .toList();
     }
 
@@ -134,6 +135,7 @@ public class SadqaService {
         b.setHolderName(r.holderName().trim());
         b.setMobile(r.mobile());
         b.setPlace(r.place());
+        b.setArea(blank(r.area()) ? null : r.area().trim());
         b.setAddress(r.address());
         b.setIssuedOn(r.issuedOn() == null ? LocalDate.now() : r.issuedOn());
         b.setFrequency(r.frequency());

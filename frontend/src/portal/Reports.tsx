@@ -3,6 +3,7 @@ import { addDays, fmtD, money, monthLabel, todayStr, useDb, type PageProps } fro
 import { loadSupportStaff, useSupportStaff } from "./supportStore";
 import { IN_SOURCES, OUT_SOURCES, buildTx, downloadCsv, groupTx, inRange, monthsBack, sumTx, type Group, type Range, type Tx } from "./ledger";
 import { Badge, Btn, Empty, Modal, Panel, Seg, Stat, TableWrap, td, th } from "./ui";
+import { DateInput } from "../DateInput";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 type Preset = "today" | "month" | "lastmonth" | "year" | "all" | "custom";
@@ -242,9 +243,9 @@ export default function Reports({ go }: PageProps) {
             />
             {preset === "custom" && (
               <div className="flex flex-wrap items-center gap-2">
-                <input type="date" className="field !w-auto" value={cf} onChange={(e) => setCf(e.target.value)} />
+                <DateInput className="field !w-auto" value={cf} onChange={(e) => setCf(e.target.value)} />
                 <span className="text-muted">to</span>
-                <input type="date" className="field !w-auto" value={ct} min={cf} onChange={(e) => setCt(e.target.value)} />
+                <DateInput className="field !w-auto" value={ct} min={cf} onChange={(e) => setCt(e.target.value)} />
               </div>
             )}
           </div>

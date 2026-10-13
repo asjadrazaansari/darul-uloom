@@ -22,6 +22,7 @@ import {
 } from "./supportStore";
 import { Avatar, Badge, Btn, Empty, KV, Modal, Panel, SearchBox, TableWrap, td, th, toast } from "./ui";
 import { FileViewer } from "./viewer";
+import { DateInput } from "../DateInput";
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -120,10 +121,10 @@ function FormModal({ init, onClose }: { init?: SStaff; onClose: () => void }) {
           <input className="field" inputMode="numeric" value={f.salary} onChange={(e) => set("salary", digits(e.target.value))} placeholder="e.g. 9000" />
         </Field>
         <Field label="Date of birth">
-          <input type="date" className="field" max={today()} value={f.dob} onChange={(e) => set("dob", e.target.value)} />
+          <DateInput className="field" max={today()} value={f.dob} onChange={(e) => set("dob", e.target.value)} />
         </Field>
         <Field label="Joined on">
-          <input type="date" className="field" value={f.joinedAt} onChange={(e) => set("joinedAt", e.target.value)} />
+          <DateInput className="field" value={f.joinedAt} onChange={(e) => set("joinedAt", e.target.value)} />
         </Field>
         <Field label="Aadhaar number">
           <input className="field" inputMode="numeric" maxLength={12} value={f.aadhaar} onChange={(e) => set("aadhaar", digits(e.target.value))} placeholder="12 digits" />
@@ -323,7 +324,7 @@ function DetailModal({ id, onClose, onEdit }: { id: string; onClose: () => void;
                 <input className="field" inputMode="numeric" value={pay.bonus} placeholder="0" onChange={(e) => setPay((p) => ({ ...p, bonus: digits(e.target.value) }))} />
               </Field>
               <Field label="Paid on">
-                <input type="date" className="field" value={pay.paidOn} onChange={(e) => setPay((p) => ({ ...p, paidOn: e.target.value }))} />
+                <DateInput className="field" value={pay.paidOn} onChange={(e) => setPay((p) => ({ ...p, paidOn: e.target.value }))} />
               </Field>
               <Field label="Paid by">
                 <select className="field" value={pay.mode} onChange={(e) => setPay((p) => ({ ...p, mode: e.target.value }))}>

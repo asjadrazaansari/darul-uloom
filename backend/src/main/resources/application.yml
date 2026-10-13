@@ -16,8 +16,8 @@
 #app:
 #  cloudinary:
 #    cloud-name: wwme1op3
-#    api-key: 789816144195626
-#    api-secret: xP_GaHhBRbZsqcNz1XcLOM1RUXM
+#    api-key: <removed>
+#    api-secret: <removed - never commit it>
 #    folder: darul-uloom
 #
 #  jwt:

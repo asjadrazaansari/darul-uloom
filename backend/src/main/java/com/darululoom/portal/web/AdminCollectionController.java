@@ -9,6 +9,7 @@ import com.darululoom.portal.domain.SadqaBox;
 import com.darululoom.portal.domain.SadqaRequest;
 import com.darululoom.portal.dto.Dtos.BoxRequest;
 import com.darululoom.portal.dto.Dtos.CollectionRequest;
+import com.darululoom.portal.dto.Dtos.OfflineDonationForm;
 import com.darululoom.portal.dto.Dtos.ReceiveRequest;
 import com.darululoom.portal.dto.Dtos.RequestDecision;
 import com.darululoom.portal.security.CurrentUser;
@@ -52,6 +53,12 @@ public class AdminCollectionController {
         @RequestParam(required = false) LocalDate from,
         @RequestParam(required = false) LocalDate to) {
         return donations.list(status, q, purpose, mode, from, to);
+    }
+
+    /** Offline donation entered by the office — saved as already received. */
+    @PostMapping("/donations")
+    public Donation addOffline(@Valid @RequestBody OfflineDonationForm f) {
+        return donations.addOffline(f, CurrentUser.actor());
     }
 
     /** Mark a pledge as received once the money has really arrived — only then it counts as collection. */

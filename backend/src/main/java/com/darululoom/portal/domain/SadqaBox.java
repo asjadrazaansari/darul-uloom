@@ -39,6 +39,10 @@ public class SadqaBox {
     @Column(length = 150)
     private String place;
 
+    /** locality / mohalla the box sits in — used by the portal to filter and sort the register area-wise */
+    @Column(length = 150)
+    private String area;
+
     @Column(length = 400)
     private String address;
 

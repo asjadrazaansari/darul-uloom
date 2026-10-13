@@ -21,6 +21,7 @@ import {
 } from "./db";
 import { loadSupportStaff, supportPaidIn, useSupportStaff } from "./supportStore";
 import { Badge, Btn, Empty, Modal, Panel, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
+import { DateInput } from "../DateInput";
 
 const num = (v: string) => Number(v.replace(/\D/g, "")) || 0;
 
@@ -41,7 +42,7 @@ function BillForm({ init, who, onClose }: { init: Bill | null; who: string; onCl
         <Field label="Bill type" className="sm:col-span-2"><select className="field" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{BILL_KINDS.map((k) => <option key={k}>{k}</option>)}</select></Field>
         <Field label="Billing period"><input className="field" value={f.period} onChange={(e) => setF({ ...f, period: e.target.value })} placeholder="e.g. May 2026" /></Field>
         <Field label="Amount (₹)" required><input className="field" inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/\D/g, "") })} /></Field>
-        <Field label="Due date"><input type="date" className="field" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} /></Field>
+        <Field label="Due date"><DateInput className="field" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} /></Field>
         <Field label="Consumer no. / notes"><input className="field" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
       </div>
     </Modal>
@@ -58,7 +59,7 @@ function PayForm({ bill, who, onClose }: { bill: Bill; who: string; onClose: () 
     }}>Confirm payment</Btn></>}>
       <p className="mb-4 text-sm text-muted">{bill.kind} · {bill.period} · <span className="font-semibold text-ink">{money(bill.amount)}</span></p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Paid on"><input type="date" className="field" value={f.paidOn} max={todayStr()} onChange={(e) => setF({ ...f, paidOn: e.target.value })} /></Field>
+        <Field label="Paid on"><DateInput className="field" value={f.paidOn} max={todayStr()} onChange={(e) => setF({ ...f, paidOn: e.target.value })} /></Field>
         <Field label="Payment reference / receipt no."><input className="field" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} /></Field>
         <Field label="Paid by" group className="sm:col-span-2"><Toggle options={PAY_MODES_OFFICE} value={f.mode} onChange={(v) => setF({ ...f, mode: v })} /></Field>
       </div>
@@ -84,12 +85,12 @@ function MaintForm({ init, who, onClose }: { init: Maint | null; who: string; on
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="What needs to be done" required className="sm:col-span-2"><input className="field" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Fix leaking tap in wudu area" /></Field>
         <Field label="Area"><select className="field" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })}>{MAINT_AREAS.map((a) => <option key={a}>{a}</option>)}</select></Field>
-        <Field label="Reported on"><input type="date" className="field" value={f.reportedOn} onChange={(e) => setF({ ...f, reportedOn: e.target.value })} /></Field>
+        <Field label="Reported on"><DateInput className="field" value={f.reportedOn} onChange={(e) => setF({ ...f, reportedOn: e.target.value })} /></Field>
         <Field label="Priority" group><Toggle options={["Low", "Medium", "High"]} value={f.priority} onChange={(v) => setF({ ...f, priority: v as Maint["priority"] })} /></Field>
         <Field label="Status" group><Toggle options={["Open", "In Progress", "Done"]} value={f.status} onChange={(v) => setF({ ...f, status: v as Maint["status"] })} /></Field>
         <Field label="Cost (₹)"><input className="field" inputMode="numeric" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value.replace(/\D/g, "") })} /></Field>
         <Field label="Vendor / mistri"><input className="field" value={f.vendor} onChange={(e) => setF({ ...f, vendor: e.target.value })} /></Field>
-        {f.status === "Done" && <Field label="Completed on"><input type="date" className="field" value={f.doneOn || todayStr()} onChange={(e) => setF({ ...f, doneOn: e.target.value })} /></Field>}
+        {f.status === "Done" && <Field label="Completed on"><DateInput className="field" value={f.doneOn || todayStr()} onChange={(e) => setF({ ...f, doneOn: e.target.value })} /></Field>}
         <Field label="Notes" className="sm:col-span-2"><input className="field" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
       </div>
     </Modal>
@@ -106,7 +107,7 @@ function ExpenseForm({ who, onClose }: { who: string; onClose: () => void }) {
       onClose();
     }}>Save expense</Btn></>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Date"><input type="date" className="field" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+        <Field label="Date"><DateInput className="field" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         <Field label="Category"><select className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{EXPENSE_CATS.map((c) => <option key={c}>{c}</option>)}</select></Field>
         <Field label="Amount (₹)" required><input className="field" inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/\D/g, "") })} /></Field>
         <Field label="Paid to"><input className="field" value={f.paidTo} onChange={(e) => setF({ ...f, paidTo: e.target.value })} /></Field>

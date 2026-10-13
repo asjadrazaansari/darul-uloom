@@ -182,7 +182,7 @@ export default function About({ onNavigate }: { onNavigate: Navigate }) {
             <p className="eyebrow">Administration</p>
             <h2 className="mt-3 font-display text-4xl text-ink md:text-5xl">At a Glance</h2>
             <div className="mt-8 border border-line bg-paper p-7">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-sage">Director General</p>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-sage">Administration</p>
               <p className="mt-2 font-display text-3xl text-ink">{ORG.secretary}</p>
               <p className="mt-1 text-sm text-muted">{ORG.trust}</p>
               <p className="mt-5 text-sm leading-7 text-muted">

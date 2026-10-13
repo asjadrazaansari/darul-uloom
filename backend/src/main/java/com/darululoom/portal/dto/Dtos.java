@@ -56,6 +56,22 @@ public final class Dtos {
         @Size(max = 150) String esaal,
         @Size(max = 500) String note) {}
 
+    /** An offline donation entered by the office (cash / cheque / bank / UPI received in person) — recorded as already RECEIVED. */
+    public record OfflineDonationForm(
+        @NotBlank @Size(max = 80) String purpose,
+        @Size(max = 80) String purposeUrdu,
+        @NotNull @DecimalMin(value = "1", message = "Minimum amount is ₹ 1") @DecimalMax("10000000") BigDecimal amount,
+        @NotNull LocalDate date,
+        @NotBlank @Size(max = 30) String mode,
+        @NotBlank @Size(max = 120) String name,
+        @Pattern(regexp = "|\\d{10}", message = "Mobile must be 10 digits") String mobile,
+        @Email @Size(max = 150) String email,
+        @Size(max = 80) String city,
+        boolean anonymous,
+        @Size(max = 150) String esaal,
+        @Size(max = 80) String ref,
+        @Size(max = 500) String note) {}
+
     public record SadqaForm(
         @NotBlank @Size(max = 120) String name,
         @NotBlank @Pattern(regexp = "\\d{10}", message = "Mobile must be 10 digits") String mobile,
@@ -131,7 +147,25 @@ public final class Dtos {
     /* ---------------- attendance & leave ---------------- */
     public record Mark(@NotNull Long studentId, @NotNull AttendanceStatus status) {}
 
+    /**
+     * One day of attendance in compact form: {@code ids} are the students, {@code s} holds one status character per student
+     * (P / A / L), {@code m} one character per student saying who saved it ('0' + position in {@code people}).
+     */
+    public record AttendanceDay(LocalDate date, List<Long> ids, String s, String m, List<String> people) {}
+
     public record AttendanceRequest(@NotNull LocalDate date, @NotEmpty List<@Valid Mark> marks) {}
+
+    /* ---------------- subject-wise teaching & attendance ---------------- */
+    /** Which teacher teaches this subject to this student. */
+    public record SubjectEnrollment(Long studentId, String subject, Long teacherId) {}
+
+    /** teacherId = null removes the subject from these students. */
+    public record SubjectAssignRequest(@NotEmpty List<Long> studentIds, @NotBlank @Size(max = 40) String subject, Long teacherId) {}
+
+    public record SubjectAttendanceRequest(@NotNull LocalDate date, @NotBlank @Size(max = 40) String subject, @NotEmpty List<@Valid Mark> marks) {}
+
+    /** Same compact shape as {@link AttendanceDay}, for one subject. */
+    public record SubjectAttendanceDay(String subject, LocalDate date, List<Long> ids, String s, String m, List<String> people) {}
 
     public record StudentLeaveRequest(@NotNull Long studentId, @NotNull LocalDate from, @NotNull LocalDate to, @NotBlank @Size(max = 300) String reason) {}
 
@@ -184,7 +218,8 @@ public final class Dtos {
     public record BoxRequest(
         @NotBlank @Size(max = 120) String holderName, @Pattern(regexp = "^$|\\d{10}") String mobile,
         @Size(max = 150) String place, @Size(max = 400) String address, LocalDate issuedOn,
-        @Size(max = 40) String frequency, BoxStatus status, @Size(max = 300) String notes, @Size(max = 30) String serial) {}
+        @Size(max = 40) String frequency, BoxStatus status, @Size(max = 300) String notes, @Size(max = 30) String serial,
+        @Size(max = 150) String area) {}
 
     public record CollectionRequest(
         @NotNull Long boxId, @NotNull LocalDate date, @NotNull @DecimalMin("0.01") BigDecimal amount,

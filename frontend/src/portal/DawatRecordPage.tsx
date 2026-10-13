@@ -4,6 +4,7 @@ import { Field } from "../forms/ui";
 import { buildCsv, downloadText } from "./boxIO";
 import { daysBetween, fmtD, todayStr, type PageProps } from "./db";
 import { Badge, Btn, Empty, Modal, Panel, SearchBox, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
+import { DateInput } from "../DateInput";
 
 type Rec = {
   id: string;
@@ -365,13 +366,13 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
               <input className="field" maxLength={300} value={f.reason} onChange={(e) => set("reason", e.target.value)} placeholder="e.g. Fatiha for Haji Saleem, 3rd day" />
             </Field>
             <Field label="Date taken">
-              <input type="date" className="field" value={f.takenDate} onChange={(e) => set("takenDate", e.target.value)} />
+              <DateInput className="field" value={f.takenDate} onChange={(e) => set("takenDate", e.target.value)} />
             </Field>
             <Field label="Time taken">
               <input type="time" className="field" value={f.takenTime} onChange={(e) => set("takenTime", e.target.value)} />
             </Field>
             <Field label="Next dawat date">
-              <input type="date" className="field" value={f.nextDate} onChange={(e) => set("nextDate", e.target.value)} />
+              <DateInput className="field" value={f.nextDate} onChange={(e) => set("nextDate", e.target.value)} />
             </Field>
             <Field label="Next dawat time">
               <input type="time" className="field" value={f.nextTime} onChange={(e) => set("nextTime", e.target.value)} />

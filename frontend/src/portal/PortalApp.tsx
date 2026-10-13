@@ -23,6 +23,8 @@ import Reports from "./Reports";
 import Find from "./Find";
 import DawatRecordPage from "./DawatRecordPage";
 import AccessPage from "./AccessPage";
+import MadarsaDocsPage from "./MadarsaDocsPage";
+import GalleryAdmin from "./GalleryAdmin";
 import { Icon } from "./icons";
 import { getSession, setSession, useDb, type AccessInfo, type AdminPage, type Session } from "./db";
 import { Badge, toast } from "./ui";
@@ -55,6 +57,9 @@ const NAVS: { id: AdminPage; label: string; group: string }[] = [
   { id: "finance", label: "Bills & Maintenance", group: "Expenses" },
 
   { id: "dawatRecord", label: "Dawat Record", group: "Dawat" },
+
+  { id: "docs", label: "Madarsa Documents", group: "Madarsa" },
+  { id: "gallery", label: "Gallery Manager", group: "Madarsa" },
 
   { id: "access", label: "Access Control", group: "System" },
   { id: "settings", label: "Settings", group: "System" },
@@ -279,7 +284,7 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
           {page === "hostel" && <Hostel {...pp} />}
           {page === "mess" && <Mess {...pp} />}
           {page === "teachers" && <Teachers {...pp} />}
-          {page === "supportStaff" && !viaGrant && <SupportStaff {...pp} />}
+          {page === "supportStaff" && <SupportStaff {...pp} />}
           {page === "assign" && <Assign {...pp} />}
           {page === "attendance" && <AdminAttendance {...pp} />}
           {page === "leaves" && <TeacherLeavePage {...pp} />}
@@ -289,6 +294,8 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
           {page === "payroll" && <Payroll {...pp} />}
           {page === "finance" && <Finance {...pp} />}
           {page === "dawatRecord" && <DawatRecordPage {...pp} />}
+          {page === "docs" && <MadarsaDocsPage {...pp} />}
+          {page === "gallery" && <GalleryAdmin {...pp} />}
           {page === "access" && !viaGrant && <AccessPage />}
           {page === "settings" && !viaGrant && <Settings {...pp} />}
         </main>

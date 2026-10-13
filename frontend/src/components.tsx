@@ -111,6 +111,7 @@ export function Counter({ to, suffix = "", plain = false }: { to: number; suffix
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    let raf = 0;
     const io = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting || started.current) return;
@@ -121,14 +122,17 @@ export function Counter({ to, suffix = "", plain = false }: { to: number; suffix
           const p = Math.min(1, (now - t0) / dur);
           const eased = 1 - Math.pow(1 - p, 3);
           setVal(Math.round(to * eased));
-          if (p < 1) requestAnimationFrame(tick);
+          if (p < 1) raf = requestAnimationFrame(tick);
         };
-        requestAnimationFrame(tick);
+        raf = requestAnimationFrame(tick);
       },
       { threshold: 0.4 }
     );
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf); // stop the count-up if the page is left mid-animation
+    };
   }, [to]);
 
   return (
@@ -283,7 +287,7 @@ export function Footer({ onNavigate }: { onNavigate: Navigate }) {
             <span className="block">Web: {ORG.website}</span>
           </p>
           <p className="mt-3 border-l-2 border-gold pl-3 text-sm text-ink">
-            Director General: <span className="font-semibold">{ORG.secretary}</span>
+            <span className="font-semibold">{ORG.secretary}</span>
           </p>
         </div>
       </div>
@@ -313,12 +317,14 @@ export function PageHeader({
   title,
   urdu,
   sub,
+  children,
 }: {
   image: string;
   kicker: string;
   title: string;
   urdu?: string;
   sub?: string;
+  children?: ReactNode;
 }) {
   return (
     <header className="relative h-[62vh] min-h-[440px] overflow-hidden">
@@ -344,6 +350,11 @@ export function PageHeader({
           >
             {sub}
           </p>
+        )}
+        {children && (
+          <div className="caption-swap mt-6" style={{ animationDelay: "1s" }}>
+            {children}
+          </div>
         )}
       </div>
     </header>

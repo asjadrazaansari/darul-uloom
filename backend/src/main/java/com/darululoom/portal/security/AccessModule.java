@@ -30,7 +30,10 @@ public enum AccessModule {
     BOXES("boxes", "Sadqa Boxes", "/api/admin/boxes/**", "/api/admin/box-collections/**", "/api/admin/sadqa-requests/**"),
     PAYROLL("payroll", "Teacher Salary", "/api/admin/payroll/**"),
     FINANCE("finance", "Bills & Maintenance", "/api/admin/bills/**", "/api/admin/maintenance/**", "/api/admin/expenses/**"),
-    DAWAT_RECORD("dawatRecord", "Dawat Record", "/api/admin/dawat-record/**", "/api/admin/dawat/**");
+    DAWAT_RECORD("dawatRecord", "Dawat Record", "/api/admin/dawat-record/**", "/api/admin/dawat/**"),
+    SUPPORT_STAFF("supportStaff", "Non-teaching Staff", "/api/admin/support-staff/**"),
+    DOCUMENTS("docs", "Madarsa Documents", "/api/admin/madarsa-documents/**"),
+    GALLERY("gallery", "Gallery Manager", "/api/admin/gallery/**");
 
     private final String key;
     private final String label;

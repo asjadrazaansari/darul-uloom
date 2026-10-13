@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { Application } from "../admission/data";
 import { calcAge, docStatus, emptyApplication, fmtDob, fmtSize, formatINR, hasDoc } from "../admission/data";
 import Slip from "../admission/Slip";
+import { FORM_LANG_OPTIONS, type FormLang } from "../admission/formLang";
 import { DOCUMENTS, SUBJECTS } from "../content";
 import { decideApplication, fmtD, fmtDT, useDb, type PageProps } from "./db";
 import { Avatar, Badge, Btn, Empty, KV, Modal, Panel, SearchBox, Seg, TableWrap, td, th, toast, type Tone } from "./ui";
@@ -162,11 +163,12 @@ function Detail({ app: initial, who, onClose }: { app: Application; who: string;
 
 export default function Applications({ who }: PageProps) {
   const s = useDb();
-  const [printBlank, setPrintBlank] = useState(false);
+  const [pickLang, setPickLang] = useState(false);
+  const [printBlank, setPrintBlank] = useState<FormLang | null>(null);
   // print the empty form, then remove it from the page again
   useEffect(() => {
     if (!printBlank) return undefined;
-    const done = () => setPrintBlank(false);
+    const done = () => setPrintBlank(null);
     window.addEventListener("afterprint", done);
     const t = window.setTimeout(() => window.print(), 250);
     return () => {
@@ -191,7 +193,7 @@ export default function Applications({ who }: PageProps) {
       sub="Review each application, check documents, then approve or decline."
       action={
         <div className="flex flex-wrap items-center gap-2">
-          <Btn variant="line" onClick={() => setPrintBlank(true)}>
+          <Btn variant="line" onClick={() => setPickLang(true)}>
             Download blank admission form
           </Btn>
           <SearchBox value={q} onChange={setQ} placeholder="Search name, number, mobile…" />
@@ -251,10 +253,31 @@ export default function Applications({ who }: PageProps) {
           </tbody>
         </TableWrap>
       )}
+      {pickLang && (
+        <Modal title="Download blank admission form" onClose={() => setPickLang(false)} footer={<Btn variant="line" onClick={() => setPickLang(false)}>Cancel</Btn>}>
+          <p className="mb-4 text-sm text-muted">Which language should the blank form be in? It opens the print dialog — choose “Save as PDF” to download it.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {FORM_LANG_OPTIONS.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => {
+                  setPickLang(false);
+                  setPrintBlank(o.id);
+                }}
+                className="border border-line bg-paper px-4 py-3 text-left transition hover:border-sage hover:bg-cream"
+              >
+                <span className={`block text-base text-ink ${o.id === "ur" || o.id === "enur" ? "urdu" : ""}`}>{o.label}</span>
+                <span className="mt-0.5 block text-[11px] text-muted">{o.hint}</span>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
       {printBlank &&
         createPortal(
           <div className="print-portal">
-            <Slip app={emptyApplication()} blank />
+            <Slip app={emptyApplication()} blank lang={printBlank} />
           </div>,
           document.body
         )}

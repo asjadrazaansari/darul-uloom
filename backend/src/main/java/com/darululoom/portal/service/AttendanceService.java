@@ -5,6 +5,7 @@ import com.darululoom.portal.common.Enums.AttendanceStatus;
 import com.darululoom.portal.common.Enums.StudentStatus;
 import com.darululoom.portal.domain.AttendanceRecord;
 import com.darululoom.portal.domain.Student;
+import com.darululoom.portal.dto.Dtos.AttendanceDay;
 import com.darululoom.portal.dto.Dtos.AttendanceRequest;
 import com.darululoom.portal.dto.Dtos.Mark;
 import com.darululoom.portal.repo.AttendanceRepository;
@@ -55,16 +56,55 @@ public class AttendanceService {
         return attendance.findByDateBetween(from, to).stream().filter(a -> ids.contains(a.getStudent().getId())).toList();
     }
 
+    /**
+     * Same data as {@link #range}, but one small record per DAY instead of one JSON object per student per day
+     * (about 60 times less to send and to hold in the browser).
+     */
+    @Transactional(readOnly = true)
+    public List<AttendanceDay> compactRange(LocalDate from, LocalDate to, AuthUser me, Long teacherFilter) {
+        Map<LocalDate, List<AttendanceRecord>> byDate = new java.util.TreeMap<>();
+        for (AttendanceRecord r : range(from, to, me, teacherFilter)) {
+            byDate.computeIfAbsent(r.getDate(), k -> new java.util.ArrayList<>()).add(r);
+        }
+        List<AttendanceDay> out = new java.util.ArrayList<>();
+        for (Map.Entry<LocalDate, List<AttendanceRecord>> e : byDate.entrySet()) {
+            List<Long> ids = new java.util.ArrayList<>();
+            List<String> people = new java.util.ArrayList<>();
+            StringBuilder s = new StringBuilder();
+            StringBuilder m = new StringBuilder();
+            for (AttendanceRecord r : e.getValue()) {
+                ids.add(r.getStudent().getId());
+                s.append(r.getStatus().name());
+                String who = r.getMarkedBy() == null ? "" : r.getMarkedBy();
+                int idx = people.indexOf(who);
+                if (idx < 0) {
+                    idx = people.size();
+                    people.add(who);
+                }
+                m.append((char) ('0' + idx));
+            }
+            out.add(new AttendanceDay(e.getKey(), ids, s.toString(), m.toString(), people));
+        }
+        return out;
+    }
+
     /** Saves (or updates) the marks of a day. A teacher can only mark their own students. */
     @Transactional
     public int save(AttendanceRequest r, AuthUser me) {
         if (r.date().isAfter(LocalDate.now())) throw ApiException.bad("Attendance cannot be marked for a future date");
         Map<Long, Student> allowed = scope(me, null).stream().collect(Collectors.toMap(Student::getId, s -> s));
+        // one query for the whole day instead of one per student
+        Map<Long, AttendanceRecord> existing = new java.util.HashMap<>();
+        for (AttendanceRecord a : attendance.findByDate(r.date())) existing.put(a.getStudent().getId(), a);
         int n = 0;
         for (Mark m : r.marks()) {
             Student s = allowed.get(m.studentId());
             if (s == null) throw ApiException.forbidden("Student " + m.studentId() + " is not in your class");
-            AttendanceRecord rec = attendance.findByDateAndStudent_Id(r.date(), s.getId()).orElseGet(AttendanceRecord::new);
+            AttendanceRecord rec = existing.get(s.getId());
+            if (rec == null) {
+                rec = new AttendanceRecord();
+                existing.put(s.getId(), rec);
+            }
             rec.setDate(r.date());
             rec.setStudent(s);
             rec.setStatus(m.status());

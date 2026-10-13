@@ -29,13 +29,13 @@ export const NAV: { id: PageId; label: string }[] = [
 /* ------------------------------------------------------------------ */
 export const ORG = {
   name: "Darul Uloom Razvia Lateefia Misbahul Uloom",
-  nameUrdu: "دارالعلوم رضویہ لطیفیہ مصباح العلوم",
+  nameUrdu: "دارالعلوم رضويه لطيفه مصباح العلوم",
   trust: "Aalahazrat Educational and Welfare Society (Trust)",
   trustShort: "Aalahazrat Educational & Welfare Society",
   trustUrdu: "اعلیٰ حضرت ایجوکیشنل اینڈ ویلفیئر سوسائٹی",
   motto: "العلم نور",
   mottoEn: "Knowledge is Light",
-  secretary: "Ghulam Jilani Misbahi",
+  secretary: "Hafiz Rizwan",
   address: [
     "Gut No. 196, Noori Colony,",
     "Kharpudi Road, Jalna – 431203,",
@@ -70,7 +70,6 @@ export const IMG = {
   quranOpen: px(36188877, 1900),
   quranStand: px(12932825),
   mosqueInterior: px(15129291),
-  classroom: px(8923152),
   campusFront: "/images/campus-front.jpg",
   directorGeneral: "/images/director-general.jpg",
   books: "/images/islamic-books.jpg",
@@ -203,8 +202,20 @@ export const DOCUMENTS = [
   "Madrasa Certificates",
 ];
 
+/** Display checklist: Ration Card and Electricity Bill are shown together as one "any one" item. */
+/** Contact number printed on the admission form / slip only. */
+export const SLIP_PHONE = "+91 9561946745";
+
+export const ADDRESS_PROOF_LABEL = "Ration Card / Electricity Bill";
+export const DOCUMENT_CHECKLIST = [
+  ...DOCUMENTS.filter((d) => d !== "Ration Card" && d !== "Electricity Bill").slice(0, 4),
+  ADDRESS_PROOF_LABEL,
+  ...DOCUMENTS.filter((d) => d !== "Ration Card" && d !== "Electricity Bill").slice(4),
+];
+
 /** Short labels shown next to documents in checklists. */
 export const DOC_TAGS: Record<string, string> = {
+  [ADDRESS_PROOF_LABEL]: "Any one",
   "Ration Card": "Any one",
   "Electricity Bill": "Any one",
   "Previous School TC / Marksheet": "If school studied",
@@ -249,32 +260,84 @@ export const SLIP_NOTICE_SUB =
 export const TERMS_VERSION = "1.0";
 
 export const STUDENT_TERMS = [
-  "I will always stay clean and pure in Shariah-compliant attire, be punctual in offering the five daily prayers, and maintain a proper personal appearance.",
-  "I will not roam around the market or city without leave or permission, and I will consider the benefit or harm of this Darul Uloom as my own.",
-  "Respecting all respected teachers and administrators of the Darul Uloom is mandatory for me.",
-  "In the hostel, I will live with mutual unity, harmony, brotherhood, and love with fellow students; quarreling with students will make me liable to severe punishment.",
-  "I will strictly abstain from any unionism, agitation, or strike against the Darul Uloom.",
-  "In case of lack of punctuality in the classroom or failing to memorize/prepare assigned lessons, I will be liable to punishment.",
-  "Obeying the orders of the teachers and the Rector/Principal (Mohtamim) will be my duty, and I will readily respond to their call.",
-  "I will not show any negligence in following the commandments of Islamic Shariah.",
-  "I will not commit any act that causes defamation of teachers or the management, or proves harmful to the institution; otherwise, I will be subject to strict disciplinary action.",
-  "Interfering in any administrative matters of the Darul Uloom is strictly prohibited; doing so will result in strict disciplinary proceedings.",
-  "Any protest or objection against punishment for an offense will itself be considered an offense.",
+  "I solemnly pledge to always adhere to the Sunni Hanafi Barelvi Maslak-e-Aala Hazrat and, Insha'Allah, strictly remain a follower of this school of thought until my last breath.",
+  "I will always remain clean and pure in Shariah-compliant attire, punctually offer the five daily prayers, and maintain a proper, modest personal appearance.",
+  "I will not visit or wander through the city or market without sanctioned leave or prior permission, and I will regard the welfare and interests of this Darul Uloom as my own.",
+  "It shall be binding upon me to show the utmost respect to all respected teachers and administrators of the Darul Uloom.",
+  "I will reside in the hostel (Dar-ul-Iqamah) in mutual unity, harmony, brotherhood, and affection with fellow students, and strictly refrain from disputes and quarrels.",
+  "I will strictly abstain from any form of unionism, agitation, protest, or strike against the Darul Uloom.",
+  "I will attend the classroom punctually and thoroughly memorize and prepare all assigned lessons.",
+  "I will consider it my duty to obey all orders and directives issued by the respected teachers and administrators of the Darul Uloom.",
+  "I will not show the slightest negligence or laxity in adhering to the commandments of the noble Shariah.",
+  "I will not commit any act that brings disrepute to the teachers, Principal (Mohtamim), administrators, or the Darul Uloom, or proves harmful to the institution; failing which, I shall be liable for strict disciplinary action.",
+  "Interfering in any administrative affairs of this Darul Uloom is strictly prohibited, and I will completely refrain from any such interference.",
 ];
 
 export const PARENT_TERMS = [
-  "Guardians reacting aggressively or severely to every petty complaint made by the student will be considered an offense in principle.",
-  "If guardians have any need, query, or complaint, they must meet directly with the Rector/Principal (Mohtamim) rather than the teaching staff.",
-  "If leave is required for the student under special circumstances, an application must be submitted to the Rector; upon approval, guardians must accompany the student when taking them and when bringing them back.",
-  "It is prohibited to interfere in matters between teachers and students or among students themselves, or to enter the classrooms directly during visitations.",
-  "Behaving harshly or aggressively with teachers or other students will be deemed a violation of institutional rules.",
-  "A student leaving for home without authorized leave, or being taken by guardians without permission, is an offense subject to mandatory disciplinary action.",
-  "Attendance is mandatory whenever the Rector or teachers summon the guardians.",
-  "Overstaying at home beyond approved leave days will result in certain cancellation of admission.",
-  "The institution bears no responsibility if a student leaves the madrasa premises without leave or permission.",
-  "Guardians are required to visit once a week, or at least once every two weeks.",
-  "Just like the student, it is the religious and communal duty of the guardians to consider the madrasa's well-being and losses as their own.",
+  "Guardians reacting harshly or escalating matters over every complaint of the student shall be considered fundamentally improper.",
+  "If parents or guardians have any requirement or grievance, they must approach the Chief Administrator (Nazim-e-Aala) or the Headmaster (Sadr-ul-Mudarriseen) directly, rather than approaching the teachers.",
+  "If leave is required under special or urgent circumstances, a formal application must be submitted to the Headmaster. Upon approval, safely escorting the student home and bringing them back to the institution shall be the guardian's responsibility.",
+  "Parents or guardians are strictly prohibited from interfering in matters between teachers and students or among the students themselves. Furthermore, entering the classrooms directly during visits is strictly forbidden.",
+  "Leaving for home or taking the student away without sanctioned leave will be treated as a violation, and disciplinary action will be taken.",
+  "Attendance shall be mandatory whenever guardians are summoned by the Principal (Mohtamim), administration, or teachers.",
+  "Guardians must visit the student periodically—once a week, fortnightly, or at least once a month.",
+  "Just like the student, it shall be the religious and community duty of the guardians to regard the welfare and interests of the Madrasa as their own.",
 ];
+
+export const STUDENT_TERMS_UR = [
+  "ہمیشہ لباسِ شرعی میں پاک و صاف رہ کر نمازِ پنج گانہ کا پابند رہوں گا اور وضع قطع درست رکھوں گا۔",
+  "بلا رخصت یا اجازت بازار شہر میں نہ پھروں گا، دارالعلوم ہذا کا فائدہ و نقصان اپنا فائدہ و نقصان تصور کروں گا۔",
+  "تمام اساتذہ کرام اور منتظمین دارالعلوم کا احترام کرنا مجھ پر لازم رہے گا۔",
+  "دارالاقامہ میں طلباء کے ساتھ باہم اتحاد و اتفاق اور اخوت و محبت کے ساتھ رہوں گا اور طلباء کے ساتھ جھگڑے و فساد سے سخت پرہیز کروں گا۔",
+  "دارالعلوم کے خلاف کسی بھی قسم کی یونین بازی، تحریک یا ہڑتال سے لازماً بچوں گا۔",
+  "درسگاہ میں وقت کی پابندی کے ساتھ حاضر رہوں گا اور دیے گئے اسباق کو یاد کروں گا۔",
+  "اساتذہ کرام اور منتظمین دارالعلوم کے حکم پر عمل کرنا اپنا فریضہ سمجھوں گا۔",
+  "شریعتِ مطہرہ کے حکم پر عمل کرنے میں ذرا بھی سستی نہ کروں گا۔",
+  "اپنی طرف سے کوئی بھی ایسا فعل و عمل سرزد نہیں ہونے دوں گا جو اساتذہ، مہتمم، منتظمین و دارالعلوم وغیرہ کی بدنامی کا سبب ہو یا دارالعلوم کے حق میں ضرر رساں ثابت ہو، بصورتِ دیگر سخت تادیبی کارروائی کا مستحق قرار پاؤں گا۔",
+  "دارالعلوم ہذا کے کسی بھی انتظامی امور میں مداخلت کرنا سخت ممنوع ہے، میں ہر قسم کی دخل اندازی سے بچوں گا۔",
+];
+
+export const PARENT_TERMS_UR = [
+  "طالب علم کی ہر شکایت پر سرپرستوں کا شدت اختیار کرنا اصولاً غیر مناسب سمجھا جائے گا۔",
+  "سرپرستوں کو اگر کوئی ضرورت یا شکایت ہو تو اساتذہ کے بجائے ڈائریکٹ ناظمِ اعلیٰ یا صدر المدرسین سے ملا جائے۔",
+  "خاص ضرورت کے تحت اگر طالب علم کی رخصت طلب ہو تو صدر المدرسین کے پاس درخواست پیش کریں، بعد منظوری ساتھ لے کر جانا اور ساتھ میں لا کر چھوڑنا آپ کی ذمہ داری ہوگی۔",
+  "اساتذہ اور طالب علم یا طالب علم، طالب علم کے مابین کسی بھی معاملات میں بچوں کے سرپرست کا دخل دینا یا ملنے آنے کی صورت میں ڈائریکٹ اسباق روم میں چلا جانا ممنوع رہے گا۔",
+  "طالب علم کا بغیر رخصت گھر جانا یا لے جانا جرم ہوگا اور اس پر تادیبی کارروائی ہوگی۔",
+  "مہتمم، منتظمین یا مدرسین کبھی بھی سرپرستوں کو طلب کریں شرکت لازمی ہوگی۔",
+  "سرپرستوں کا ہفتہ دو ہفتے یا مہینہ میں ایک بار ملاقات کرنا ضروری ہوگا۔",
+  "طالب علم کی طرح سرپرستوں کے لیے بھی مدرسہ کا فائدہ و نقصان اپنا ذاتی فائدہ و نقصان جاننا دینی و ملی فریضہ ہوگا۔",
+];
+
+export const STUDENT_TERMS_TITLE_UR = "طالب علم برائے داخلہ شرائط";
+export const PARENT_TERMS_TITLE_UR = "والدین برائے داخلہ شرائط";
+
+export const STUDENT_TERMS_HI = [
+  "मैं सच्चे मन से प्रतिज्ञा करता/करती हूँ कि सदैव सुन्नी हनफ़ी बरेलवी मसलक-ए-आला हज़रत पर क़ायम रहूँगा/रहूँगी और इन्शा अल्लाह अंतिम साँस तक इसी मसलक का अनुयायी रहूँगा/रहूँगी।",
+  "मैं सदैव शरई लिबास में स्वच्छ व पवित्र रहकर पाँचों वक़्त की नमाज़ की पाबंदी करूँगा/करूँगी और अपनी वेशभूषा व रहन-सहन सही रखूँगा/रखूँगी।",
+  "मैं बिना छुट्टी या अनुमति के शहर या बाज़ार में नहीं घूमूँगा/घूमूँगी तथा इस दारुल उलूम के लाभ-हानि को अपना ही लाभ-हानि समझूँगा/समझूँगी।",
+  "दारुल उलूम के सभी आदरणीय शिक्षकों और प्रबंधकों का सम्मान करना मुझ पर अनिवार्य रहेगा।",
+  "मैं छात्रावास (दारुल इक़ामा) में साथी छात्रों के साथ आपसी एकता, भाईचारे और प्रेम से रहूँगा/रहूँगी तथा झगड़े-फ़साद से सख़्ती से बचूँगा/बचूँगी।",
+  "मैं दारुल उलूम के विरुद्ध किसी भी प्रकार की यूनियनबाज़ी, आंदोलन या हड़ताल से पूरी तरह दूर रहूँगा/रहूँगी।",
+  "मैं समय की पाबंदी के साथ कक्षा में उपस्थित रहूँगा/रहूँगी और दिए गए सभी पाठ अच्छी तरह याद करूँगा/करूँगी।",
+  "आदरणीय शिक्षकों और प्रबंधकों के आदेशों का पालन करना अपना कर्तव्य समझूँगा/समझूँगी।",
+  "शरीअत-ए-मुतहहरा के आदेशों का पालन करने में ज़रा भी सुस्ती या लापरवाही नहीं करूँगा/करूँगी।",
+  "मैं ऐसा कोई कार्य नहीं करूँगा/करूँगी जिससे शिक्षकों, मोहतमिम, प्रबंधकों या दारुल उलूम की बदनामी हो या संस्था को हानि पहुँचे; ऐसा होने पर मैं कठोर अनुशासनात्मक कार्रवाई का पात्र रहूँगा/रहूँगी।",
+  "इस दारुल उलूम के किसी भी प्रशासनिक मामले में हस्तक्षेप करना सख़्त मना है; मैं हर प्रकार के दख़ल से बचूँगा/बचूँगी।"
+];
+
+export const PARENT_TERMS_HI = [
+  "छात्र की हर शिकायत पर अभिभावकों का उग्र रुख़ अपनाना सिद्धांततः अनुचित माना जाएगा।",
+  "अभिभावकों को यदि कोई आवश्यकता या शिकायत हो तो शिक्षकों के बजाय सीधे नाज़िम-ए-आला या सद्रुल मुदर्रिसीन से मिलें।",
+  "विशेष आवश्यकता में यदि छात्र की छुट्टी चाहिए तो सद्रुल मुदर्रिसीन को आवेदन दें; स्वीकृति के बाद छात्र को साथ ले जाना और वापस छोड़ना अभिभावक की ज़िम्मेदारी होगी।",
+  "शिक्षक और छात्र या छात्रों के आपसी मामलों में अभिभावकों का हस्तक्षेप करना तथा मिलने आने पर सीधे कक्षा में चले जाना वर्जित रहेगा।",
+  "छात्र का बिना छुट्टी घर जाना या ले जाया जाना उल्लंघन माना जाएगा और उस पर अनुशासनात्मक कार्रवाई होगी।",
+  "मोहतमिम, प्रबंधकों या शिक्षकों द्वारा अभिभावकों को कभी भी बुलाए जाने पर उपस्थित होना अनिवार्य होगा।",
+  "अभिभावकों को सप्ताह में एक बार, पखवाड़े में या कम से कम महीने में एक बार छात्र से मिलना आवश्यक होगा।",
+  "छात्र की तरह अभिभावकों के लिए भी मदरसे के लाभ-हानि को अपना निजी लाभ-हानि समझना धार्मिक एवं सामाजिक कर्तव्य होगा।"
+];
+
+export const STUDENT_TERMS_TITLE_HI = "प्रवेश हेतु छात्र के नियम एवं शर्तें";
+export const PARENT_TERMS_TITLE_HI = "प्रवेश हेतु अभिभावक के नियम एवं शर्तें";
 
 export const MEDIUMS = ["Urdu", "Marathi", "English", "Hindi", "Semi-English"];
 export const STANDARDS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
@@ -282,7 +345,7 @@ export const STANDARDS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"
 export const STATS = [
   { n: 4, suffix: "", label: "Programmes of Study", note: "Nazra to Alimiyat", plain: false },
   { n: 2, suffix: "", label: "Sanad Courses", note: "Hifz · Alimiyat", plain: false },
-  { n: 10, suffix: "", label: "Admission Documents", note: "One simple checklist", plain: false },
+  { n: DOCUMENT_CHECKLIST.length, suffix: "", label: "Admission Documents", note: "One simple checklist", plain: false },
   { n: 2026, suffix: "–27", label: "Academic Session", note: "Admissions open", plain: true },
 ];
 
@@ -293,8 +356,8 @@ export const LEGACY_TABS = [
   {
     id: "administration",
     label: "Administration",
-    title: "Director General: Ghulam Jilani Misbahi",
-    text: "The Trust and the Darul Uloom are administered under the Director General, Ghulam Jilani Misbahi. Parents, well-wishers and scholars are welcome to visit the campus on Kharpudi Road, Jalna and join this journey of knowledge.",
+    title: "Hafiz Rizwan",
+    text: "The Trust and the Darul Uloom are administered under the guidance of Hafiz Rizwan. Parents, well-wishers and scholars are welcome to visit the campus on Kharpudi Road, Jalna and join this journey of knowledge.",
     image: IMG.directorGeneral,
   },
   {
@@ -347,9 +410,9 @@ export const NAME_MEANINGS = [
     meaning: "House of Knowledge — a home where the sacred sciences are taught and lived.",
   },
   {
-    word: "Razvia",
-    ar: "رضویہ",
-    meaning: "Attributed to Aala Hazrat Imam Ahmad Raza Khan — the Razvi tradition of love and scholarship.",
+    word: "Razvia Lateefia",
+    ar: "رضويه لطيفه",
+    meaning: "Attributed to the Razvi tradition of scholarship and the divine attribute of gentle grace — embodying a character of contented faith and profound kindness.",
   },
   {
     word: "Misbahul Uloom",
@@ -364,10 +427,10 @@ export const EMBLEMS = [
     label: "Institution",
     title: "Darul Uloom Emblem",
     points: [
-      "The Green Dome (Gumbad-e-Khazra) of Masjid-e-Nabawi ﷺ",
-      "A candle of guidance over an open book",
-      "“العلم نور” — Knowledge is Light",
-      "Laurels of honour and a ribbon bearing the name",
+      "Located at Noori Colony, Kharpudi Road, Jalna.",
+      "Provides comprehensive Islamic and traditional education.",
+      "Rooted firmly in the Razvi and Barelvi tradition of Aala Hazrat.",
+      "Focuses on spiritual growth, Islamic values, and moral guidance.",
     ],
   },
   {
@@ -375,10 +438,10 @@ export const EMBLEMS = [
     label: "Trust",
     title: "Society Emblem",
     points: [
-      "The zigzag dome of Dargah-e-Aala Hazrat, Bareilly Shareef",
-      "The Society's name in English and Urdu",
-      "Gut No. 196, Noori Colony, Kharpudi Road, Jalna",
-      "Ribbon inscribed اعلیٰ حضرت ایجوکیشنل اینڈ ویلفیئر سوسائٹی",
+      "Administrative and governing body managing the institution's welfare initiatives.",
+      "Trust Registration No: Jalna/0000135/2024",
+      "Trust Registered No: F-0013683(JLN)",
+      "Operates under the principles and tradition of Aala Hazrat.",
     ],
   },
 ];
@@ -388,7 +451,7 @@ export const FACTS: [string, string][] = [
   ["Run by", ORG.trust],
   ["Trust Registration No", ORG.regNo],
   ["Trust Registered No", ORG.registeredNo],
-  ["Director General", ORG.secretary],
+  ["Contact Person", ORG.secretary],
   ["Address", ORG.addressFull],
   ["Academic Session", ORG.session],
   ["Email", ORG.email],
@@ -404,10 +467,10 @@ export const TRUSTEES: Trustee[] = [
   { name: "Abdul Wahab Abdul Latif Baghban", role: "Secretary", roleUr: "سیکریٹری" },
   { name: "Ghulam Jilani Abdul Hamid Ansari", role: "Joint Secretary", roleUr: "نائب سیکریٹری" },
   { name: "Faiyaz Ahmed Masood Ahmed", role: "Treasurer", roleUr: "خازن" },
-  { name: "Sajid Miyan Abdul Ghafoor Baghban", role: "Member", roleUr: "رکن" },
-  { name: "Nasir Miyan Ishaq Miyan Baghban", role: "Member", roleUr: "رکن" },
-  { name: "Mohammad Gaus Mohammad Hussain Baghban", role: "Member", roleUr: "رکن" },
-  { name: "Mohammad Anees Mohammad Ibrahim Baghban", role: "Member", roleUr: "رکن" },
+  { name: "Sajid Miyan Abdul Ghafoor Baghban", role: "Member", roleUr: "ممبر" },
+  { name: "Nasir Miyan Ishaq Miyan Baghban", role: "Member", roleUr: "ممبر" },
+  { name: "Mohammad Gaus Mohammad Hussain Baghban", role: "Member", roleUr: "ممبر" },
+  { name: "Mohammad Anees Mohammad Ibrahim Baghban", role: "Member", roleUr: "ممبر" },
 ];
 
 /** Modern subjects — compulsory for every student, so they are pre-selected on the admission form. */

@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import type { Application } from "../admission/data";
-import type { DonationRecord, SadqaRequest } from "../forms/store";
+import { nextDonationNo, type DonationRecord, type SadqaRequest } from "../forms/store";
+import { PAYMENT } from "../content";
+import { dayCounts, emptyAttendance, normalizeAttendance, pruneDays, setMarks, type AttendanceStore } from "./attendanceStore";
 import { SERVER, api, errorText, setToken } from "../api/client";
 import {
   applyChanges,
@@ -8,7 +10,9 @@ import {
   decideRequestRemote,
   hydrateAdmin,
   hydrateTeacher,
+  addOfflineDonationRemote,
   markDonationRemote,
+  type OfflineDonationInput,
   saveTeacherRemote,
 } from "../api/server";
 
@@ -191,6 +195,8 @@ export type SadqaBox = {
   holderName: string;
   mobile: string;
   place: string;
+  /** locality / mohalla — the register is filtered and sorted by it (older boxes may have none) */
+  area: string;
   address: string;
   issuedOn: string;
   frequency: string;
@@ -204,11 +210,26 @@ export type LogEntry = { at: string; who: string; text: string };
 
 export type Settings = { adminUser: string; adminPassHash: string; alertDays: number; messBudget: number; leaveQuota: number };
 
+/**
+ * Every subject taught in the madarsa — the same six the admission form lists (English, Hindi, Marathi, Maths, Science, Computer).
+ * "Math" keeps its old spelling so students already enrolled in it stay matched. The server keeps the same list (Catalog.SUBJECTS).
+ * A student may study several, each with its own teacher.
+ */
+export const SUBJECTS = ["Hindi", "English", "Math", "Marathi", "Science", "Computer"];
+
+/** "this student studies this subject with this teacher"; id = `${studentId}|${subject}` */
+export type Enrollment = { id: string; studentId: string; subject: string; teacherId: string };
+
 export type Core = {
   students: Student[];
   teachers: Teacher[];
   rooms: Room[];
-  attendance: AttendanceRec[];
+  /** compact: one short string per day (see attendanceStore.ts) */
+  attendance: AttendanceStore;
+  /** who studies which subject with which teacher */
+  enrollments: Enrollment[];
+  /** subject-wise attendance: one compact store per subject */
+  subjectAtt: Record<string, AttendanceStore>;
   leaves: Leave[];
   mess: MessEntry[];
   bills: Bill[];
@@ -331,7 +352,9 @@ const emptyCore = (): Core => ({
   students: [],
   teachers: [],
   rooms: [],
-  attendance: [],
+  attendance: emptyAttendance(),
+  enrollments: [],
+  subjectAtt: {},
   leaves: [],
   mess: [],
   bills: [],
@@ -367,7 +390,8 @@ function readCore(): Core {
   if (SERVER) return base; // server mode: nothing is read from this browser
   try {
     const raw = JSON.parse(localStorage.getItem(K_CORE) || "null") as Partial<Core> | null;
-    if (raw) return { ...base, ...raw, settings: { ...base.settings, ...raw.settings }, seq: { ...raw.seq } };
+    // attendance saved by an older version (one object per mark) is converted to the compact form here
+    if (raw) return { ...base, ...raw, attendance: normalizeAttendance(raw.attendance), enrollments: Array.isArray(raw.enrollments) ? raw.enrollments : [], subjectAtt: Object.fromEntries(Object.entries(raw.subjectAtt ?? {}).map(([k, v]) => [k, normalizeAttendance(v)])), settings: { ...base.settings, ...raw.settings }, seq: { ...raw.seq } };
   } catch {
     /* ignore */
   }
@@ -706,7 +730,7 @@ export function buildAlerts(s: Snap): Alert[] {
       const miss = TEACHER_REQUIRED.filter((l) => !tc.docs.some((d) => d.label === l));
       if (miss.length) out.push({ level: "medium", text: `${tc.name}: documents missing (${miss.join(", ")})`, page: "teachers" });
       const mine = studentsOf(s, tc.id);
-      if (mine.length && !teacherOnLeave(s, tc.id, t) && !s.attendance.some((a) => a.date === t && mine.some((m) => m.id === a.studentId)))
+      if (mine.length && !teacherOnLeave(s, tc.id, t) && dayCounts(s.attendance, t, mine.map((m) => m.id)).days === 0)
         out.push({ level: "info", text: `Attendance not yet taken today by ${tc.name}`, page: "attendance" });
     });
 
@@ -835,7 +859,8 @@ export function decideRequest(no: string, status: string, remarks: string, who: 
             holderName: r.name,
             mobile: r.mobile,
             place: r.placeName || r.locationType,
-            address: [r.address, r.area, r.city, r.pin].filter(Boolean).join(", "),
+            area: r.area || "",
+            address: [r.address, r.city, r.pin].filter(Boolean).join(", "),
             issuedOn: todayStr(),
             frequency: r.frequency,
             status: "Active",
@@ -847,6 +872,40 @@ export function decideRequest(no: string, status: string, remarks: string, who: 
     who,
     `${status} Sadqa Box request ${no} (${r.name})`
   );
+}
+
+/**
+ * Office entry for a donation that was handed over in person (cash, cheque, bank, UPI …).
+ * It is saved as already RECEIVED, so it is counted in Finance, Reports and the Dashboard straight away.
+ */
+export function addOfflineDonation(r: OfflineDonationInput, who: string) {
+  if (SERVER) {
+    enqueue(() => addOfflineDonationRemote(r));
+    return;
+  }
+  const all = readMap<DonationRecord>(K_DON);
+  const no = nextDonationNo(PAYMENT.donatePrefix);
+  all[no] = {
+    no,
+    createdAt: r.date === todayStr() ? new Date().toISOString() : `${r.date}T12:00:00`,
+    status: "Received",
+    purpose: r.purpose,
+    purposeUrdu: r.purposeUrdu,
+    amount: r.amount,
+    mode: r.mode,
+    name: r.name,
+    mobile: r.mobile,
+    email: r.email,
+    city: r.city,
+    anonymous: r.anonymous,
+    esaal: r.esaal,
+    note: r.note,
+    receivedAt: r.date,
+    receivedAmount: r.amount,
+    receiptRef: r.ref || undefined,
+  };
+  writeMap(K_DON, all);
+  update(() => undefined, who, `Offline donation ${no} recorded — ${money(r.amount)} (${r.purpose}, ${r.mode})`);
 }
 
 export function markDonation(no: string, patch: Partial<DonationRecord>, who: string, text: string) {
@@ -964,7 +1023,7 @@ export function importBoxes(items: BoxInput[], who: string, updateExisting: bool
         const old = key ? bySerial.get(key) : undefined;
         if (old) {
           if (!updateExisting) { res.skipped++; return; }
-          Object.assign(old, { ...it, id: old.id, serial: old.serial, requestNo: old.requestNo });
+          Object.assign(old, { ...it, id: old.id, serial: old.serial, requestNo: old.requestNo, area: it.area || old.area || "" });
           res.updated++;
           return;
         }
@@ -984,12 +1043,85 @@ export function importBoxes(items: BoxInput[], who: string, updateExisting: bool
 export function saveAttendance(date: string, marks: { studentId: string; status: Att }[], byId: string, byName: string) {
   update(
     (c) => {
-      const ids = new Set(marks.map((m) => m.studentId));
-      c.attendance = c.attendance.filter((a) => !(a.date === date && ids.has(a.studentId)));
-      marks.forEach((m) => c.attendance.push({ date, studentId: m.studentId, status: m.status, by: byId }));
+      setMarks(c.attendance, date, marks, byId);
+      if (!SERVER) pruneDays(c.attendance, 800); // offline mode: browser storage must never fill up
     },
     byName,
     `Attendance saved for ${fmtD(date)} — ${marks.length} student(s)`
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Subject-wise teaching and attendance                               */
+/* ------------------------------------------------------------------ */
+/** Active students who study `subject` (optionally only with one teacher). */
+export function enrolledIn(s: Snap, subject: string, teacherId?: string): Student[] {
+  const ids = new Set(s.enrollments.filter((e) => e.subject === subject && (!teacherId || e.teacherId === teacherId)).map((e) => e.studentId));
+  return s.students.filter((x) => x.status === "Active" && ids.has(x.id));
+}
+
+/** Subjects a teacher teaches (in the order of SUBJECTS). */
+export const subjectsOfTeacher = (s: Snap, teacherId: string): string[] => {
+  const mine = new Set(s.enrollments.filter((e) => e.teacherId === teacherId).map((e) => e.subject));
+  return [...SUBJECTS.filter((x) => mine.has(x)), ...[...mine].filter((x) => !SUBJECTS.includes(x))];
+};
+
+/** One line of "who teaches what": a subject, its teacher and the active students that teacher teaches it to. */
+export type SubjectRow = { subject: string; teacherId: string; students: Student[] };
+
+/** Every (subject, teacher) pair with its students — whole madarsa, or only one teacher's. Ordered by SUBJECTS, then teacher name. */
+export function subjectTeaching(s: Snap, teacherId?: string): SubjectRow[] {
+  const active = new Map(s.students.filter((x) => x.status === "Active").map((x) => [x.id, x] as const));
+  const rows = new Map<string, SubjectRow>();
+  for (const e of s.enrollments) {
+    if (teacherId && e.teacherId !== teacherId) continue;
+    const st = active.get(e.studentId);
+    if (!st) continue;
+    const k = `${e.subject}|${e.teacherId}`;
+    const r = rows.get(k) ?? { subject: e.subject, teacherId: e.teacherId, students: [] };
+    r.students.push(st);
+    rows.set(k, r);
+  }
+  const rank = (x: string) => { const i = SUBJECTS.indexOf(x); return i < 0 ? 99 : i; };
+  return [...rows.values()].sort((a, b) => rank(a.subject) - rank(b.subject) || teacherName(s, a.teacherId).localeCompare(teacherName(s, b.teacherId)));
+}
+
+/** Subjects one student studies. */
+export const subjectsOfStudent = (s: Snap, studentId: string): Enrollment[] => s.enrollments.filter((e) => e.studentId === studentId);
+
+/** Set (or, with teacherId "", remove) a subject for some students. Returns how many really changed. */
+export function assignSubject(ids: string[], subject: string, teacherId: string, who: string): number {
+  const now = getSnap();
+  const changing = ids.filter((id) => {
+    const cur = now.enrollments.find((e) => e.studentId === id && e.subject === subject);
+    return teacherId ? !cur || cur.teacherId !== teacherId : !!cur;
+  });
+  if (!changing.length) return 0;
+  update(
+    (c) => {
+      changing.forEach((id) => {
+        const key = `${id}|${subject}`;
+        c.enrollments = c.enrollments.filter((e) => e.id !== key);
+        if (teacherId) c.enrollments.push({ id: key, studentId: id, subject, teacherId });
+      });
+    },
+    who,
+    teacherId
+      ? `${changing.length} student${changing.length > 1 ? "s" : ""} set to study ${subject} with ${teacherName(now, teacherId)}`
+      : `${subject} removed from ${changing.length} student${changing.length > 1 ? "s" : ""}`
+  );
+  return changing.length;
+}
+
+export function saveSubjectAttendance(subject: string, date: string, marks: { studentId: string; status: Att }[], byId: string, byName: string) {
+  update(
+    (c) => {
+      const store = (c.subjectAtt[subject] ??= emptyAttendance());
+      setMarks(store, date, marks, byId);
+      if (!SERVER) pruneDays(store, 800); // offline mode: browser storage must never fill up
+    },
+    byName,
+    `${subject} attendance saved for ${fmtD(date)} — ${marks.length} student(s)`
   );
 }
 
@@ -1175,7 +1307,7 @@ export async function loadDemoData(who: string) {
       return id;
     });
     const names = ["Mohammad Ahmed", "Abdullah Khan", "Zaid Shaikh", "Bilal Pathan", "Usman Ansari", "Hamza Qureshi", "Yusuf Sayyed", "Ibrahim Mulla", "Saad Siddiqui", "Ayaan Khan"];
-    const progs = ["Hifz e Quran", "Nazra Quran", "Alimiyat"];
+    const progs = ["Hifz e Quran", "Nazra Quran", "Qirat e Quran", "Alimiyat"];
     const sIds: string[] = [];
     let h = 0;
     names.forEach((name, i) => {
@@ -1205,7 +1337,7 @@ export async function loadDemoData(who: string) {
         notes: "",
       });
     });
-    sIds.forEach((id, i) => c.attendance.push({ date: y, studentId: id, status: i === 4 ? "A" : i === 6 ? "L" : "P", by: tIds[i % 3] }));
+    sIds.forEach((id, i) => setMarks(c.attendance, y, [{ studentId: id, status: i === 4 ? "A" : i === 6 ? "L" : "P" }], tIds[i % 3]));
     const hc = c.students.filter((s) => s.hostel).length;
     const meals: [Meal, string, number][] = [
       ["Breakfast", "Chai, Paratha & Aloo Sabzi", 35],
@@ -1223,7 +1355,7 @@ export async function loadDemoData(who: string) {
     c.maint.push({ id: uid("mt"), title: "Ceiling fan not working", area: "Hostel Rooms", priority: "High", status: "Open", reportedOn: y, doneOn: "", cost: 0, vendor: "", notes: "Room 2" });
     c.expenses.push({ id: uid("ex"), date: y, category: "Ration / Grocery", amount: 15600, description: "Monthly ration — rice, atta, dal, oil", paidTo: "Local kirana store" });
     const bx = uid("bx");
-    c.boxes.push({ id: bx, serial: "SB-001", requestNo: "", holderName: "Haji Abdul Kareem", mobile: "9000000001", place: "Shop", address: "Main Road, Jalna", issuedOn: addDays(t, -60), frequency: "Every month", status: "Active", notes: "" });
+    c.boxes.push({ id: bx, serial: "SB-001", requestNo: "", holderName: "Haji Abdul Kareem", mobile: "9000000001", place: "Shop", area: "Main Road", address: "Main Road, Jalna", issuedOn: addDays(t, -60), frequency: "Every month", status: "Active", notes: "" });
     c.seq.box = 1;
     c.collections.push({ id: uid("cl"), boxId: bx, date: addDays(t, -30), amount: 1840, collectedBy: "Office", notes: "" });
     const nowIso = new Date().toISOString();

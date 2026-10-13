@@ -11,6 +11,7 @@ import {
   TERMS_VERSION,
 } from "../content";
 import DocumentsStep from "./DocumentsStep";
+import { TermsBody, TermsLangPicker, useTermsLang } from "./termsLang";
 import {
   EITHER_DOCS,
   calcAge,
@@ -40,12 +41,13 @@ const STEPS = [
   { key: "declaration", label: "Declarations", title: "Declarations" },
 ];
 
-const CERTS = ["Hifz", "Alimiyat", "Fazilat", "Iftaa"];
+const CERTS = ["Hifz", "Alimiyat"];
 const YEARS = Array.from({ length: 17 }, (_, i) => String(2026 - i));
 
 import { SERVER, errorText } from "../api/client";
 import { submitApplicationRemote } from "../api/public";
 import { toast } from "../portal/ui";
+import { DateInput } from "../DateInput";
 
 type Errors = Record<string, string>;
 type EduText = Exclude<keyof EducationInfo, "certificates">;
@@ -172,6 +174,7 @@ export default function AdmissionForm({
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [photoErr, setPhotoErr] = useState("");
+  const [termsLang, setTermsLangPref] = useTermsLang();
   const topRef = useRef<HTMLDivElement>(null);
 
   const scrollTop = () => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -457,9 +460,7 @@ export default function AdmissionForm({
                     />
                   </Field>
                   <Field label="Date of Birth" required error={errors["student.dob"]}>
-                    <input
-                      type="date"
-                      className="field"
+                    <DateInput className="field"
                       max={today}
                       value={d.student.dob}
                       onChange={(e) => setStudent("dob", e.target.value)}
@@ -769,13 +770,14 @@ export default function AdmissionForm({
 
             {step === 6 && (
               <div>
+                <TermsLangPicker lang={termsLang} onChange={setTermsLangPref} />
                 <div className="grid gap-5 lg:grid-cols-2">
                   {(
                     [
                       ["student", "Student Declaration", STUDENT_TERMS, "Student"],
                       ["parent", "Parent / Guardian Declaration", PARENT_TERMS, "Parent / Guardian"],
                     ] as const
-                  ).map(([who, title, terms, label]) => (
+                  ).map(([who, title, , label]) => (
                     <div key={who} className="flex flex-col border border-line bg-cream/60">
                       <div className="border-b border-line bg-paper px-5 py-3">
                         <p className="font-display text-xl text-sage-deep">{title}</p>
@@ -783,11 +785,9 @@ export default function AdmissionForm({
                           Terms &amp; Conditions · Version {TERMS_VERSION}
                         </p>
                       </div>
-                      <ol className="max-h-52 flex-1 list-decimal space-y-2 overflow-y-auto py-4 pl-9 pr-5 text-[13px] leading-6 text-muted">
-                        {terms.map((t) => (
-                          <li key={t}>{t}</li>
-                        ))}
-                      </ol>
+                      <div className="max-h-52 flex-1 overflow-y-auto py-4 pl-5 pr-5 text-[13px] leading-6 text-muted">
+                        <TermsBody who={who} lang={termsLang} olClass="list-decimal space-y-2 pl-5" urClass="pr-5 pl-0" />
+                      </div>
                       <label className="flex cursor-pointer items-start gap-3 border-t border-line bg-paper px-5 py-4 text-sm text-ink">
                         <input
                           type="checkbox"

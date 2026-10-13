@@ -10,7 +10,12 @@ import com.darululoom.portal.domain.StudentDocument;
 import com.darululoom.portal.dto.Dtos.AppDecision;
 import com.darululoom.portal.dto.Dtos.ApplicationDetail;
 import com.darululoom.portal.dto.Dtos.AssignRequest;
+import com.darululoom.portal.dto.Dtos.AttendanceDay;
 import com.darululoom.portal.dto.Dtos.AttendanceRequest;
+import com.darululoom.portal.dto.Dtos.SubjectAssignRequest;
+import com.darululoom.portal.dto.Dtos.SubjectAttendanceDay;
+import com.darululoom.portal.dto.Dtos.SubjectAttendanceRequest;
+import com.darululoom.portal.dto.Dtos.SubjectEnrollment;
 import com.darululoom.portal.dto.Dtos.ReleaseRequest;
 import com.darululoom.portal.dto.Dtos.StudentRequest;
 import com.darululoom.portal.dto.Dtos.TransferRequest;
@@ -18,6 +23,7 @@ import com.darululoom.portal.security.CurrentUser;
 import com.darululoom.portal.service.ApplicationService;
 import com.darululoom.portal.service.AssignmentService;
 import com.darululoom.portal.service.AttendanceService;
+import com.darululoom.portal.service.SubjectService;
 import com.darululoom.portal.service.StudentService;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -48,6 +54,7 @@ public class AdminAcademicController {
     private final StudentService students;
     private final AssignmentService assignments;
     private final AttendanceService attendance;
+    private final SubjectService subjects;
 
     /* ---------- applications ---------- */
 
@@ -174,8 +181,41 @@ public class AdminAcademicController {
         return attendance.range(from, to, CurrentUser.get(), teacherId);
     }
 
+    /** Same as /attendance/range, but one compact record per day (status string per student) — much lighter. */
+    @GetMapping("/attendance/compact")
+    public List<AttendanceDay> attendanceCompact(
+        @RequestParam LocalDate from, @RequestParam LocalDate to, @RequestParam(required = false) Long teacherId) {
+        return attendance.compactRange(from, to, CurrentUser.get(), teacherId);
+    }
+
     @GetMapping("/attendance/monthly")
     public List<Map<String, Object>> monthly(@RequestParam String month, @RequestParam(required = false) Long teacherId) {
         return attendance.monthly(month, CurrentUser.get(), teacherId);
+    }
+
+    /* ---------- subjects: which student studies what, with which teacher ---------- */
+
+    @GetMapping("/assignments/subjects")
+    public List<SubjectEnrollment> subjectEnrollments() {
+        return subjects.all();
+    }
+
+    /** teacherId = null removes the subject from the students. */
+    @PostMapping("/assignments/subjects")
+    public Map<String, Integer> assignSubject(@Valid @RequestBody SubjectAssignRequest r) {
+        return Map.of("changed", subjects.assign(r.studentIds(), r.subject(), r.teacherId(), CurrentUser.actor()));
+    }
+
+    /* ---------- subject-wise attendance ---------- */
+
+    @GetMapping("/attendance/subjects/compact")
+    public List<SubjectAttendanceDay> subjectAttendanceCompact(
+        @RequestParam LocalDate from, @RequestParam LocalDate to, @RequestParam(required = false) Long teacherId) {
+        return subjects.compactRange(from, to, CurrentUser.get(), teacherId);
+    }
+
+    @PostMapping("/attendance/subjects")
+    public Map<String, Integer> saveSubjectAttendance(@Valid @RequestBody SubjectAttendanceRequest r) {
+        return Map.of("saved", subjects.save(r, CurrentUser.get()));
     }
 }

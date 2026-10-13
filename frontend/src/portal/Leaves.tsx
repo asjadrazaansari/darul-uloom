@@ -25,6 +25,7 @@ import {
   type TeacherLeave,
 } from "./db";
 import { Badge, Btn, Empty, Modal, Panel, SearchBox, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
+import { DateInput } from "../DateInput";
 
 const statusTone = (s: string): Tone => (s === "Approved" ? "sage" : s === "Declined" ? "clay" : "gold");
 
@@ -95,9 +96,7 @@ export function TeacherLeaveForm({
           <Toggle options={TEACHER_LEAVE_TYPES} value={type} onChange={setType} />
         </Field>
         <Field label="From">
-          <input
-            type="date"
-            className="field"
+          <DateInput className="field"
             value={from}
             onChange={(e) => {
               setFrom(e.target.value);
@@ -106,7 +105,7 @@ export function TeacherLeaveForm({
           />
         </Field>
         <Field label="To">
-          <input type="date" className="field" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+          <DateInput className="field" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
         </Field>
         <Field label="Reason" required className="sm:col-span-2">
           <textarea className="field resize-y" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Fever, family function, travel…" />

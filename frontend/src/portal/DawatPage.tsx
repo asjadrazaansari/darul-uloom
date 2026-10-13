@@ -4,6 +4,7 @@ import { Field } from "../forms/ui";
 import { buildCsv, downloadText } from "./boxIO";
 import { fmtD, todayStr, type PageProps } from "./db";
 import { Btn, Empty, Modal, Panel, TableWrap, td, th, toast } from "./ui";
+import { DateInput } from "../DateInput";
 
 type Dawat = { id: string; fromDate: string; students: number; reason: string; notes: string; createdBy: string };
 
@@ -177,7 +178,7 @@ export default function DawatPage({ who }: PageProps) {
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Needed from (date)" required>
-              <input type="date" className="field" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <DateInput className="field" value={from} onChange={(e) => setFrom(e.target.value)} />
             </Field>
             <Field label="Number of students" required>
               <input className="field" inputMode="numeric" maxLength={6} value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))} />

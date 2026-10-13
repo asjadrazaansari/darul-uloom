@@ -55,16 +55,6 @@ public class AccessService {
 
     /* ---------- used on every request ---------- */
 
-    /** the authorities (ACCESS_x / VIEW_x) this login holds right now */
-    @Transactional(readOnly = true)
-    public List<String> activeAuthorities(Long userId, LocalDateTime now) {
-        Set<String> out = new LinkedHashSet<>();
-        for (AccessGrant g : grants.findActive(userId, now)) {
-            AccessModule.fromStored(g.getModule()).ifPresent(m -> out.add(g.isReadOnly() ? m.viewAuthority() : m.fullAuthority()));
-        }
-        return new ArrayList<>(out);
-    }
-
     /** what the signed-in staff member has been given right now (the portal shows it as the "Admin access" button) */
     @Transactional(readOnly = true)
     public List<MyGrant> mine(AuthUser me) {

@@ -61,28 +61,6 @@ export const emptyDetails = (): StudentDetails => ({
   tc: "",
 });
 
-/** Reads the stored JSON; anything missing or broken falls back to empty boxes. */
-export function readDetails(raw: string | undefined | null): StudentDetails {
-  const base = emptyDetails();
-  if (!raw) return base;
-  try {
-    const j = JSON.parse(raw) as Partial<StudentDetails>;
-    return { ...base, ...j, father: { ...base.father, ...(j.father ?? {}) }, mother: { ...base.mother, ...(j.mother ?? {}) } };
-  } catch {
-    return base;
-  }
-}
-
-const parentFilled = (p: ParentDetails) => Object.values(p).some((v) => v.trim());
-
-/** Text to store — empty string when nothing was filled in (so students without extras stay clean). */
-export function writeDetails(d: StudentDetails): string {
-  const { father, mother, ...flat } = d;
-  const anyFlat = Object.entries(flat).some(([k, v]) => v.trim() && !(k === "state" && v === "Maharashtra"));
-  if (!anyFlat && !parentFilled(father) && !parentFilled(mother)) return "";
-  return JSON.stringify(d);
-}
-
 /* ---- bridge to the flat `Student.profile` map the server stores (see studentProfile.ts) ---- */
 
 const P_FLAT = ["email", "mohalla", "corporation", "city", "taluqa", "district", "state", "pin", "hasMadrasa", "prevMadrasa", "yearLast", "course", "modern", "schoolName", "medium", "standard", "tc"] as const;

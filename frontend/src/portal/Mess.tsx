@@ -15,6 +15,7 @@ import {
   type PageProps,
 } from "./db";
 import { Badge, Btn, Empty, Modal, Panel, Stat, TableWrap, td, th, toast } from "./ui";
+import { DateInput } from "../DateInput";
 
 const MEALS: Meal[] = ["Breakfast", "Lunch", "Dinner"];
 
@@ -46,7 +47,7 @@ function EntryForm({ init, date, persons, who, onClose }: { init: MessEntry | nu
   return (
     <Modal title={init ? "Edit menu entry" : "Add menu entry"} onClose={onClose} footer={<><Btn variant="line" onClick={onClose}>Cancel</Btn><Btn onClick={save}>Save</Btn></>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Date"><input type="date" className="field" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
+        <Field label="Date"><DateInput className="field" value={f.date} onChange={(e) => set("date", e.target.value)} /></Field>
         <Field label="Meal" group><Toggle options={MEALS} value={f.meal} onChange={(v) => set("meal", v)} /></Field>
         <Field label="What will be cooked" required className="sm:col-span-2"><input className="field" value={f.dish} onChange={(e) => set("dish", e.target.value)} placeholder="e.g. Dal Chawal, Aloo Gobi & Salad" /></Field>
         <Field label="Persons eating"><input className="field" inputMode="numeric" value={f.persons} onChange={(e) => set("persons", e.target.value)} /></Field>
@@ -105,7 +106,7 @@ export default function Mess({ who }: PageProps) {
         title={date === todayStr() ? "Today's menu — kya banega" : `Menu for ${fmtD(date)}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <input type="date" className="field !w-auto" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+            <DateInput className="field !w-auto" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
             <Btn variant="line" onClick={() => setDate(todayStr())}>Today</Btn>
             <Btn variant="line" onClick={() => setDate(addDays(date, 1))}>Next day →</Btn>
             <Btn variant="line" onClick={copyLast}>Copy last menu</Btn>

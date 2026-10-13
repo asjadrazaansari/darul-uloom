@@ -200,8 +200,9 @@ export function downloadCsv(filename: string, rows: (string | number)[][]) {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const blob = new Blob([`\ufeff${rows.map((r) => r.map(esc).join(",")).join("\n")}`], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob);
+  a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(a.href);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000); // free the blob once the browser has started the download
 }

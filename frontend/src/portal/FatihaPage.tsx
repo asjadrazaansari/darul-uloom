@@ -4,6 +4,7 @@ import { Field } from "../forms/ui";
 import { buildCsv, downloadText } from "./boxIO";
 import { fmtD, todayStr, type PageProps } from "./db";
 import { Btn, Empty, KV, Modal, Panel, Stat, TableWrap, td, th, toast } from "./ui";
+import { DateInput } from "../DateInput";
 
 type Visit = {
   id: string;
@@ -296,8 +297,8 @@ export default function FatihaPage({ who }: PageProps) {
               <option key={p}>{p}</option>
             ))}
           </select>
-          <input type="date" className="field" value={fromD} onChange={(e) => setFromD(e.target.value)} aria-label="From date" />
-          <input type="date" className="field" value={toD} onChange={(e) => setToD(e.target.value)} aria-label="To date" />
+          <DateInput className="field" value={fromD} onChange={(e) => setFromD(e.target.value)} aria-label="From date" />
+          <DateInput className="field" value={toD} onChange={(e) => setToD(e.target.value)} aria-label="To date" />
         </div>
 
         {loading ? (
@@ -397,7 +398,7 @@ export default function FatihaPage({ who }: PageProps) {
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Date" required>
-              <input type="date" className="field" value={f.visitDate} onChange={(e) => set("visitDate", e.target.value)} />
+              <DateInput className="field" value={f.visitDate} onChange={(e) => set("visitDate", e.target.value)} />
             </Field>
             <Field label="Time (optional)">
               <input className="field" maxLength={20} value={f.visitTime} onChange={(e) => set("visitTime", e.target.value)} placeholder="e.g. 4:30 PM" />

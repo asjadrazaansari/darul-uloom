@@ -5,7 +5,8 @@ import { fmtSize } from "../admission/data";
 import { FileViewer } from "./viewer";
 import { ORG } from "../content";
 import { Avatar, Badge, Btn, Empty, Panel, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
-import { DailyAttendance, LeavePanel } from "./Attendance";
+import { DailyAttendance, LeavePanel, SubjectAttendance } from "./Attendance";
+import { dayCounts, emptyAttendance, monthCounts } from "./attendanceStore";
 import { TeacherLeaveForm } from "./Leaves";
 import { buildCsv, downloadText } from "./boxIO";
 import { PayslipModal } from "./Payroll";
@@ -21,6 +22,8 @@ import {
   roomName,
   TEACHER_REQUIRED,
   studentsOf,
+  subjectsOfTeacher,
+  subjectTeaching,
   teacherOnLeave,
   todayStr,
   useDb,
@@ -52,9 +55,12 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
   const [view, setView] = useState<{ key: string; name: string; type: string } | null>(null);
   const me = s.teachers.find((t) => t.id === session.id);
   const mine = studentsOf(s, session.id);
+  const mySubjects = subjectsOfTeacher(s, session.id);
   const t = todayStr();
+  // subject groups (one subject + its students) whose attendance is not finished today
+  const subjectsPending = subjectTeaching(s, session.id).filter((r) => dayCounts(s.subjectAtt[r.subject] ?? emptyAttendance(), t, r.students.map((x) => x.id)).days < r.students.length).length;
   const ym = t.slice(0, 7);
-  const taken = s.attendance.filter((a) => a.date === t && mine.some((m) => m.id === a.studentId)).length;
+  const taken = dayCounts(s.attendance, t, mine.map((m) => m.id)).days;
   const onLeave = mine.filter((m) => leaveCovers(s.leaves, m.id, t)).length;
   const myLeaves = s.teacherLeaves.filter((l) => l.teacherId === session.id).sort((a, b) => b.requestedAt.localeCompare(a.requestedAt));
   const pending = myLeaves.filter((l) => l.status === "Pending").length;
@@ -66,9 +72,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
   /** CSV of this teacher's students (no Aadhaar / private notes) with this month's attendance. */
   const downloadStudents = () => {
     const rows = mine.map((st, i) => {
-      const r = s.attendance.filter((a) => a.studentId === st.id && a.date.startsWith(ym));
-      const P = r.filter((a) => a.status === "P").length;
-      const A = r.filter((a) => a.status === "A").length;
+      const { P, A } = monthCounts(s.attendance, st.id, ym);
       return [i + 1, st.id, st.name, st.fatherName || "", st.mobile || "", st.program, st.hostel ? `Hostel: ${roomName(s, st.roomId)}` : "Day scholar", st.address || "", P, A, P + A ? `${Math.round((P / (P + A)) * 100)}%` : ""];
     });
     downloadText(
@@ -130,6 +134,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
               onChange={setTab}
               items={[
                 { id: "attendance", label: "Attendance" },
+                ...(mySubjects.length ? [{ id: "subjects", label: "Subject attendance", count: subjectsPending || undefined }] : []),
                 { id: "leave", label: "Student leave" },
                 { id: "myleave", label: "My leave", count: pending || undefined },
                 { id: "pay", label: "My pay" },
@@ -140,6 +145,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
           </div>
 
           {tab === "attendance" && <DailyAttendance students={mine} byId={session.id} byName={session.name} />}
+          {tab === "subjects" && <SubjectAttendance teacherId={session.id} byId={session.id} byName={session.name} />}
           {tab === "leave" && <LeavePanel students={mine} byId={session.id} byName={session.name} isAdmin={false} />}
 
           {tab === "myleave" && (
@@ -294,9 +300,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
               </div>
               <ul className="divide-y divide-line">
                 {mine.map((st) => {
-                  const r = s.attendance.filter((a) => a.studentId === st.id && a.date.startsWith(ym));
-                  const P = r.filter((a) => a.status === "P").length;
-                  const A = r.filter((a) => a.status === "A").length;
+                  const { P, A } = monthCounts(s.attendance, st.id, ym);
                   const pct = P + A ? Math.round((P / (P + A)) * 100) : null;
                   return (
                     <li key={st.id} className="flex flex-wrap items-center gap-3 px-5 py-3">

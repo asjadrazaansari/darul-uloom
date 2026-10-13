@@ -58,21 +58,21 @@ export function downloadText(name: string, text: string) {
 }
 
 /* ---------------- export ---------------- */
-export const EXPORT_HEAD = ["Box Number", "Holder Name", "Mobile", "Place", "Address", "Issued On", "Collection Schedule", "Status", "Notes", "Total Collected (Rs)", "Last Collection"];
+export const EXPORT_HEAD = ["Box Number", "Holder Name", "Mobile", "Place", "Area", "Address", "Issued On", "Collection Schedule", "Status", "Notes", "Total Collected (Rs)", "Last Collection"];
 
 const dmy = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso);
 
 export function boxesToCsv(boxes: SadqaBox[], total: (id: string) => number, last: (id: string) => string): string {
   return buildCsv([
     EXPORT_HEAD,
-    ...boxes.map((b) => [b.serial, b.holderName, b.mobile, b.place, b.address, dmy(b.issuedOn), b.frequency, b.status, b.notes, total(b.id), dmy(last(b.id))]),
+    ...boxes.map((b) => [b.serial, b.holderName, b.mobile, b.place, b.area, b.address, dmy(b.issuedOn), b.frequency, b.status, b.notes, total(b.id), dmy(last(b.id))]),
   ]);
 }
 
 export function sampleCsv(): string {
   return buildCsv([
-    EXPORT_HEAD.slice(0, 9),
-    ["BX-001", "Gulam Jilani Misbahi", "9423652786", "Shop", "Mangal Bazar, Jalna", "13/06/2026", "Every month", "Active", "Any note"],
+    EXPORT_HEAD.slice(0, 10),
+    ["BX-001", "Gulam Jilani Misbahi", "9423652786", "Shop", "Mangal Bazar", "Main Road, Jalna", "13/06/2026", "Every month", "Active", "Any note"],
   ]);
 }
 
@@ -147,7 +147,8 @@ export function rowsFromText(text: string): { rows: ImportRow[]; error?: string 
 
     // place: "place" column (our file) or Airtable "Location Name" / "Box Place"
     const place = get(r, "place") || loc || boxPlace;
-    const address = get(r, "address") && get(r, "area") ? `${get(r, "area")}, ${get(r, "address")}` : get(r, "address") || get(r, "area");
+    const address = get(r, "address");
+    const area = get(r, "area");
 
     const rawDate = get(r, "date");
     let issuedOn = toIso(rawDate);
@@ -178,7 +179,7 @@ export function rowsFromText(text: string): { rows: ImportRow[]; error?: string 
     const notes = [get(r, "notes"), ...extra].filter(Boolean).join(" | ");
     if (notes.length > 300) warnings.push("notes were shortened to 300 characters");
 
-    if (!serial && !holder && !address && !place) return; // completely empty line
+    if (!serial && !holder && !address && !place && !area) return; // completely empty line
     if (!holder) warnings.push("no holder name — saved as “Unassigned”");
 
     rows.push({
@@ -190,6 +191,7 @@ export function rowsFromText(text: string): { rows: ImportRow[]; error?: string 
         holderName: cut(holder || "Unassigned", 120),
         mobile,
         place: cut(place, 150),
+        area: cut(area, 150),
         address: cut(address, 400),
         issuedOn,
         frequency: cut(get(r, "frequency") || "Every month", 40),

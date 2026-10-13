@@ -62,7 +62,9 @@ public class SecurityConfig {
                     "ROLE_ADMIN",
                     AccessModule.APPLICATIONS.fullAuthority(), AccessModule.APPLICATIONS.viewAuthority(),
                     AccessModule.STUDENTS.fullAuthority(), AccessModule.STUDENTS.viewAuthority(),
-                    AccessModule.TEACHERS.fullAuthority(), AccessModule.TEACHERS.viewAuthority());
+                    AccessModule.TEACHERS.fullAuthority(), AccessModule.TEACHERS.viewAuthority(),
+                    AccessModule.SUPPORT_STAFF.fullAuthority(), AccessModule.SUPPORT_STAFF.viewAuthority(),
+                    AccessModule.DOCUMENTS.fullAuthority(), AccessModule.DOCUMENTS.viewAuthority());
                 // 3) one rule pair per section: GET = admin, "view only" or "full"; anything else = admin or "full"
                 for (AccessModule m : AccessModule.values()) {
                     String[] paths = m.patterns().toArray(new String[0]);

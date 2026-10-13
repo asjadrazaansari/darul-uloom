@@ -10,7 +10,6 @@
 import { emptyDraft, type Application, type DocFile, type ParentInfo } from "../admission/data";
 import type { DonationRecord, SadqaRequest } from "../forms/store";
 import type {
-  AttendanceRec,
   Bill,
   Collection,
   Core,
@@ -23,6 +22,7 @@ import type {
   Room,
   SadqaBox,
   SalaryRec,
+  Enrollment,
   Student,
   Teacher,
   TeacherInput,
@@ -30,6 +30,7 @@ import type {
 } from "../portal/db";
 import { dropPending, getPending, registerFile } from "../portal/files";
 import { ApiError, api, blobToDataUrl, dataUrlToBlob } from "./client";
+import { AttendanceBuilder, changedMarks, emptyAttendance, type AttendanceStore } from "../portal/attendanceStore";
 
 type R = Record<string, any>;
 
@@ -120,12 +121,47 @@ const fRoom = (v: R): Room => ({
   notes: str(v.room.notes),
 });
 
-const fAtt = (a: R, code: (n: number) => string, teacherByName: Map<string, string>): AttendanceRec => ({
-  date: str(a.date),
-  studentId: code(a.studentId),
-  status: a.status,
-  by: a.markedBy === "Admin" ? "admin" : (teacherByName.get(str(a.markedBy)) ?? str(a.markedBy)),
-});
+/**
+ * The server sends attendance as one compact record per day: { date, ids:[studentId…], s:"PPAL…", m:"0011…", people:[names] }.
+ * It goes straight into the compact store — no object is created per student per day.
+ */
+function fAttDays(days: R[], code: (n: number) => string, teacherByName: Map<string, string>): AttendanceStore {
+  const b = new AttendanceBuilder();
+  for (const d of days) {
+    const date = str(d.date);
+    const ids = (d.ids ?? []) as number[];
+    const st = str(d.s);
+    const mk = str(d.m);
+    const people = ((d.people ?? []) as string[]).map((n) => (n === "Admin" ? "admin" : (teacherByName.get(n) ?? n)));
+    for (let i = 0; i < ids.length; i++) b.put(date, code(ids[i]), st[i], people[mk.charCodeAt(i) - 48] ?? "");
+  }
+  return b.done();
+}
+
+/** Subject-wise attendance: the server sends { subject, date, ids, s, m, people } per subject per day → one compact store per subject. */
+function fSubjectAtt(days: R[], code: (n: number) => string, teacherByName: Map<string, string>): Record<string, AttendanceStore> {
+  const builders = new Map<string, AttendanceBuilder>();
+  for (const d of days) {
+    const subject = str(d.subject);
+    const b = builders.get(subject) ?? new AttendanceBuilder();
+    builders.set(subject, b);
+    const date = str(d.date);
+    const ids = (d.ids ?? []) as number[];
+    const st = str(d.s);
+    const mk = str(d.m);
+    const people = ((d.people ?? []) as string[]).map((n) => (n === "Admin" ? "admin" : (teacherByName.get(n) ?? n)));
+    for (let i = 0; i < ids.length; i++) b.put(date, code(ids[i]), st[i], people[mk.charCodeAt(i) - 48] ?? "");
+  }
+  const out: Record<string, AttendanceStore> = {};
+  builders.forEach((b, subject) => (out[subject] = b.done()));
+  return out;
+}
+
+const fEnrollment = (e: R, code: (n: number) => string): Enrollment => {
+  const studentId = code(Number(e.studentId));
+  const subject = str(e.subject);
+  return { id: `${studentId}|${subject}`, studentId, subject, teacherId: str(e.teacherId) };
+};
 
 const fLeave = (l: R, code: (n: number) => string): Leave => ({
   id: str(l.id),
@@ -223,6 +259,7 @@ const fBox = (b: R): SadqaBox => ({
   holderName: str(b.holderName),
   mobile: str(b.mobile),
   place: str(b.place),
+  area: str(b.area),
   address: str(b.address),
   issuedOn: str(b.issuedOn),
   frequency: str(b.frequency),
@@ -400,11 +437,11 @@ export async function hydrateAdmin(partial = false): Promise<Hydrated> {
         })
       : p;
   const ld = (path: string) => soft(list(path), [] as R[]);
-  const [st, tc, rm, at, sl, tl, ms, bl, mt, ex, bx, co, hi, lg, cfg, ap, rq, dn] = await Promise.all([
+  const [st, tc, rm, at, sl, tl, ms, bl, mt, ex, bx, co, hi, lg, cfg, ap, rq, dn, sj, sa] = await Promise.all([
     ld("/api/admin/students"),
     ld("/api/admin/teachers"),
     ld("/api/admin/rooms"),
-    ld(`/api/admin/attendance/range?from=${shift(-62)}&to=${today}`),
+    ld(`/api/admin/attendance/compact?from=${shift(-366)}&to=${today}`),
     ld("/api/admin/student-leaves"),
     ld("/api/admin/teacher-leaves"),
     ld(`/api/admin/mess/range?from=${shift(-400)}&to=${shift(90)}`),
@@ -419,6 +456,8 @@ export async function hydrateAdmin(partial = false): Promise<Hydrated> {
     ld("/api/admin/applications"),
     ld("/api/admin/sadqa-requests"),
     ld("/api/admin/donations"),
+    ld("/api/admin/assignments/subjects"),
+    ld(`/api/admin/attendance/subjects/compact?from=${shift(-366)}&to=${today}`),
   ]);
 
   rememberStudents(st);
@@ -437,7 +476,9 @@ export async function hydrateAdmin(partial = false): Promise<Hydrated> {
       students: st.map(fStudent),
       teachers,
       rooms: rm.map(fRoom),
-      attendance: at.map((a) => fAtt(a, codeOf, byName)),
+      attendance: fAttDays(at, codeOf, byName),
+      enrollments: sj.map((e) => fEnrollment(e, codeOf)),
+      subjectAtt: fSubjectAtt(sa, codeOf, byName),
       leaves: sl.map((l) => fLeave(l, codeOf)),
       teacherLeaves: tl.map(fTLeave),
       salaries,
@@ -467,15 +508,20 @@ export async function hydrateAdmin(partial = false): Promise<Hydrated> {
 
 /** A teacher only receives their own students, their own leave and their own salary. */
 export async function hydrateTeacher(): Promise<Hydrated> {
-  const [me, st, at, sl, tl, sal, myDocs] = await Promise.all([
+  const [me, ownSt, at, sl, tl, sal, myDocs, sj, subSt, sa] = await Promise.all([
     api<R>("GET", "/api/teacher/me"),
     list("/api/teacher/students"),
-    list(`/api/teacher/attendance/range?from=${shift(-62)}&to=${shift(0)}`),
+    list(`/api/teacher/attendance/compact?from=${shift(-366)}&to=${shift(0)}`),
     list("/api/teacher/student-leaves"),
     list("/api/teacher/leaves"),
     list("/api/teacher/salary"),
     list("/api/teacher/documents"), // the teacher's own documents (uploaded by the admin)
+    list("/api/teacher/subjects"), // the subjects I teach, and to whom
+    list("/api/teacher/subject-students"), // those students (their class teacher may be someone else)
+    list(`/api/teacher/attendance/subjects/compact?from=${shift(-366)}&to=${shift(0)}`),
   ]);
+  const have = new Set(ownSt.map((x) => Number(x.id)));
+  const st = [...ownSt, ...subSt.filter((x) => !have.has(Number(x.id)))];
   rememberStudents(st);
   const teacher = fTeacher(me.teacher, myDocs);
   const byName = new Map([[teacher.name, teacher.id] as const]);
@@ -483,7 +529,9 @@ export async function hydrateTeacher(): Promise<Hydrated> {
     core: {
       students: st.map(fStudent),
       teachers: [teacher],
-      attendance: at.map((a) => fAtt(a, codeOf, byName)),
+      attendance: fAttDays(at, codeOf, byName),
+      enrollments: sj.map((e) => fEnrollment(e, codeOf)),
+      subjectAtt: fSubjectAtt(sa, codeOf, byName),
       leaves: sl.map((l) => fLeave(l, codeOf)),
       teacherLeaves: tl.map(fTLeave),
       salaries: sal.map(fSalary),
@@ -559,6 +607,7 @@ const boxBody = (b: SadqaBox) => ({
   holderName: b.holderName,
   mobile: b.mobile || "",
   place: b.place || null,
+  area: b.area || null,
   address: b.address || null,
   issuedOn: b.issuedOn || null,
   frequency: b.frequency || null,
@@ -612,6 +661,22 @@ export async function applyChanges(role: "admin" | "teacher", o: Core, n: Core):
     }
     for (const g of groups.values()) {
       await api("POST", "/api/admin/assignments", { studentIds: g.students, teacherId: g.teacherId, reason: g.reason || null });
+    }
+
+    /* subjects: which student studies what, with which teacher */
+    const den = diff(o.enrollments, n.enrollments);
+    const subjGroups = new Map<string, { subject: string; teacherId: number | null; students: number[] }>();
+    const addSubj = (e: Enrollment, teacherId: number | null) => {
+      const k = `${e.subject}|${teacherId ?? ""}`;
+      const g = subjGroups.get(k) ?? { subject: e.subject, teacherId, students: [] };
+      g.students.push(sid(e.studentId));
+      subjGroups.set(k, g);
+    };
+    for (const e of den.created) addSubj(e, Number(e.teacherId));
+    for (const { n: e } of den.changed) addSubj(e, Number(e.teacherId));
+    for (const e of den.removed) addSubj(e, null);
+    for (const g of subjGroups.values()) {
+      await api("POST", "/api/admin/assignments/subjects", { studentIds: g.students, subject: g.subject, teacherId: g.teacherId });
     }
 
     /* teacher documents */
@@ -719,15 +784,24 @@ export async function applyChanges(role: "admin" | "teacher", o: Core, n: Core):
   /* ---------------- admin and teacher ---------------- */
 
   /* attendance: one request per date */
-  const oldAtt = new Map(o.attendance.map((a) => [`${a.date}|${a.studentId}`, a.status] as const));
   const byDate = new Map<string, { studentId: number; status: string }[]>();
-  for (const a of n.attendance) {
-    if (oldAtt.get(`${a.date}|${a.studentId}`) === a.status) continue;
+  for (const a of changedMarks(o.attendance, n.attendance)) {
     const arr = byDate.get(a.date) ?? [];
     arr.push({ studentId: sid(a.studentId), status: a.status });
     byDate.set(a.date, arr);
   }
   for (const [date, marks] of byDate) await api("POST", `${base}/attendance`, { date, marks });
+
+  /* subject-wise attendance: one request per subject per date */
+  for (const subject of Object.keys(n.subjectAtt ?? {})) {
+    const bySubjDate = new Map<string, { studentId: number; status: string }[]>();
+    for (const a of changedMarks(o.subjectAtt?.[subject] ?? emptyAttendance(), n.subjectAtt[subject])) {
+      const arr = bySubjDate.get(a.date) ?? [];
+      arr.push({ studentId: sid(a.studentId), status: a.status });
+      bySubjDate.set(a.date, arr);
+    }
+    for (const [date, marks] of bySubjDate) await api("POST", `${base}/attendance/subjects`, { date, subject, marks });
+  }
 
   /* leave given to students */
   const dl = diff(o.leaves, n.leaves);
@@ -775,6 +849,41 @@ export async function decideRequestRemote(no: string, status: string, remarks: s
   const id = ids.req.get(no);
   if (id == null) throw new ApiError(0, "Request not found on the server. Please reload.");
   await api("PUT", `/api/admin/sadqa-requests/${id}/decision`, { status: up(status), remarks: remarks || null });
+}
+
+/** Offline donation entered by the office — the server stores it as already received. */
+export type OfflineDonationInput = {
+  date: string;
+  purpose: string;
+  purposeUrdu: string;
+  amount: number;
+  mode: string;
+  name: string;
+  mobile: string;
+  email: string;
+  city: string;
+  anonymous: boolean;
+  esaal: string;
+  ref: string;
+  note: string;
+};
+
+export async function addOfflineDonationRemote(r: OfflineDonationInput): Promise<void> {
+  await api("POST", "/api/admin/donations", {
+    date: r.date,
+    purpose: r.purpose,
+    purposeUrdu: r.purposeUrdu || null,
+    amount: r.amount,
+    mode: r.mode,
+    name: r.name,
+    mobile: r.mobile,
+    email: r.email || null,
+    city: r.city || null,
+    anonymous: r.anonymous,
+    esaal: r.esaal || null,
+    ref: r.ref || null,
+    note: r.note || null,
+  });
 }
 
 export async function markDonationRemote(no: string, patch: Partial<DonationRecord>): Promise<void> {

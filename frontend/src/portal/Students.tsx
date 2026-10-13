@@ -28,6 +28,7 @@ import { detailsToProfile, profileToDetails, type ParentDetails, type StudentDet
 import { cleanProfile, loadStudentProfile, profileSections, type Profile } from "./studentProfile";
 import { buildNotes, findExisting, importStudents, readExtra, rowsFromTable, fmtAadhaar, sampleCsv, studentsToCsv, type ImportRow } from "./studentIO";
 import { Avatar, Badge, Btn, Empty, KV, Modal, Panel, SearchBox, Seg, TableWrap, td, th, toast } from "./ui";
+import { DateInput } from "../DateInput";
 
 export function CourseChip({ date, days }: { date: string; days: number }) {
   if (!date) return <span className="text-muted">—</span>;
@@ -75,7 +76,7 @@ export function ReleaseDialog({ student, who, onClose }: { student: Student; who
           <Toggle options={RELEASE_REASONS} value={reason} onChange={setReason} />
         </Field>
         <Field label="Release date">
-          <input type="date" className="field" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} />
+          <DateInput className="field" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} />
         </Field>
         <Field label="Remarks (optional)">
           <textarea className="field resize-y" rows={3} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="e.g. Completed Hifz, dastar-bandi done." />
@@ -246,7 +247,7 @@ function StudentForm({ init, who, onClose }: { init: Student | null; who: string
         <Field label="Student name" required className="sm:col-span-2">
           <input className="field" value={f.name} onChange={(e) => set("name", e.target.value)} />
         </Field>
-        <Field label="Date of birth"><input type="date" className="field" value={f.dob} max={todayStr()} onChange={(e) => set("dob", e.target.value)} /></Field>
+        <Field label="Date of birth"><DateInput className="field" value={f.dob} max={todayStr()} onChange={(e) => set("dob", e.target.value)} /></Field>
         <Field label="Gender" group>
           <Toggle options={["Male", "Female"]} value={gender} onChange={setGender} />
         </Field>
@@ -266,8 +267,8 @@ function StudentForm({ init, who, onClose }: { init: Student | null; who: string
             {s.teachers.filter((t) => t.status === "Active").map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </Field>
-        <Field label="Joined on"><input type="date" className="field" value={f.joinedAt} onChange={(e) => set("joinedAt", e.target.value)} /></Field>
-        <Field label="Expected course completion"><input type="date" className="field" value={f.courseEnd} onChange={(e) => set("courseEnd", e.target.value)} /></Field>
+        <Field label="Joined on"><DateInput className="field" value={f.joinedAt} onChange={(e) => set("joinedAt", e.target.value)} /></Field>
+        <Field label="Expected course completion"><DateInput className="field" value={f.courseEnd} onChange={(e) => set("courseEnd", e.target.value)} /></Field>
         <Field label="Stays in hostel?" group>
           <Toggle options={["Yes", "No"]} value={f.hostel ? "Yes" : "No"} onChange={(v) => set("hostel", v === "Yes")} />
         </Field>
@@ -604,9 +605,9 @@ export default function Students({ who, autoAdd }: PageProps) {
           ))}
         </select>
         <span className="ml-2 text-[11px] uppercase tracking-[0.16em]">Joined</span>
-        <input type="date" className="field !w-auto" value={jf} onChange={(e) => setJf(e.target.value)} />
+        <DateInput className="field !w-auto" value={jf} onChange={(e) => setJf(e.target.value)} />
         <span>to</span>
-        <input type="date" className="field !w-auto" value={jt} min={jf} onChange={(e) => setJt(e.target.value)} />
+        <DateInput className="field !w-auto" value={jt} min={jf} onChange={(e) => setJt(e.target.value)} />
         {(prog !== "all" || jf || jt || q || teacher !== "all" || stay !== "all") && (
           <Btn
             size="sm"

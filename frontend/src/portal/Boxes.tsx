@@ -17,6 +17,7 @@ import {
 } from "./db";
 import { boxesToCsv, downloadText, rowsFromText, sampleCsv, type ImportRow } from "./boxIO";
 import { Badge, Btn, Empty, KV, Modal, Panel, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
+import { DateInput } from "../DateInput";
 
 const tone = (s: string): Tone => (s === "Approved" ? "sage" : s === "Declined" ? "clay" : "gold");
 
@@ -57,14 +58,14 @@ function RequestDetail({ r, who, onClose }: { r: SadqaRequest; who: string; onCl
   );
 }
 
-function BoxForm({ init, who, onClose }: { init: SadqaBox | null; who: string; onClose: () => void }) {
+function BoxForm({ init, who, areas, onClose }: { init: SadqaBox | null; who: string; areas: string[]; onClose: () => void }) {
   const [f, setF] = useState({
-    holderName: init?.holderName ?? "", mobile: init?.mobile ?? "", place: init?.place ?? "Home", address: init?.address ?? "", issuedOn: init?.issuedOn ?? todayStr(),
+    holderName: init?.holderName ?? "", mobile: init?.mobile ?? "", place: init?.place ?? "Home", area: init?.area ?? "", address: init?.address ?? "", issuedOn: init?.issuedOn ?? todayStr(),
     frequency: init?.frequency ?? "Every month", status: init?.status ?? "Active", notes: init?.notes ?? "", serial: init?.serial ?? "",
   });
   const save = () => {
     if (!f.holderName.trim()) return toast("Enter the holder's name", "warn");
-    saveBox({ id: init?.id, serial: f.serial.trim() || undefined, requestNo: init?.requestNo ?? "", holderName: f.holderName.trim(), mobile: f.mobile, place: f.place, address: f.address.trim(), issuedOn: f.issuedOn, frequency: f.frequency, status: f.status as SadqaBox["status"], notes: f.notes.trim() }, who);
+    saveBox({ id: init?.id, serial: f.serial.trim() || undefined, requestNo: init?.requestNo ?? "", holderName: f.holderName.trim(), mobile: f.mobile, place: f.place, area: f.area.trim(), address: f.address.trim(), issuedOn: f.issuedOn, frequency: f.frequency, status: f.status as SadqaBox["status"], notes: f.notes.trim() }, who);
     toast("Box saved");
     onClose();
   };
@@ -75,8 +76,12 @@ function BoxForm({ init, who, onClose }: { init: SadqaBox | null; who: string; o
         <Field label="Mobile"><input className="field" inputMode="numeric" maxLength={10} value={f.mobile} onChange={(e) => setF({ ...f, mobile: e.target.value.replace(/\D/g, "") })} /></Field>
         <Field label="Place (home / shop / masjid)"><input className="field" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></Field>
         <Field label="Serial no. (auto if empty)"><input className="field" value={f.serial} onChange={(e) => setF({ ...f, serial: e.target.value })} placeholder="SB-001" /></Field>
+        <Field label="Area / locality (used to filter & sort the register)" className="sm:col-span-2">
+          <input className="field" list="box-area-options" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} placeholder="e.g. Mangal Bazar" />
+          <datalist id="box-area-options">{areas.map((a) => <option key={a} value={a} />)}</datalist>
+        </Field>
         <Field label="Address" className="sm:col-span-2"><input className="field" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
-        <Field label="Issued on"><input type="date" className="field" value={f.issuedOn} onChange={(e) => setF({ ...f, issuedOn: e.target.value })} /></Field>
+        <Field label="Issued on"><DateInput className="field" value={f.issuedOn} onChange={(e) => setF({ ...f, issuedOn: e.target.value })} /></Field>
         <Field label="Collection schedule"><input className="field" value={f.frequency} onChange={(e) => setF({ ...f, frequency: e.target.value })} /></Field>
         <Field label="Status" group className="sm:col-span-2"><Toggle options={["Active", "Returned", "Lost"]} value={f.status} onChange={(v) => setF({ ...f, status: v as SadqaBox["status"] })} /></Field>
         <Field label="Notes" className="sm:col-span-2"><input className="field" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
@@ -200,7 +205,7 @@ function CollectForm({ box, who, onClose }: { box: SadqaBox; who: string; onClos
     <Modal title={`Record collection — ${box.serial}`} onClose={onClose} footer={<><Btn variant="line" onClick={onClose}>Cancel</Btn><Btn onClick={save}>Save collection</Btn></>}>
       <p className="mb-4 text-sm text-muted">{box.holderName} · {box.place} · {box.address || "—"}</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Date"><input type="date" className="field" value={f.date} max={todayStr()} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+        <Field label="Date"><DateInput className="field" value={f.date} max={todayStr()} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         <Field label="Amount (₹)" required><input className="field" inputMode="numeric" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/\D/g, "") })} /></Field>
         <Field label="Collected by"><input className="field" value={f.collectedBy} onChange={(e) => setF({ ...f, collectedBy: e.target.value })} /></Field>
         <Field label="Notes"><input className="field" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
@@ -208,6 +213,22 @@ function CollectForm({ box, who, onClose }: { box: SadqaBox; who: string; onClos
     </Modal>
   );
 }
+
+/* ---------------- register: area filter + sort ---------------- */
+type SortKey = "serial" | "area" | "holder" | "status" | "collected" | "last" | "issued";
+const SORTS: { id: SortKey; label: string }[] = [
+  { id: "serial", label: "Serial no." },
+  { id: "area", label: "Area" },
+  { id: "holder", label: "Holder name" },
+  { id: "status", label: "Status (Active / Returned / Lost)" },
+  { id: "collected", label: "Total collected" },
+  { id: "last", label: "Last collection" },
+  { id: "issued", label: "Issued date" },
+];
+const STATUS_RANK: Record<SadqaBox["status"], number> = { Active: 0, Returned: 1, Lost: 2 };
+/** "SB-2" before "SB-10", case-insensitive */
+const natural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+const areaKey = (b: SadqaBox) => (b.area ?? "").trim().toLowerCase();
 
 export default function Boxes({ who }: PageProps) {
   const s = useDb();
@@ -222,10 +243,21 @@ export default function Boxes({ who }: PageProps) {
   const [cf, setCf] = useState("");
   const [ct, setCt] = useState("");
   const [rq, setRq] = useState("");
+  const [areaQ, setAreaQ] = useState(""); // register: text typed in the area box (matches any part of the area, any case)
+  const [noArea, setNoArea] = useState(false); // register: only boxes that have no area yet
+  const [statusF, setStatusF] = useState("all");
+  const [sortKey, setSortKey] = useState<SortKey>("serial"); // serial-wise by default
+  const [sortDesc, setSortDesc] = useState(false);
 
   const cnt = (st: string) => s.requests.filter((r) => r.status === st).length;
   const reqs = s.requests.filter((r) => rf === "All" || r.status === rf);
-  const total = (id: string) => s.collections.filter((c) => c.boxId === id).reduce((a, c) => a + c.amount, 0);
+  const totals = new Map<string, number>();
+  const lastOn = new Map<string, string>();
+  s.collections.forEach((c) => {
+    totals.set(c.boxId, (totals.get(c.boxId) ?? 0) + c.amount);
+    if (c.date > (lastOn.get(c.boxId) ?? "")) lastOn.set(c.boxId, c.date);
+  });
+  const total = (id: string) => totals.get(id) ?? 0;
   const grand = s.collections.reduce((a, c) => a + c.amount, 0);
   const ym = todayStr().slice(0, 7);
   const month = s.collections.filter((c) => c.date.startsWith(ym)).reduce((a, c) => a + c.amount, 0);
@@ -252,7 +284,49 @@ export default function Boxes({ who }: PageProps) {
   });
   const holderTotals = Array.from(holderMap.values()).sort((a, b) => b.total - a.total);
   const rql = rq.trim().toLowerCase();
-  const boxesShown = s.boxes.filter((b) => !rql || `${b.serial} ${b.holderName} ${b.mobile} ${b.place} ${b.address}`.toLowerCase().includes(rql));
+  // areas that exist in the register (grouped without caring about capital letters), with how many boxes each has
+  const areaMap = new Map<string, { label: string; n: number }>();
+  s.boxes.forEach((b) => {
+    const k = areaKey(b);
+    if (!k) return;
+    const g = areaMap.get(k) ?? { label: b.area.trim(), n: 0 };
+    g.n += 1;
+    areaMap.set(k, g);
+  });
+  const areaList = Array.from(areaMap.entries()).sort((a, b) => natural(a[1].label, b[1].label));
+  const noAreaCount = s.boxes.filter((b) => !areaKey(b)).length;
+  const aq = areaQ.trim().toLowerCase();
+  const dir = sortDesc ? -1 : 1;
+  const cmpBy = (a: SadqaBox, b: SadqaBox): number => {
+    switch (sortKey) {
+      case "area": {
+        // boxes without an area always go to the bottom
+        const x = areaKey(a), y = areaKey(b);
+        if (!x !== !y) return x ? -1 : 1;
+        return dir * natural(x, y);
+      }
+      case "holder": return dir * natural(a.holderName, b.holderName);
+      case "status": return dir * (STATUS_RANK[a.status] - STATUS_RANK[b.status]);
+      case "collected": return dir * (total(a.id) - total(b.id));
+      case "last": {
+        // boxes never collected always go to the bottom
+        const x = lastOn.get(a.id) ?? "", y = lastOn.get(b.id) ?? "";
+        if (!x !== !y) return x ? -1 : 1;
+        return dir * x.localeCompare(y);
+      }
+      case "issued": return dir * (a.issuedOn ?? "").localeCompare(b.issuedOn ?? "");
+      default: return dir * natural(a.serial, b.serial);
+    }
+  };
+  const boxesShown = s.boxes
+    .filter(
+      (b) =>
+        (noArea ? !areaKey(b) : !aq || areaKey(b).includes(aq)) &&
+        (statusF === "all" || b.status === statusF) &&
+        (!rql || `${b.serial} ${b.holderName} ${b.mobile} ${b.place} ${b.area ?? ""} ${b.address}`.toLowerCase().includes(rql))
+    )
+    .sort((a, b) => cmpBy(a, b) || natural(a.serial, b.serial));
+  const filtersOn = !!aq || noArea || statusF !== "all" || sortKey !== "serial" || sortDesc || !!rql;
   const cur = s.requests.find((r) => r.no === open) ?? null;
 
   return (
@@ -299,23 +373,42 @@ export default function Boxes({ who }: PageProps) {
               <input className="field !w-full sm:!w-72" value={rq} onChange={(e) => setRq(e.target.value)} placeholder="Find by holder name, serial, mobile, place…" />
               <div className="flex flex-wrap gap-2">
                 <Btn variant="line" onClick={() => setImporting(true)}>Import file</Btn>
-                <Btn variant="line" disabled={!boxesShown.length} onClick={() => downloadText(`sadqa-boxes-${todayStr()}.csv`, boxesToCsv(boxesShown, total, (id) => s.collections.filter((c) => c.boxId === id).map((c) => c.date).sort().pop() ?? ""))}>Download ({boxesShown.length})</Btn>
+                <Btn variant="line" disabled={!boxesShown.length} onClick={() => downloadText(`sadqa-boxes-${todayStr()}.csv`, boxesToCsv(boxesShown, total, (id) => lastOn.get(id) ?? ""))}>Download ({boxesShown.length})</Btn>
                 <Btn onClick={() => setForm("new")}>+ Add box</Btn>
               </div>
             </div>
+            <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
+              <input className="field !w-full sm:!w-56" list="register-area-options" value={areaQ} disabled={noArea} onChange={(e) => setAreaQ(e.target.value)} placeholder="Type or pick an area…" aria-label="Search by area" />
+              <datalist id="register-area-options">{areaList.map(([k, g]) => <option key={k} value={g.label} label={`${g.n} box${g.n === 1 ? "" : "es"}`} />)}</datalist>
+              {noAreaCount > 0 && <Btn size="sm" variant={noArea ? "solid" : "line"} onClick={() => setNoArea((v) => !v)}>No area ({noAreaCount})</Btn>}
+              <select className="field !w-auto" value={statusF} onChange={(e) => setStatusF(e.target.value)} aria-label="Filter by status">
+                <option value="all">Any status</option>
+                <option value="Active">Active</option>
+                <option value="Returned">Returned</option>
+                <option value="Lost">Lost</option>
+              </select>
+              <span className="ml-auto text-xs uppercase tracking-[0.16em] text-muted">Sort</span>
+              <select className="field !w-auto" value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)} aria-label="Sort the register by">
+                {SORTS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+              </select>
+              <Btn size="sm" variant="line" onClick={() => setSortDesc((d) => !d)} aria-label={sortDesc ? "Descending — click for ascending" : "Ascending — click for descending"}>{sortDesc ? "▼ Descending" : "▲ Ascending"}</Btn>
+              {filtersOn && <Btn size="sm" variant="ghost" onClick={() => { setAreaQ(""); setNoArea(false); setStatusF("all"); setSortKey("serial"); setSortDesc(false); setRq(""); }}>Reset</Btn>}
+              <span className="w-full text-xs text-muted sm:w-auto">Showing {boxesShown.length} of {s.boxes.length}</span>
+            </div>
             {s.boxes.length === 0 ? <Empty text="The register is empty. Use “Import file” to load your existing sheet, or approve a request to add boxes automatically." /> : (
-              <TableWrap min={880}>
-                <thead><tr><th className={th}>Serial</th><th className={th}>Holder</th><th className={th}>Place</th><th className={th}>Issued</th><th className={th}>Collected</th><th className={th}>Last</th><th className={th}>Status</th><th className={th} /></tr></thead>
+              boxesShown.length === 0 ? <Empty text="No boxes match these filters." /> : <TableWrap min={960}>
+                <thead><tr><th className={th}>Serial</th><th className={th}>Holder</th><th className={th}>Area</th><th className={th}>Place</th><th className={th}>Issued</th><th className={th}>Collected</th><th className={th}>Last</th><th className={th}>Status</th><th className={th} /></tr></thead>
                 <tbody>
                   {boxesShown.map((b) => {
-                    const last = s.collections.filter((c) => c.boxId === b.id).sort((x, y) => y.date.localeCompare(x.date))[0];
+                    const last = lastOn.get(b.id);
                     return (
                       <tr key={b.id} className="transition hover:bg-cream/50">
                         <td className={`${td} font-medium`}>{b.serial}</td>
                         <td className={td}><p className="font-medium">{b.holderName}</p><p className="text-xs text-muted">{b.mobile}</p></td>
+                        <td className={td}>{b.area?.trim() ? b.area : <span className="text-muted">—</span>}</td>
                         <td className={td}>{b.place}<p className="max-w-[200px] truncate text-xs text-muted">{b.address}</p></td>
                         <td className={td}>{fmtD(b.issuedOn)}</td><td className={`${td} font-medium`}>{money(total(b.id))}</td>
-                        <td className={`${td} text-muted`}>{last ? fmtD(last.date) : "—"}</td>
+                        <td className={`${td} text-muted`}>{last ? fmtD(last) : "—"}</td>
                         <td className={td}><Badge tone={b.status === "Active" ? "sage" : b.status === "Lost" ? "clay" : "muted"}>{b.status}</Badge></td>
                         <td className={`${td} text-right`}><div className="flex justify-end gap-2">
                           {b.status === "Active" && <Btn size="sm" onClick={() => setCollect(b)}>Collect</Btn>}
@@ -338,9 +431,9 @@ export default function Boxes({ who }: PageProps) {
                 <option value="all">All boxes</option>
                 {s.boxes.map((b) => <option key={b.id} value={b.id}>{b.serial} — {b.holderName}</option>)}
               </select>
-              <input type="date" className="field !w-auto" value={cf} onChange={(e) => setCf(e.target.value)} />
+              <DateInput className="field !w-auto" value={cf} onChange={(e) => setCf(e.target.value)} />
               <span className="text-muted">to</span>
-              <input type="date" className="field !w-auto" value={ct} min={cf} onChange={(e) => setCt(e.target.value)} />
+              <DateInput className="field !w-auto" value={ct} min={cf} onChange={(e) => setCt(e.target.value)} />
               {(cq || cf || ct || boxFilter !== "all") && (
                 <Btn size="sm" variant="line" onClick={() => { setCq(""); setCf(""); setCt(""); setBoxFilter("all"); }}>Clear</Btn>
               )}
@@ -377,7 +470,7 @@ export default function Boxes({ who }: PageProps) {
       </Panel>
 
       {cur && <RequestDetail key={cur.no} r={cur} who={who} onClose={() => setOpen(null)} />}
-      {form && <BoxForm key={form === "new" ? "n" : form.id} init={form === "new" ? null : form} who={who} onClose={() => setForm(null)} />}
+      {form && <BoxForm key={form === "new" ? "n" : form.id} init={form === "new" ? null : form} who={who} areas={areaList.map(([, g]) => g.label)} onClose={() => setForm(null)} />}
       {importing && <ImportForm who={who} existing={s.boxes} onClose={() => setImporting(false)} />}
       {collect && <CollectForm box={collect} who={who} onClose={() => setCollect(null)} />}
     </div>

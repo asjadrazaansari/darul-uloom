@@ -26,6 +26,7 @@ import { buildCsv, downloadText } from "./boxIO";
 import { IdCardDialog, teacherToId } from "./IdCard";
 import { Avatar, Badge, Btn, Empty, Modal, Panel, Stat, TableWrap, td, th, toast } from "./ui";
 import { FileViewer } from "./viewer";
+import { DateInput } from "../DateInput";
 
 type Form = {
   name: string;
@@ -171,7 +172,7 @@ function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string
             </datalist>
           </Field>
           <Field label="Date of birth">
-            <input type="date" className="field" max={todayStr()} value={f.dob} onChange={(e) => set("dob", e.target.value)} />
+            <DateInput className="field" max={todayStr()} value={f.dob} onChange={(e) => set("dob", e.target.value)} />
           </Field>
           <Field label="Aadhaar number">
             <input className="field" inputMode="numeric" maxLength={12} value={f.aadhaar} onChange={(e) => set("aadhaar", e.target.value.replace(/\D/g, ""))} placeholder="12 digits" />
@@ -192,7 +193,7 @@ function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string
             <input className="field" value={f.qualification} onChange={(e) => set("qualification", e.target.value)} />
           </Field>
           <Field label="Joined on">
-            <input type="date" className="field" value={f.joinedAt} onChange={(e) => set("joinedAt", e.target.value)} />
+            <DateInput className="field" value={f.joinedAt} onChange={(e) => set("joinedAt", e.target.value)} />
           </Field>
           <Field label="Monthly salary (₹)">
             <input className="field" inputMode="numeric" value={f.salary} onChange={(e) => set("salary", e.target.value.replace(/\D/g, ""))} placeholder="e.g. 18000" />

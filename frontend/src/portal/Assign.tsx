@@ -14,6 +14,7 @@ import {
   type PageProps,
 } from "./db";
 import { buildCsv, downloadText } from "./boxIO";
+import SubjectsPanel from "./SubjectsPanel";
 import { Avatar, Badge, Btn, Empty, Panel, SearchBox, Seg, TableWrap, td, th, toast } from "./ui";
 
 export default function Assign({ who }: PageProps) {
@@ -165,7 +166,7 @@ export default function Assign({ who }: PageProps) {
 
       <Panel flush>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-          <Seg value={tab} onChange={setTab} items={[{ id: "assign", label: "Assign & reassign" }, { id: "history", label: "History", count: s.assignments.length }]} />
+          <Seg value={tab} onChange={setTab} items={[{ id: "assign", label: "Assign & reassign" }, { id: "subjects", label: "Subjects", count: s.enrollments.length || undefined }, { id: "history", label: "History", count: s.assignments.length }]} />
           {tab === "assign" && (
             <div className="flex flex-wrap items-center gap-2">
               <Btn variant="line" onClick={downloadAssigned} disabled={!assignedList.length}>
@@ -299,6 +300,8 @@ export default function Assign({ who }: PageProps) {
             )}
           </div>
         )}
+
+        {tab === "subjects" && <SubjectsPanel who={who} />}
 
         {tab === "history" &&
           (s.assignments.length === 0 ? (

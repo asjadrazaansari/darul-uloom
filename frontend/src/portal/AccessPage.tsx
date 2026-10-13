@@ -3,6 +3,7 @@ import { Check, Field } from "../forms/ui";
 import { SERVER, api, errorText } from "../api/client";
 import { fmtDT, useDb } from "./db";
 import { Badge, Btn, Empty, Modal, Panel, Seg, toast } from "./ui";
+import { DateTimeInput } from "../DateInput";
 
 type Mod = { key: string; label: string };
 type Grant = {
@@ -37,6 +38,7 @@ const DURATIONS: { id: string; label: string; hours?: number }[] = [
 const PRESETS: { label: string; keys: string[] }[] = [
   { label: "Admissions", keys: ["applications", "students", "assign", "hostel", "attendance", "studentLeaves"] },
   { label: "Accounts", keys: ["reports", "finance", "payroll", "donations", "boxes", "mess"] },
+  { label: "Madarsa office", keys: ["supportStaff", "docs", "gallery", "dawatRecord"] },
 ];
 
 const timeLeft = (iso: string | null): string => {
@@ -51,7 +53,7 @@ const timeLeft = (iso: string | null): string => {
   return `${Math.round(h / 24)} days left`;
 };
 
-/** "YYYY-MM-DDTHH:mm" for <input type="datetime-local"> */
+/** "YYYY-MM-DDTHH:mm" for <DateTimeInput > */
 const localInput = (d: Date) => {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
@@ -73,9 +75,7 @@ function DurationPicker({ dur, setDur, custom, setCustom }: { dur: string; setDu
     <div className="space-y-3">
       <Seg value={dur} onChange={setDur} items={DURATIONS.map((d) => ({ id: d.id, label: d.label }))} />
       {dur === "custom" && (
-        <input
-          type="datetime-local"
-          className="field !w-full sm:!w-72"
+        <DateTimeInput className="field !w-full sm:!w-72"
           min={localInput(new Date())}
           value={custom}
           onChange={(e) => setCustom(e.target.value)}

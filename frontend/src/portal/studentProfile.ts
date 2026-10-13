@@ -15,7 +15,7 @@ export async function loadStudentProfile(st: Student): Promise<Profile> {
   return (await api<Profile>("GET", `/api/admin/students/${n}/profile`)) ?? {};
 }
 
-export const CERTS = ["Hifz", "Alimiyat", "Fazilat", "Iftaa"];
+export const CERTS = ["Hifz", "Alimiyat"];
 export const YEARS = Array.from({ length: 17 }, (_, i) => String(new Date().getFullYear() - i));
 
 export const certList = (p: Profile): string[] => (p.certificates ? p.certificates.split(",").filter(Boolean) : []);

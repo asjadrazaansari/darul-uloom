@@ -5,7 +5,7 @@ import { useGalleryItems } from "../gallery";
 import {
   ACTIVITIES,
   ADMISSION_STEPS,
-  DOCUMENTS,
+  DOCUMENT_CHECKLIST,
   DOC_TAGS,
   FAQS,
   HERO_SLIDES,
@@ -70,7 +70,7 @@ export default function Home({ onNavigate }: { onNavigate: Navigate }) {
             </p>
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
               {[
-                ["Director General", ORG.secretary],
+                ["Contact Person", ORG.secretary],
                 ["Academic Session", ORG.session],
                 ["Campus", "Noori Colony, Kharpudi Road, Jalna"],
                 ["Motto", "العلم نور — Knowledge is Light"],
@@ -231,10 +231,10 @@ export default function Home({ onNavigate }: { onNavigate: Navigate }) {
             <Reveal variant="right" className="h-fit border border-line bg-paper p-7 md:p-9">
               <div className="flex items-center justify-between gap-4">
                 <p className="eyebrow">Documents Checklist</p>
-                <span className="text-[11px] uppercase tracking-[0.16em] text-muted">{DOCUMENTS.length} items</span>
+                <span className="text-[11px] uppercase tracking-[0.16em] text-muted">{DOCUMENT_CHECKLIST.length} items</span>
               </div>
               <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                {DOCUMENTS.map((d, i) => (
+                {DOCUMENT_CHECKLIST.map((d, i) => (
                   <li
                     key={d}
                     className="reveal in flex items-center gap-3 border-b border-line pb-3 text-sm text-ink"

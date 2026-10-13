@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { fmtD, money, ymd, useDb, type AdminPage, type PageProps } from "./db";
 import { Badge, Btn, Empty, Panel, Seg, Stat, TableWrap, td, th, type Tone } from "./ui";
+import { DateInput } from "../DateInput";
 
 type Hit = {
   key: string;
@@ -68,7 +69,7 @@ export default function Find({ go, query }: PageProps) {
         all.push({ key: `rq-${r.no}`, type: "Box request", title: r.name, sub: `${r.locationType} · ${r.city} · ${r.boxes} box(es) · ${r.mobile}`, ref: r.no, date: d, status: r.status === "Request Received" ? "To review" : r.status, tone: toneOf(r.status === "Request Received" ? "x" : r.status), page: "boxes" });
     });
 
-    const boxHits = s.boxes.filter((b) => ok(lc(b.serial, b.holderName, b.mobile, b.place, b.address, b.requestNo)) && inDate(b.issuedOn));
+    const boxHits = s.boxes.filter((b) => ok(lc(b.serial, b.holderName, b.mobile, b.place, b.area, b.address, b.requestNo)) && inDate(b.issuedOn));
     boxHits.forEach((b) => {
       const tot = s.collections.filter((c) => c.boxId === b.id).reduce((a, c) => a + c.amount, 0);
       all.push({ key: `bx-${b.id}`, type: "Sadqa box", title: b.holderName, sub: `${b.place} · ${b.address || "—"} · ${b.mobile}`, ref: b.serial, date: b.issuedOn, status: b.status, tone: toneOf(b.status), amount: tot, page: "boxes" });
@@ -114,9 +115,9 @@ export default function Find({ go, query }: PageProps) {
           <Seg value={type} onChange={setType} items={TYPES.map((x) => ({ ...x, count: x.id !== "all" && active ? counts[x.id] : undefined }))} />
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
             <span className="text-[11px] uppercase tracking-[0.16em]">Date</span>
-            <input type="date" className="field !w-auto" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <DateInput className="field !w-auto" value={from} onChange={(e) => setFrom(e.target.value)} />
             <span>to</span>
-            <input type="date" className="field !w-auto" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+            <DateInput className="field !w-auto" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
             <span className="text-xs">(joined / submitted / pledged / issued date)</span>
           </div>
         </div>

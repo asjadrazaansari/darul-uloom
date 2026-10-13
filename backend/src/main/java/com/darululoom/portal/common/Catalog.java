@@ -8,7 +8,7 @@ public final class Catalog {
     private Catalog() {}
 
     public static final List<String> PROGRAMMES = List.of(
-        "Nazra Quran", "Hifz e Quran", "Alimiyat");
+        "Nazra Quran", "Hifz e Quran", "Qirat e Quran", "Alimiyat");
 
     /** Labels of the admission documents (the student photograph is uploaded separately as "photo"). */
     public static final String STUDENT_AADHAAR = "Student Aadhaar";
@@ -36,4 +36,7 @@ public final class Catalog {
 
     public static final List<String> TEACHER_REQUIRED_DOCUMENTS = List.of(
         "Aadhaar Card", "PAN Card", "Educational Certificates", "Photograph");
+
+    /** Subjects taught in the madarsa. A student can study several of them (each with its own teacher) and has attendance for each. */
+    public static final List<String> SUBJECTS = List.of("Hindi", "English", "Math", "Marathi", "Science", "Computer");
 }

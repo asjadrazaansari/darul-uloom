@@ -3,8 +3,9 @@ import { PageHeader, Reveal, SectionHead, Star } from "../components";
 import { Logo } from "../logos";
 import { IMG, ORG, type Navigate } from "../content";
 
-const MAP_SRC =
-  "https://maps.google.com/maps?q=Kharpudi%20Road%2C%20Jalna%2C%20Maharashtra%20431203&z=14&output=embed";
+/** exact Google Maps pin of the Darul Uloom (19.8278351, 75.9315401) */
+const MAP_SRC = "https://maps.google.com/maps?q=19.8278351,75.9315401&hl=en&z=17&output=embed";
+const MAP_LINK = "https://maps.app.goo.gl/oof8sM3rdNyov74N9";
 
 export default function Contact({ onNavigate }: { onNavigate: Navigate }) {
   const [sent, setSent] = useState(false);
@@ -19,7 +20,7 @@ export default function Contact({ onNavigate }: { onNavigate: Navigate }) {
     ["Phone", ORG.phone],
     ["Email", ORG.email],
     ["Website", ORG.website],
-    ["Director General", ORG.secretary],
+    ["Contact Person", ORG.secretary],
   ];
 
   return (
@@ -143,6 +144,16 @@ export default function Contact({ onNavigate }: { onNavigate: Navigate }) {
             referrerPolicy="no-referrer-when-downgrade"
           />
         </Reveal>
+        <div className="mt-5 text-center">
+          <a
+            href={MAP_LINK}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block border border-sage px-6 py-3 text-[11px] uppercase tracking-[0.2em] text-sage-deep transition hover:bg-sage hover:text-paper"
+          >
+            Open in Google Maps
+          </a>
+        </div>
       </section>
 
       <section className="px-5 py-24 lg:px-8">

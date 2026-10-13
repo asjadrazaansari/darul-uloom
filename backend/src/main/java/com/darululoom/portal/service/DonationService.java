@@ -7,8 +7,10 @@ import com.darululoom.portal.common.ApiException;
 import com.darululoom.portal.common.Enums.DonationStatus;
 import com.darululoom.portal.domain.Donation;
 import com.darululoom.portal.dto.Dtos.DonationForm;
+import com.darululoom.portal.dto.Dtos.OfflineDonationForm;
 import com.darululoom.portal.dto.Dtos.ReceiveRequest;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.Year;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +48,32 @@ public class DonationService {
         d.setEsaal(f.esaal());
         d.setNote(f.note());
         log.log("Website", "New donation pledge " + d.getReferenceNo() + " — ₹ " + d.getAmount().toPlainString() + " (" + d.getPurpose() + ")");
+        return donations.save(d);
+    }
+
+    /** The office records a donation that was handed over in person: it is RECEIVED at once and counts as collection. */
+    @Transactional
+    public Donation addOffline(OfflineDonationForm f, String actor) {
+        if (f.date().isAfter(LocalDate.now())) throw ApiException.bad("Donation date cannot be in the future");
+        Donation d = new Donation();
+        d.setReferenceNo("DON-" + Year.now().getValue() + "-" + pad(seq.next("DON"), 6));
+        d.setCreatedAt(f.date().equals(LocalDate.now()) ? LocalDateTime.now() : f.date().atTime(12, 0));
+        d.setStatus(DonationStatus.RECEIVED);
+        d.setPurpose(f.purpose().trim());
+        d.setPurposeUrdu(f.purposeUrdu());
+        d.setAmount(f.amount());
+        d.setReceivedAt(f.date());
+        d.setReceivedAmount(f.amount());
+        d.setMode(f.mode());
+        d.setReceiptRef(f.ref());
+        d.setName(f.name().trim());
+        d.setMobile(nz(f.mobile()));
+        d.setEmail(f.email());
+        d.setCity(nz(f.city()).trim());
+        d.setAnonymous(f.anonymous());
+        d.setEsaal(f.esaal());
+        d.setNote(f.note());
+        log.log(actor, "Offline donation " + d.getReferenceNo() + " recorded — ₹ " + d.getAmount().toPlainString() + " (" + d.getPurpose() + ", " + d.getMode() + ")");
         return donations.save(d);
     }
 

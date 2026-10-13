@@ -60,10 +60,11 @@ export default function Settings({ who }: PageProps) {
   const download = () => {
     const blob = new Blob([exportAll()], { type: "application/json" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(blob);
+    a.href = url;
     a.download = `darul-uloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000); // free the blob once the browser has started the download
     toast("Backup downloaded");
   };
 

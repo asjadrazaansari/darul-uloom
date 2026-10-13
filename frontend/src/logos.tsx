@@ -195,7 +195,7 @@ const RIBS = Array.from({ length: 11 }, (_, i) => {
 });
 const WIN_TOP = Array.from({ length: 12 }, (_, i) => 137 + i * 11);
 const WIN_LOW = Array.from({ length: 14 }, (_, i) => 132 + i * 10);
-const DU_WORDS = ["دارالعلوم", "رضویہ", "لطیفیہ", "مصباح", "العلوم"];
+const DU_WORDS = ["دارالعلوم", "رضويه", "لطيفه", "مصباح", "العلوم"];
 const DU_PLACED = wordsOnArc(DU_WORDS, 200, 187, 119, 32, 148, 15, 0.46);
 
 function Laurel() {

@@ -20,6 +20,7 @@ import { Badge, Btn, Empty, Panel, Stat, toast } from "./ui";
 import { buildTx, sumTx } from "./ledger";
 import { loadSupportStaff, supportPaidIn, useSupportStaff } from "./supportStore";
 import { SERVER } from "../api/client";
+import { dayCounts } from "./attendanceStore";
 
 const LEVEL = { high: "clay", medium: "gold", info: "muted" } as const;
 const LABEL = { high: "Urgent", medium: "Attention", info: "Info" } as const;
@@ -45,9 +46,7 @@ export default function Dashboard({ who, go }: PageProps) {
   const todayMess = s.mess.filter((m) => m.date === t);
   const messEst = todayMess.reduce((a, m) => a + (m.actualCost || m.estCost), 0);
 
-  const att = { P: 0, A: 0, L: 0 };
-  const ids = new Set(act.map((x) => x.id));
-  s.attendance.filter((a) => a.date === t && ids.has(a.studentId)).forEach((a) => (att[a.status] += 1));
+  const att = dayCounts(s.attendance, t, act.map((x) => x.id));
   const marked = att.P + att.A + att.L;
 
   // the "load sample data" offer only makes sense in demo mode — never push sample rows into a real server

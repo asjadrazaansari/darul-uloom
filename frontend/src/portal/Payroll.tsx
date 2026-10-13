@@ -19,6 +19,7 @@ import {
   type Teacher,
 } from "./db";
 import { Badge, Btn, Empty, Modal, Panel, Stat, TableWrap, td, th, toast } from "./ui";
+import { DateInput } from "../DateInput";
 
 /* ------------------------------------------------------------------ */
 /*  Salary slip (also used by the teacher's own login)                 */
@@ -101,7 +102,7 @@ export function Payslip({ t, r }: { t: Teacher; r: SalaryRec }) {
         </div>
         <div>
           <div className="mx-auto h-px w-4/5 bg-ink/40" />
-          <p className="mt-2 text-ink">Director General — {ORG.secretary}</p>
+          <p className="mt-2 text-ink">{ORG.secretary}</p>
         </div>
       </div>
     </article>
@@ -228,7 +229,7 @@ function PayForm({ t, ym, rec, who, onClose }: { t: Teacher; ym: string; rec?: S
           <input className="field" inputMode="numeric" value={f.other} onChange={(e) => set("other", e.target.value)} />
         </Field>
         <Field label="Paid on">
-          <input type="date" className="field" value={f.paidOn} max={todayStr()} onChange={(e) => set("paidOn", e.target.value)} />
+          <DateInput className="field" value={f.paidOn} max={todayStr()} onChange={(e) => set("paidOn", e.target.value)} />
         </Field>
         <Field label="Reference / receipt no.">
           <input className="field" value={f.ref} onChange={(e) => set("ref", e.target.value)} />

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Counter, PageHeader, Reveal, SectionHead, Star } from "../components";
 import {
   ADMISSION_STEPS,
-  DOCUMENTS,
+  DOCUMENT_CHECKLIST,
   DOC_RULE_NOTE,
   DOC_TAGS,
   IMG,
@@ -100,7 +100,18 @@ export default function Admission({
         title="Admissions Open"
         urdu="درخواست داخلہ"
         sub={`Apply online to ${ORG.name}, Jalna and receive your acknowledgement slip instantly.`}
-      />
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setSlip(null);
+            window.setTimeout(() => document.getElementById("apply")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+          }}
+          className="inline-block bg-sage px-8 py-3.5 text-[12px] uppercase tracking-[0.22em] text-paper transition hover:bg-sage-deep"
+        >
+          Apply Now
+        </button>
+      </PageHeader>
 
       {slip ? (
         <SlipView app={slip} onNew={newApplication} />
@@ -112,7 +123,7 @@ export default function Admission({
               {[
                 { n: PROGRAMMES.length, s: "", l: "Programmes to choose from", plain: false },
                 { n: 7, s: "", l: "Simple form sections", plain: false },
-                { n: DOCUMENTS.length, s: "", l: "Documents to upload", plain: false },
+                { n: DOCUMENT_CHECKLIST.length, s: "", l: "Documents to upload", plain: false },
                 { n: 2026, s: "–27", l: "Academic session", plain: true },
               ].map((x, i) => (
                 <Reveal key={x.l} delay={i * 80} className="bg-paper p-8">
@@ -149,7 +160,7 @@ export default function Admission({
                 <p className="eyebrow">Documents Checklist</p>
                 <h3 className="mt-2 font-display text-3xl text-ink">Keep These Ready to Upload</h3>
                 <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                  {DOCUMENTS.map((d) => (
+                  {DOCUMENT_CHECKLIST.map((d) => (
                     <li key={d} className="flex items-center gap-3 border-b border-line pb-3 text-sm text-ink">
                       <span className="grid h-5 w-5 shrink-0 place-items-center bg-sage text-[10px] text-paper">✓</span>
                       <span className="flex-1">{d}</span>

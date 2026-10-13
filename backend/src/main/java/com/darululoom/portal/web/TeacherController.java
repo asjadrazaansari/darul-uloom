@@ -9,7 +9,11 @@ import com.darululoom.portal.domain.StoredFile;
 import com.darululoom.portal.domain.Teacher;
 import com.darululoom.portal.domain.TeacherDocument;
 import com.darululoom.portal.domain.TeacherLeave;
+import com.darululoom.portal.dto.Dtos.AttendanceDay;
 import com.darululoom.portal.dto.Dtos.AttendanceRequest;
+import com.darululoom.portal.dto.Dtos.SubjectAttendanceDay;
+import com.darululoom.portal.dto.Dtos.SubjectAttendanceRequest;
+import com.darululoom.portal.dto.Dtos.SubjectEnrollment;
 import com.darululoom.portal.dto.Dtos.LeaveBalance;
 import com.darululoom.portal.dto.Dtos.StudentLeaveRequest;
 import com.darululoom.portal.dto.Dtos.TeacherLeaveRequest;
@@ -20,6 +24,7 @@ import com.darululoom.portal.service.FileService;
 import com.darululoom.portal.service.LeaveService;
 import com.darululoom.portal.service.PayrollService;
 import com.darululoom.portal.service.StudentService;
+import com.darululoom.portal.service.SubjectService;
 import com.darululoom.portal.service.TeacherService;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
@@ -57,6 +62,7 @@ public class TeacherController {
     private final StudentService students;
     private final TeacherService teachers;
     private final AttendanceService attendance;
+    private final SubjectService subjects;
     private final LeaveService leaves;
     private final PayrollService payroll;
     private final FileService files;
@@ -120,6 +126,12 @@ public class TeacherController {
     @GetMapping("/attendance/range")
     public List<AttendanceRecord> attendanceRange(@RequestParam LocalDate from, @RequestParam LocalDate to) {
         return attendance.range(from, to, CurrentUser.get(), null);
+    }
+
+    /** Same as /attendance/range, but one compact record per day — much lighter. */
+    @GetMapping("/attendance/compact")
+    public List<AttendanceDay> attendanceCompact(@RequestParam LocalDate from, @RequestParam LocalDate to) {
+        return attendance.compactRange(from, to, CurrentUser.get(), null);
     }
 
     @GetMapping("/attendance/monthly")
@@ -199,5 +211,29 @@ public class TeacherController {
     @GetMapping("/salary")
     public List<SalaryRecord> salary() {
         return payroll.history(CurrentUser.get().teacherId());
+    }
+
+    /* ---------- subjects I teach ---------- */
+
+    /** The students I teach a subject to + which subject (their class teacher may be someone else). */
+    @GetMapping("/subjects")
+    public List<SubjectEnrollment> mySubjects() {
+        return subjects.mine(CurrentUser.get());
+    }
+
+    /** The students behind /subjects (same shape as /students, without the admin-only details). */
+    @GetMapping("/subject-students")
+    public List<Student> mySubjectStudents() {
+        return subjects.studentsOfMySubjects(CurrentUser.get()).stream().map(TeacherController::withoutDetails).toList();
+    }
+
+    @GetMapping("/attendance/subjects/compact")
+    public List<SubjectAttendanceDay> subjectAttendanceCompact(@RequestParam LocalDate from, @RequestParam LocalDate to) {
+        return subjects.compactRange(from, to, CurrentUser.get(), null);
+    }
+
+    @PostMapping("/attendance/subjects")
+    public Map<String, Integer> saveSubjectAttendance(@Valid @RequestBody SubjectAttendanceRequest r) {
+        return Map.of("saved", subjects.save(r, CurrentUser.get()));
     }
 }
