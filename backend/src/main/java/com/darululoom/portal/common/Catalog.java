@@ -38,5 +38,6 @@ public final class Catalog {
         "Aadhaar Card", "PAN Card", "Educational Certificates", "Photograph");
 
     /** Subjects taught in the madarsa. A student can study several of them (each with its own teacher) and has attendance for each. */
-    public static final List<String> SUBJECTS = List.of("Hindi", "English", "Math", "Marathi", "Science", "Computer");
+    public static final List<String> SUBJECTS = List.of("Hindi", "English", "Math", "Marathi", "Science", "Computer",
+        "Aalimiyat", "Hifz", "Qira'at", "Nazra");
 }

@@ -265,6 +265,10 @@ const fBox = (b: R): SadqaBox => ({
   frequency: str(b.frequency),
   status: cap(b.status) as SadqaBox["status"],
   notes: str(b.notes),
+  inspectedBy: str(b.inspectedBy),
+  boxPlace: str(b.boxPlace),
+  lastInspected: str(b.lastInspected),
+  condition: str(b.condition),
 });
 
 const fColl = (c: R): Collection => ({
@@ -603,7 +607,7 @@ const maintBody = (m: Maint) => ({
   notes: m.notes || null,
 });
 
-const boxBody = (b: SadqaBox) => ({
+const boxBody = (b: SadqaBox, existing = false) => ({
   holderName: b.holderName,
   mobile: b.mobile || "",
   place: b.place || null,
@@ -613,7 +617,11 @@ const boxBody = (b: SadqaBox) => ({
   frequency: b.frequency || null,
   status: up(b.status),
   notes: b.notes || null,
-  serial: b.serial && !/^SB-\d+$/i.test(b.serial) ? b.serial : null, // imported serials (e.g. BX-001) are kept; for SB-… the server numbers the boxes itself
+  inspectedBy: b.inspectedBy || null,
+  boxPlace: b.boxPlace || null,
+  lastInspected: b.lastInspected || null,
+  condition: b.condition || null,
+  serial: b.serial && (existing || !/^SB-\d+$/i.test(b.serial)) ? b.serial : null, // imported serials (e.g. BX-001) are kept; for SB-… the server numbers the boxes itself
 });
 
 export async function applyChanges(role: "admin" | "teacher", o: Core, n: Core): Promise<void> {
@@ -760,7 +768,7 @@ export async function applyChanges(role: "admin" | "teacher", o: Core, n: Core):
     /* Sadqa boxes and their collections */
     const dbx = diff(o.boxes, n.boxes);
     for (const b of dbx.created) await api("POST", "/api/admin/boxes", boxBody(b));
-    for (const { n: b } of dbx.changed) await api("PUT", `/api/admin/boxes/${b.id}`, boxBody(b));
+    for (const { n: b } of dbx.changed) await api("PUT", `/api/admin/boxes/${b.id}`, boxBody(b, true));
     const dco = diff(o.collections, n.collections);
     for (const c of dco.created) {
       await api("POST", "/api/admin/box-collections", {

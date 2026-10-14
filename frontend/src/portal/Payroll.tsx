@@ -102,7 +102,7 @@ export function Payslip({ t, r }: { t: Teacher; r: SalaryRec }) {
         </div>
         <div>
           <div className="mx-auto h-px w-4/5 bg-ink/40" />
-          <p className="mt-2 text-ink">{ORG.secretary}</p>
+          <p className="mt-2 text-ink">{ORG.directorGeneralLine}</p>
         </div>
       </div>
     </article>

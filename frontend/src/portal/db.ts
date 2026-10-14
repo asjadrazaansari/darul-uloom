@@ -202,7 +202,20 @@ export type SadqaBox = {
   frequency: string;
   status: "Active" | "Returned" | "Lost";
   notes: string;
+  /** who inspected the box last */
+  inspectedBy?: string;
+  /** where the box is kept (e.g. Office, Counter, Shelf) */
+  boxPlace?: string;
+  /** date of the last inspection (ISO yyyy-mm-dd) */
+  lastInspected?: string;
+  /** condition of the box — one of BOX_CONDITIONS */
+  condition?: string;
 };
+export const BOX_CONDITIONS = ["Excellent", "Good", "Fair", "Needs repair", "Damaged"];
+/** suggestions for the editable box fields — anything else can be typed, and every value already used in the register is offered too */
+export const BOX_PLACES = ["Home", "Shop", "Masjid", "Office", "Madrasa", "Hotel", "Clinic"];
+export const BOX_SCHEDULES = ["Every month", "Every 2 months", "Every 3 months", "Every 6 months", "Every year", "Ramzan only", "When full"];
+export const BOX_SPOTS = ["Office", "Counter", "Shelf", "Entrance", "Prayer hall", "Reception"];
 export type BoxInput = Omit<SadqaBox, "id" | "serial"> & { id?: string; serial?: string };
 
 export type Collection = { id: string; boxId: string; date: string; amount: number; collectedBy: string; notes: string };
@@ -215,7 +228,7 @@ export type Settings = { adminUser: string; adminPassHash: string; alertDays: nu
  * "Math" keeps its old spelling so students already enrolled in it stay matched. The server keeps the same list (Catalog.SUBJECTS).
  * A student may study several, each with its own teacher.
  */
-export const SUBJECTS = ["Hindi", "English", "Math", "Marathi", "Science", "Computer"];
+export const SUBJECTS = ["Hindi", "English", "Math", "Marathi", "Science", "Computer", "Aalimiyat", "Hifz", "Qira'at", "Nazra"];
 
 /** "this student studies this subject with this teacher"; id = `${studentId}|${subject}` */
 export type Enrollment = { id: string; studentId: string; subject: string; teacherId: string };

@@ -38,7 +38,7 @@ public class ApplicationService {
 
     /** access to personal data is written to a separate AUDIT log line */
     private static final Logger AUDIT = LoggerFactory.getLogger("AUDIT");
-    private static final Set<String> CERTIFICATES = Set.of("Hifz", "Alimiyat", "Fazilat", "Iftaa");
+    private static final Set<String> CERTIFICATES = Set.of("Hifz", "Alimiyat", "Nazra", "Qira'at", "Fazilat", "Iftaa");
 
     private final AdmissionApplicationRepository apps;
     private final AdmissionDocumentRepository docs;

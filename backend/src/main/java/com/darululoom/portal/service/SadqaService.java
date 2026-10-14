@@ -120,7 +120,7 @@ public class SadqaService {
         String ql = nz(q).trim().toLowerCase();
         return boxes.findAllByOrderBySerialAsc().stream()
             .filter(b -> status == null || b.getStatus() == status)
-            .filter(b -> ql.isEmpty() || (b.getSerial() + " " + b.getHolderName() + " " + nz(b.getMobile()) + " " + nz(b.getPlace()) + " " + nz(b.getArea()) + " " + nz(b.getAddress())).toLowerCase().contains(ql))
+            .filter(b -> ql.isEmpty() || (b.getSerial() + " " + b.getHolderName() + " " + nz(b.getMobile()) + " " + nz(b.getPlace()) + " " + nz(b.getArea()) + " " + nz(b.getAddress()) + " " + nz(b.getBoxPlace()) + " " + nz(b.getInspectedBy()) + " " + nz(b.getCondition())).toLowerCase().contains(ql))
             .toList();
     }
 
@@ -131,6 +131,12 @@ public class SadqaService {
             String serial = blank(r.serial()) ? nextSerial() : r.serial().trim().toUpperCase();
             if (boxes.existsBySerial(serial)) throw ApiException.conflict("This serial number already exists");
             b.setSerial(serial);
+        } else if (!blank(r.serial())) {
+            String serial = r.serial().trim().toUpperCase();
+            if (!serial.equalsIgnoreCase(b.getSerial())) {
+                if (boxes.existsBySerial(serial)) throw ApiException.conflict("This serial number already exists");
+                b.setSerial(serial);
+            }
         }
         b.setHolderName(r.holderName().trim());
         b.setMobile(r.mobile());
@@ -141,6 +147,10 @@ public class SadqaService {
         b.setFrequency(r.frequency());
         b.setStatus(r.status() == null ? BoxStatus.ACTIVE : r.status());
         b.setNotes(r.notes());
+        b.setInspectedBy(blank(r.inspectedBy()) ? null : r.inspectedBy().trim());
+        b.setBoxPlace(blank(r.boxPlace()) ? null : r.boxPlace().trim());
+        b.setLastInspected(r.lastInspected());
+        b.setCondition(blank(r.condition()) ? null : r.condition().trim());
         log.log(actor, (id == null ? "Added" : "Updated") + " Sadqa Box " + b.getSerial() + " for " + b.getHolderName());
         return boxes.save(b);
     }

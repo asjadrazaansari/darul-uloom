@@ -41,7 +41,7 @@ const STEPS = [
   { key: "declaration", label: "Declarations", title: "Declarations" },
 ];
 
-const CERTS = ["Hifz", "Alimiyat"];
+const CERTS = ["Hifz", "Alimiyat", "Nazra", "Qira'at"];
 const YEARS = Array.from({ length: 17 }, (_, i) => String(2026 - i));
 
 import { SERVER, errorText } from "../api/client";

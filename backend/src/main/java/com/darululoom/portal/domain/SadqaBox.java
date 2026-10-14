@@ -58,6 +58,20 @@ public class SadqaBox {
     @Column(length = 300)
     private String notes;
 
+    /** who inspected the box last */
+    @Column(length = 120)
+    private String inspectedBy;
+
+    /** where the box is kept, e.g. Office */
+    @Column(length = 150)
+    private String boxPlace;
+
+    private LocalDate lastInspected;
+
+    /** Excellent / Good / Fair / Needs repair / Damaged */
+    @Column(name = "box_condition", length = 40)
+    private String condition;
+
     @JsonProperty("requestNo")
     public String requestNo() {
         return request == null ? null : request.getRequestNo();

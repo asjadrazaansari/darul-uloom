@@ -1,4 +1,4 @@
-import { todayStr, type BoxInput, type SadqaBox } from "./db";
+import { BOX_CONDITIONS, todayStr, type BoxInput, type SadqaBox } from "./db";
 
 /**
  * Import / export of the Sadqa Box register as a CSV file (opens and saves in Excel).
@@ -58,21 +58,21 @@ export function downloadText(name: string, text: string) {
 }
 
 /* ---------------- export ---------------- */
-export const EXPORT_HEAD = ["Box Number", "Holder Name", "Mobile", "Place", "Area", "Address", "Issued On", "Collection Schedule", "Status", "Notes", "Total Collected (Rs)", "Last Collection"];
+export const EXPORT_HEAD = ["Box Number", "Holder Name", "Mobile", "Place", "Area", "Address", "Issued On", "Collection Schedule", "Status", "Notes", "Who Inspected", "Box Place", "Last Inspected Date", "Condition", "Total Collected (Rs)", "Last Collection"];
 
 const dmy = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : iso);
 
 export function boxesToCsv(boxes: SadqaBox[], total: (id: string) => number, last: (id: string) => string): string {
   return buildCsv([
     EXPORT_HEAD,
-    ...boxes.map((b) => [b.serial, b.holderName, b.mobile, b.place, b.area, b.address, dmy(b.issuedOn), b.frequency, b.status, b.notes, total(b.id), dmy(last(b.id))]),
+    ...boxes.map((b) => [b.serial, b.holderName, b.mobile, b.place, b.area, b.address, dmy(b.issuedOn), b.frequency, b.status, b.notes, b.inspectedBy ?? "", b.boxPlace ?? "", dmy(b.lastInspected ?? ""), b.condition ?? "", total(b.id), dmy(last(b.id))]),
   ]);
 }
 
 export function sampleCsv(): string {
   return buildCsv([
-    EXPORT_HEAD.slice(0, 10),
-    ["BX-001", "Gulam Jilani Misbahi", "9423652786", "Shop", "Mangal Bazar", "Main Road, Jalna", "13/06/2026", "Every month", "Active", "Any note"],
+    EXPORT_HEAD.slice(0, 14),
+    ["BX-001", "Gulam Jilani Misbahi", "9423652786", "Shop", "Mangal Bazar", "Main Road, Jalna", "13/06/2026", "Every month", "Active", "Any note", "Sameer Shaikh", "Office", "13/06/2026", "Good"],
   ]);
 }
 
@@ -87,11 +87,11 @@ const ALIASES: Record<string, string[]> = {
   area: ["specificarea", "area"],
   address: ["completeaddress", "address"],
   date: ["assignmentdate", "issuedon", "issueddate", "issuedate", "date"],
-  staff: ["assignedstaffname", "staff", "staffname"],
+  staff: ["assignedstaffname", "staff", "staffname", "whoinspected", "inspectedby"],
   phone: ["primarycontactphone", "mobile", "phone", "mobileno", "contact"],
-  boxPlace: ["boxplace"],
+  boxPlace: ["boxplace", "boxlocation"],
   place: ["place"],
-  inspDate: ["lastinspectiondate"],
+  inspDate: ["lastinspectiondate", "lastinspecteddate", "lastinspected"],
   inspNotes: ["inspectionnotes"],
   condition: ["boxcondition", "condition"],
   status: ["status"],
@@ -168,12 +168,11 @@ export function rowsFromText(text: string): { rows: ImportRow[]; error?: string 
     const status: SadqaBox["status"] = st.includes("lost") ? "Lost" : st.includes("return") ? "Returned" : "Active";
 
     // Airtable-only columns have no field of their own — they are kept in the notes so nothing is lost
-    if (staff && staff !== holder) extra.push(`Staff: ${staff}`);
-    if (boxPlace && boxPlace !== place) extra.push(`Box place: ${boxPlace}`);
-    const insp = toIso(get(r, "inspDate"));
-    if (insp) extra.push(`Inspected: ${insp.split("-").reverse().join("/")}`);
-    const cond = get(r, "condition");
-    if (cond) extra.push(`Condition: ${cond}`);
+    const rawInsp = get(r, "inspDate");
+    const insp = toIso(rawInsp);
+    if (rawInsp && !insp) warnings.push(`last inspected date “${rawInsp}” not understood`);
+    const rawCond = get(r, "condition");
+    const cond = BOX_CONDITIONS.find((c) => c.toLowerCase() === rawCond.toLowerCase()) ?? (rawCond ? cut(rawCond, 40) : "");
     const inspNotes = get(r, "inspNotes");
     if (inspNotes && !/^no issues found/i.test(inspNotes)) extra.push(inspNotes);
     const notes = [get(r, "notes"), ...extra].filter(Boolean).join(" | ");
@@ -197,6 +196,10 @@ export function rowsFromText(text: string): { rows: ImportRow[]; error?: string 
         frequency: cut(get(r, "frequency") || "Every month", 40),
         status,
         notes: cut(notes, 300),
+        inspectedBy: cut(staff, 120),
+        boxPlace: cut(boxPlace, 150),
+        lastInspected: insp,
+        condition: cond,
       },
     });
   });

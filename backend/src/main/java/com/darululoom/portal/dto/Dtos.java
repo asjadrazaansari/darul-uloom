@@ -219,7 +219,9 @@ public final class Dtos {
         @NotBlank @Size(max = 120) String holderName, @Pattern(regexp = "^$|\\d{10}") String mobile,
         @Size(max = 150) String place, @Size(max = 400) String address, LocalDate issuedOn,
         @Size(max = 40) String frequency, BoxStatus status, @Size(max = 300) String notes, @Size(max = 30) String serial,
-        @Size(max = 150) String area) {}
+        @Size(max = 150) String area,
+        @Size(max = 120) String inspectedBy, @Size(max = 150) String boxPlace, LocalDate lastInspected,
+        @Size(max = 40) String condition) {}
 
     public record CollectionRequest(
         @NotNull Long boxId, @NotNull LocalDate date, @NotNull @DecimalMin("0.01") BigDecimal amount,

@@ -809,3 +809,26 @@ button {
     print-color-adjust: exact !important;
   }
 }
+
+/* ---------- urdu (right-to-left) admission form ---------- */
+/* letter-spacing / capitals break the joined Arabic script, so they are switched off in the Urdu form */
+.admission-ur,
+.admission-ur * {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+.admission-ur .stamp {
+  font-family: inherit;
+}
+@media print {
+  /* Nastaliq is tall: tighten it so the Urdu form fits the same two A4 pages as the English / Hindi one */
+  .print-portal .admission-ur {
+    zoom: 0.74;
+  }
+  .admission-sheet .terms-ur {
+    line-height: 1.6 !important;
+  }
+  .admission-ur .urdu {
+    line-height: 1.55;
+  }
+}

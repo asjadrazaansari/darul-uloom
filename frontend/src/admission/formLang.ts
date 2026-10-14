@@ -2,10 +2,10 @@
 export type FormLang = "en" | "ur" | "hi" | "enur";
 
 export const FORM_LANG_OPTIONS: { id: FormLang; label: string; hint: string }[] = [
-  { id: "ur", label: "اردو", hint: "Urdu" },
-  { id: "en", label: "English", hint: "English" },
+  { id: "enur", label: "English + اردو", hint: "Same as the online form — English form, Terms & Conditions in Urdu" },
+  { id: "ur", label: "اردو", hint: "Fully Urdu" },
+  { id: "en", label: "English", hint: "Fully English" },
   { id: "hi", label: "हिन्दी", hint: "Hindi" },
-  { id: "enur", label: "English + اردو", hint: "Everything in English, Terms & Conditions in Urdu" },
 ];
 
 const UR: Record<string, string> = {
@@ -27,7 +27,8 @@ const UR: Record<string, string> = {
   "Date of Birth": "تاریخِ پیدائش",
   "Age": "عمر",
   "Gender": "جنس",
-  "[    ] Male": "[    ] مرد     [    ] عورت",
+  "[    ] Male": "[    ] مرد",
+  "U-DISE No.": "یو ڈائس نمبر",
   "Contact Number": "رابطہ نمبر",
   "Email Address": "ای میل",
   "Paste passport size photo": "پاسپورٹ سائز تصویر چسپاں کریں",
@@ -57,6 +58,8 @@ const UR: Record<string, string> = {
   "Certificates Submitted": "جمع شدہ اسناد",
   "Hifz": "حفظ",
   "Alimiyat": "عالمیت",
+  "Nazra": "ناظرہ",
+  "Qira'at": "قراءت",
   "Modern Education": "عصری تعلیم",
   "Studied in Modern School?": "کیا عصری اسکول میں پڑھا ہے؟",
   "School Name": "اسکول کا نام",
@@ -122,7 +125,8 @@ const HI: Record<string, string> = {
   "Date of Birth": "जन्म तिथि",
   "Age": "आयु",
   "Gender": "लिंग",
-  "[    ] Male": "[    ] पुरुष     [    ] महिला",
+  "[    ] Male": "[    ] पुरुष",
+  "U-DISE No.": "यू-डायस नंबर",
   "Contact Number": "संपर्क नंबर",
   "Email Address": "ई-मेल",
   "Paste passport size photo": "पासपोर्ट साइज़ फोटो चिपकाएँ",
@@ -152,6 +156,8 @@ const HI: Record<string, string> = {
   "Certificates Submitted": "जमा किए गए प्रमाणपत्र",
   "Hifz": "हिफ़्ज़",
   "Alimiyat": "आलिमियत",
+  "Nazra": "नाज़रा",
+  "Qira'at": "क़िरात",
   "Modern Education": "आधुनिक शिक्षा",
   "Studied in Modern School?": "क्या आधुनिक स्कूल में पढ़ा है?",
   "School Name": "स्कूल का नाम",
@@ -197,6 +203,26 @@ const HI: Record<string, string> = {
   "This slip is an acknowledgement of application submission. It is not an admission confirmation.": "यह पर्ची आवेदन जमा होने की पावती है, प्रवेश की पुष्टि नहीं।",
   "Admission will be granted only after institutional review, verification of documents, and completion of the required process.": "प्रवेश संस्थागत समीक्षा, दस्तावेज़ों के सत्यापन और आवश्यक प्रक्रिया पूरी होने के बाद ही दिया जाएगा।"
 };
+
+/** Header / footer text of the blank form in each language (English and English+Urdu keep the English text). */
+export type OrgText = { name: string; trust: string; address: string; secretary: string };
+const ORG_UR: OrgText = {
+  name: "دارالعلوم رضویہ لطیفیہ مصباح العلوم",
+  trust: "اعلیٰ حضرت ایجوکیشنل اینڈ ویلفیئر سوسائٹی (ٹرسٹ)",
+  address: "کھرپڑی روڈ، جالنہ، مہاراشٹر، بھارت",
+  secretary: "حافظ رضوان",
+};
+const ORG_HI: OrgText = {
+  name: "दारुल उलूम रज़विया लतीफ़िया मिस्बाहुल उलूम",
+  trust: "आला हज़रत एजुकेशनल एंड वेलफ़ेयर सोसाइटी (ट्रस्ट)",
+  address: "खरपुड़ी रोड, जालना, महाराष्ट्र, भारत",
+  secretary: "हाफ़िज़ रिज़वान",
+};
+export function trOrg(lang: FormLang, en: OrgText): OrgText {
+  if (lang === "ur") return ORG_UR;
+  if (lang === "hi") return ORG_HI;
+  return en;
+}
 
 /** Translate a form label. English and English+Urdu keep the English text. */
 export function trLabel(lang: FormLang, s: string): string {

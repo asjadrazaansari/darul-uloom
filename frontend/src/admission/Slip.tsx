@@ -28,7 +28,7 @@ import {
   type Application,
 } from "./data";
 import { TermsBody, useTermsLang } from "./termsLang";
-import { trLabel, type FormLang } from "./formLang";
+import { trLabel, trOrg, type FormLang } from "./formLang";
 
 /** true while the blank (empty) admission form is being drawn — fields become write-in lines */
 const BlankCtx = createContext(false);
@@ -80,23 +80,28 @@ function Sub({ children, tone = "sage" }: { children: ReactNode; tone?: "sage" |
 }
 
 function Check({ on }: { on: boolean }) {
+  const blank = useContext(BlankCtx);
   return (
     <span
       className={`grid h-4 w-4 shrink-0 place-items-center text-[9px] ${
-        on ? "bg-sage text-paper" : "border border-line text-muted"
+        on ? "bg-sage text-paper" : blank ? "border border-ink/50 bg-paper" : "border border-line text-muted"
       }`}
     >
-      {on ? "✓" : "–"}
+      {on ? "✓" : blank ? "" : "–"}
     </span>
   );
 }
 
 const YN = "[    ] Yes     [    ] No";
+/** the online form accepts boys only (Gender = Male), so the blank form has the same single option in every language */
+const MF = "[    ] Male";
 
 export default function Slip({ app, blank = false, lang = "en" }: { app: Application; blank?: boolean; lang?: FormLang }) {
   const tr = (x: string) => (blank ? trLabel(lang, x) : x);
   const rtl = blank && lang === "ur";
   const dv = (x: string) => (blank ? "" : x);
+  // header + footer are identical to the online submission slip (English) in every language of the blank form
+  const org = trOrg("en", { name: ORG.name, trust: ORG.trust, address: ORG.addressShort, secretary: ORG.secretary });
   const prog = PROGRAMMES.find((p) => p.title === app.program);
   const siteUrl = `https://${ORG.website}`;
   const panSubmitted = !!(app.father.pan || app.mother.pan);
@@ -113,18 +118,24 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
   return (
     <BlankCtx.Provider value={blank}>
     <LangCtx.Provider value={blank ? lang : "en"}>
-    <article dir={rtl ? "rtl" : undefined} lang={blank && lang === "hi" ? "hi" : undefined} style={blank && lang === "hi" ? { fontFamily: '"Noto Sans Devanagari", "Nirmala UI", sans-serif' } : blank && lang === "ur" ? { fontFamily: "var(--font-urdu)", lineHeight: 1.9 } : undefined} className="admission-sheet relative mx-auto w-full max-w-[940px] overflow-hidden border border-line bg-paper text-ink shadow-[0_30px_80px_rgba(74,69,60,0.08)] print:max-w-none print:border-0 print:shadow-none">
+    <article dir={rtl ? "rtl" : undefined} lang={blank && lang === "hi" ? "hi" : undefined} style={blank && lang === "hi" ? { fontFamily: '"Noto Sans Devanagari", "Nirmala UI", sans-serif' } : blank && lang === "ur" ? { fontFamily: "var(--font-urdu)", lineHeight: 1.9 } : undefined} className={`admission-sheet ${rtl ? "admission-ur" : ""} relative mx-auto w-full max-w-[940px] overflow-hidden border border-line bg-paper text-ink shadow-[0_30px_80px_rgba(74,69,60,0.08)] print:max-w-none print:border-0 print:shadow-none`}>
       <div className="pattern-veil pointer-events-none absolute inset-0" />
       <div className="relative p-4 sm:p-6 md:p-8 print:p-1">
         {/* header */}
-        <header className="flex items-center gap-3 border-b border-line pb-5 sm:gap-5">
+        <header dir="ltr" className="flex items-center gap-3 border-b border-line pb-5 sm:gap-5">
           <Logo kind="darul" className="h-16 w-16 shrink-0 sm:h-24 sm:w-24" />
-          <div className="min-w-0 flex-1 text-center">
-            <h2 className="font-display text-xl font-semibold leading-tight text-ink sm:text-3xl">{ORG.name}</h2>
-            <p className="mt-1 font-display text-base text-sage-deep sm:text-xl">{ORG.trust}</p>
-            <p className="mt-1 text-[11.5px] text-muted sm:text-[13px]">{ORG.addressShort}</p>
-            <p className="text-[11.5px] text-muted sm:text-[13px]">{ORG.secretary}</p>
-            <p className="text-[11.5px] text-muted sm:text-[13px]">☎ {SLIP_PHONE}</p>
+          <div dir="ltr" className="min-w-0 flex-1 text-center">
+            <h2 className={`font-display text-xl font-semibold leading-tight text-ink sm:text-3xl`}>{org.name}</h2>
+            <p className={`mt-1 font-display text-base text-sage-deep sm:text-xl`}>{org.trust}</p>
+            <p className="mt-1 text-[11.5px] text-muted sm:text-[13px]">{org.address}</p>
+            <p className="text-[11.5px] text-muted sm:text-[13px]">
+              {org.secretary}
+              <span className="mx-2 text-line">|</span>
+              <bdi dir="ltr">☎ {SLIP_PHONE}</bdi>
+            </p>
+            <p className="text-[11.5px] font-medium text-muted sm:text-[13px]">
+              U-DISE No. <bdi dir="ltr">{ORG.udise}</bdi>
+            </p>
           </div>
           <Logo kind="society" className="h-16 w-16 shrink-0 sm:h-24 sm:w-24" />
         </header>
@@ -169,7 +180,7 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
                     ["Full Name", app.student.fullName],
                     ["Date of Birth", dv(fmtDob(app.student.dob))],
                     ["Age", calcAge(app.student.dob)],
-                    ["Gender", blank ? "[    ] Male" : app.student.gender],
+                    ["Gender", blank ? MF : app.student.gender],
                     ["Contact Number", app.student.contact],
                     ["Email Address", app.student.email],
                   ]}
@@ -238,7 +249,7 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
                     ]}
                   />
                 </div>
-                <p className="flex items-start gap-2 border-l-2 border-gold bg-[#f7efdf] px-3 py-2 text-[11.5px] leading-5 text-[#7d6340]">
+                <p className="flex items-start gap-2 border-s-2 border-gold bg-[#f7efdf] px-3 py-2 text-[11.5px] leading-5 text-[#7d6340]">
                   <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center border border-current text-[9px]">!</span>
                   {blank
                     ? tr("At least one PAN card of Father or Mother is required.")
@@ -273,7 +284,7 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
                       <td className="w-[44%] bg-cream/70 px-3 py-1.5 align-top text-muted">{tr("Certificates Submitted")}</td>
                       <td className="px-3 py-1.5">
                         <div className="flex flex-wrap gap-x-3 gap-y-1">
-                          {["Hifz", "Alimiyat"].map((c) => (
+                          {["Hifz", "Alimiyat", "Nazra", "Qira'at"].map((c) => (
                             <span key={c} className="flex items-center gap-1.5 text-[12px]">
                               <Check on={e.certificates.includes(c)} />
                               {tr(c)}
@@ -405,7 +416,7 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
                       <span className="font-semibold">{tr("Accepted On:")}</span> {blank ? "____________________" : fmtStamp(at)}
                     </p>
                     <p className="text-ink">
-                      <span className="font-semibold">{tr("Version:")}</span> {TERMS_VERSION}
+                      <span className="font-semibold">{tr("Version:")}</span> <bdi>{TERMS_VERSION}</bdi>
                     </p>
                   </div>
                 </div>
@@ -419,18 +430,16 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
           <section className="border border-line print:break-inside-avoid">
             <Head n={8} title="Important Information" />
             <div className="flex gap-3 p-3">
-              <ol className="flex-1 list-decimal space-y-1.5 pl-5 text-[12px] leading-5 text-muted">
+              <ol className="flex-1 list-decimal space-y-1.5 ps-5 text-[12px] leading-5 text-muted">
                 {IMPORTANT_INFO.map((t) => (
                   <li key={t}>{tr(t)}</li>
                 ))}
               </ol>
-              {!blank && (
-                <div className="w-[118px] shrink-0 border border-line bg-paper p-2 text-center">
-                  <QRCodeSVG value={siteUrl} size={100} bgColor="#fffdf8" fgColor="#4a453c" level="M" className="mx-auto h-auto w-full" />
-                  <p className="mt-1.5 text-[10px] font-semibold leading-tight text-ink">Scan to Visit Our Website</p>
-                  <p className="mt-1 text-[9.5px] text-muted">{app.appNo}</p>
-                </div>
-              )}
+              <div className="w-[118px] shrink-0 border border-line bg-paper p-2 text-center">
+                <QRCodeSVG value={siteUrl} size={100} bgColor="#fffdf8" fgColor="#4a453c" level="M" className="mx-auto h-auto w-full" />
+                <p className="mt-1.5 text-[10px] font-semibold leading-tight text-ink">Scan to Visit Our Website</p>
+                <p className="mt-1 min-h-[12px] text-[9.5px] text-muted">{blank ? "" : app.appNo}</p>
+              </div>
             </div>
           </section>
         </div>
@@ -456,12 +465,12 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
         </div>
 
         {/* footer */}
-        <footer className="mt-6 print:mt-3 flex flex-col gap-3 border-t border-line pt-4 text-[11.5px] text-muted sm:flex-row sm:items-center sm:justify-between">
+        <footer dir="ltr" className="mt-6 print:mt-3 flex flex-col gap-3 border-t border-line pt-4 text-[11.5px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-semibold text-ink">{ORG.name}</p>
-            <p>{ORG.addressShort}</p>
+            <p className="font-semibold text-ink">{org.name}</p>
+            <p>{org.address}</p>
           </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-1">
+          <div dir="ltr" className="flex flex-wrap gap-x-5 gap-y-1">
             <span>☎ {SLIP_PHONE}</span>
             <span>✉ {ORG.email}</span>
             <span>⌂ {ORG.website}</span>

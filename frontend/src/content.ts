@@ -36,6 +36,10 @@ export const ORG = {
   motto: "العلم نور",
   mottoEn: "Knowledge is Light",
   secretary: "Hafiz Rizwan",
+  /** U-DISE number of the Darul Uloom (printed on the admission form header) */
+  udise: "27180103303",
+  directorGeneral: "Ghulam Jilani Misbahi",
+  directorGeneralLine: "Director General: Ghulam Jilani Misbahi",
   address: [
     "Gut No. 196, Noori Colony,",
     "Kharpudi Road, Jalna – 431203,",
@@ -285,31 +289,34 @@ export const PARENT_TERMS = [
 ];
 
 export const STUDENT_TERMS_UR = [
-  "ہمیشہ لباسِ شرعی میں پاک و صاف رہ کر نمازِ پنج گانہ کا پابند رہوں گا اور وضع قطع درست رکھوں گا۔",
-  "بلا رخصت یا اجازت بازار شہر میں نہ پھروں گا، دارالعلوم ہذا کا فائدہ و نقصان اپنا فائدہ و نقصان تصور کروں گا۔",
+  "میں وعدہ کرتا ہوں ہمیشہ سنی حنفی بریلوی مسلک اعلی حضرت کا پابند رہونگا اور سختی و پابندی کے ساتھ زندگی کے اخری سانس تک انشاءاللہ العزیز اسی مسلک کا پیروکار رہونگا۔",
+  "ہمیشہ لباسِ شرعی میں پاک و صاف رہ کر نمازِ پنج گانہ کا پابند رہونگا اور وضع قطع درست رکھونگا۔",
+  "بلا رخصت یا اجازت بازار شہر میں نہ پھرونگا، دارالعلوم ھذا کا فائدہ و نقصان اپنا فائدہ و نقصان تصور کرونگا۔",
   "تمام اساتذہ کرام اور منتظمین دارالعلوم کا احترام کرنا مجھ پر لازم رہے گا۔",
-  "دارالاقامہ میں طلباء کے ساتھ باہم اتحاد و اتفاق اور اخوت و محبت کے ساتھ رہوں گا اور طلباء کے ساتھ جھگڑے و فساد سے سخت پرہیز کروں گا۔",
-  "دارالعلوم کے خلاف کسی بھی قسم کی یونین بازی، تحریک یا ہڑتال سے لازماً بچوں گا۔",
-  "درسگاہ میں وقت کی پابندی کے ساتھ حاضر رہوں گا اور دیے گئے اسباق کو یاد کروں گا۔",
-  "اساتذہ کرام اور منتظمین دارالعلوم کے حکم پر عمل کرنا اپنا فریضہ سمجھوں گا۔",
-  "شریعتِ مطہرہ کے حکم پر عمل کرنے میں ذرا بھی سستی نہ کروں گا۔",
-  "اپنی طرف سے کوئی بھی ایسا فعل و عمل سرزد نہیں ہونے دوں گا جو اساتذہ، مہتمم، منتظمین و دارالعلوم وغیرہ کی بدنامی کا سبب ہو یا دارالعلوم کے حق میں ضرر رساں ثابت ہو، بصورتِ دیگر سخت تادیبی کارروائی کا مستحق قرار پاؤں گا۔",
-  "دارالعلوم ہذا کے کسی بھی انتظامی امور میں مداخلت کرنا سخت ممنوع ہے، میں ہر قسم کی دخل اندازی سے بچوں گا۔",
+  "دارالاقامہ میں طلباء کے ساتھ باہم اتحاد و اتفاق اور اخوت و محبت کے ساتھ رہونگا اور طلباء کے ساتھ جھگڑے وغیرہ پر سخت پرہیز کرونگا۔",
+  "دارالعلوم کے خلاف کسی بھی قسم کی یونین بازی، تحریک یا ہڑتال سے لازماً بچونگا۔",
+  "درسگاہ میں وقت کی پابندی کے ساتھ حاضر رہونگا دیےگئے اسباق کو یاد کرونگا۔",
+  "اساتذہ کرام اور منتظمین دارالعلوم کے حکم پر عمل کرنا اپنا فریضہ سمجھونگا۔",
+  "شریعتِ مطہرہ کے حکم پر عمل کرنے میں ذرا بھی سستی نہ کرونگا۔",
+  "اپنی طرف سے کوئی بھی ایسا فعل و عمل سرزد نہیں ہونے دونگا جو اساتذہ، مہتمم، منتظمین و دار العلوم وغیرہ کی بدنامی کا سبب ہو یا دارالعلوم کے حق میں ضرر رساں ثابت ہو، بصورتِ دیگر سخت تادیبی کارروائی کا مستحق قرار پاؤں گا۔",
+  "دارالعلوم ھذا کے کسی بھی انتظامی امور میں مداخلت کرنا سخت ممنوع ہے۔ میں ہر قسم کی دخل اندازی سے بچونگا۔",
 ];
 
 export const PARENT_TERMS_UR = [
   "طالب علم کی ہر شکایت پر سرپرستوں کا شدت اختیار کرنا اصولاً غیر مناسب سمجھا جائے گا۔",
-  "سرپرستوں کو اگر کوئی ضرورت یا شکایت ہو تو اساتذہ کے بجائے ڈائریکٹ ناظمِ اعلیٰ یا صدر المدرسین سے ملا جائے۔",
-  "خاص ضرورت کے تحت اگر طالب علم کی رخصت طلب ہو تو صدر المدرسین کے پاس درخواست پیش کریں، بعد منظوری ساتھ لے کر جانا اور ساتھ میں لا کر چھوڑنا آپ کی ذمہ داری ہوگی۔",
-  "اساتذہ اور طالب علم یا طالب علم، طالب علم کے مابین کسی بھی معاملات میں بچوں کے سرپرست کا دخل دینا یا ملنے آنے کی صورت میں ڈائریکٹ اسباق روم میں چلا جانا ممنوع رہے گا۔",
-  "طالب علم کا بغیر رخصت گھر جانا یا لے جانا جرم ہوگا اور اس پر تادیبی کارروائی ہوگی۔",
+  "سرپرستوں کو اگر کوئی ضرورت یا شکایت ہو تو اساتذہ کے بجائے ڈائرکٹ ناظم اعلی یا صدر المدرسین سے ملایا جائے۔",
+  "خاص ضرورت کے تحت اگر طالب علم کی رخصت طلب ہو تو صدر المدرسین کے پاس درخواست پیش کریں، بعد منظوری ساتھ لے کر جانا اور ساتھ میں لا کر چھوڑنا اپ کی ذمہ داری ہوگی۔",
+  "اساتذہ اور طالب علم یا طالب علم، طالب علم کے مابین کسی بھی معاملات میں بچوں کے سرپرست کا دخل دینا یا ملنے انے کی صورت میں ڈائرکٹ اسباق روم میں چلا جانا ممنوع رہے گا۔",
+  "طالب علم کا بغیر رخصت گھر جانا یا لے جانا جرم ہوگا اور اس پر تادیبی کارواہی ہوگی۔",
   "مہتمم، منتظمین یا مدرسین کبھی بھی سرپرستوں کو طلب کریں شرکت لازمی ہوگی۔",
   "سرپرستوں کا ہفتہ دو ہفتے یا مہینہ میں ایک بار ملاقات کرنا ضروری ہوگا۔",
-  "طالب علم کی طرح سرپرستوں کے لیے بھی مدرسہ کا فائدہ و نقصان اپنا ذاتی فائدہ و نقصان جاننا دینی و ملی فریضہ ہوگا۔",
+  "طالب علم کی طرح سرپرستوں کیلئے بھی مدرسہ کا فائدہ و نقصان اپنا ذاتی فائدہ و نقصان جاننا دینی و ملی فریضہ ہوگا۔",
 ];
 
-export const STUDENT_TERMS_TITLE_UR = "طالب علم برائے داخلہ شرائط";
-export const PARENT_TERMS_TITLE_UR = "والدین برائے داخلہ شرائط";
+export const STUDENT_TERMS_TITLE_EN = "Admission Terms & Conditions for Students";
+export const PARENT_TERMS_TITLE_EN = "Admission Terms & Conditions for Parents / Guardians";
+export const STUDENT_TERMS_TITLE_UR = "شرائط داخلہ برائے طالب علم";
+export const PARENT_TERMS_TITLE_UR = "شرائطِ داخلہ برائے والدین";
 
 export const STUDENT_TERMS_HI = [
   "मैं सच्चे मन से प्रतिज्ञा करता/करती हूँ कि सदैव सुन्नी हनफ़ी बरेलवी मसलक-ए-आला हज़रत पर क़ायम रहूँगा/रहूँगी और इन्शा अल्लाह अंतिम साँस तक इसी मसलक का अनुयायी रहूँगा/रहूँगी।",
@@ -356,8 +363,8 @@ export const LEGACY_TABS = [
   {
     id: "administration",
     label: "Administration",
-    title: "Hafiz Rizwan",
-    text: "The Trust and the Darul Uloom are administered under the guidance of Hafiz Rizwan. Parents, well-wishers and scholars are welcome to visit the campus on Kharpudi Road, Jalna and join this journey of knowledge.",
+    title: "Director General: Ghulam Jilani Misbahi",
+    text: "The Trust and the Darul Uloom are administered under the guidance of the Director General, Ghulam Jilani Misbahi. Parents, well-wishers and scholars are welcome to visit the campus on Kharpudi Road, Jalna and join this journey of knowledge.",
     image: IMG.directorGeneral,
   },
   {
@@ -427,7 +434,7 @@ export const EMBLEMS = [
     label: "Institution",
     title: "Darul Uloom Emblem",
     points: [
-      "Located at Noori Colony, Kharpudi Road, Jalna.",
+      `U-DISE No: ${ORG.udise}`,
       "Provides comprehensive Islamic and traditional education.",
       "Rooted firmly in the Razvi and Barelvi tradition of Aala Hazrat.",
       "Focuses on spiritual growth, Islamic values, and moral guidance.",
@@ -451,7 +458,8 @@ export const FACTS: [string, string][] = [
   ["Run by", ORG.trust],
   ["Trust Registration No", ORG.regNo],
   ["Trust Registered No", ORG.registeredNo],
-  ["Contact Person", ORG.secretary],
+  ["U-DISE No", ORG.udise],
+  ["Director General", ORG.directorGeneral],
   ["Address", ORG.addressFull],
   ["Academic Session", ORG.session],
   ["Email", ORG.email],

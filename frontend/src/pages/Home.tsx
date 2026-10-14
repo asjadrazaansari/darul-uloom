@@ -70,7 +70,7 @@ export default function Home({ onNavigate }: { onNavigate: Navigate }) {
             </p>
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
               {[
-                ["Contact Person", ORG.secretary],
+                ["Director General", ORG.directorGeneral],
                 ["Academic Session", ORG.session],
                 ["Campus", "Noori Colony, Kharpudi Road, Jalna"],
                 ["Motto", "العلم نور — Knowledge is Light"],
