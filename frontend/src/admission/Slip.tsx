@@ -129,8 +129,6 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
             <p className={`mt-1 font-display text-base text-sage-deep sm:text-xl`}>{org.trust}</p>
             <p className="mt-1 text-[11.5px] text-muted sm:text-[13px]">{org.address}</p>
             <p className="text-[11.5px] text-muted sm:text-[13px]">
-              {org.secretary}
-              <span className="mx-2 text-line">|</span>
               <bdi dir="ltr">☎ {SLIP_PHONE}</bdi>
             </p>
             <p className="text-[11.5px] font-medium text-muted sm:text-[13px]">
@@ -454,7 +452,7 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
         </div>
 
         {/* signatures */}
-        <div className={`grid grid-cols-2 gap-10 px-2 text-center text-[12px] text-muted print:break-inside-avoid ${blank ? "mt-12 print:mt-8" : "mt-10 print:mt-6"}`}>
+        <div className={`grid grid-cols-2 gap-10 px-2 text-center text-[12px] text-muted print:break-inside-avoid ${blank ? "mt-12 print:mt-5" : "mt-10 print:mt-4"}`}>
           {["Applicant / Student Signature", "Parent / Guardian Signature"].map((s) => (
             <div key={s}>
               <div className="mx-auto h-px w-4/5 bg-ink/40" />

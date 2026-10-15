@@ -18,6 +18,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -94,6 +96,18 @@ public class SecurityConfig {
             .addFilterBefore(new PublicRateLimitFilter(), UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new JwtAuthFilter(jwtService, users, accessGrants), UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    /**
+     * Sign-in is done by AuthService + JWT, not by Spring's own username/password login. Without this bean Spring Boot
+     * creates a throw-away "user" with a random password and prints "Using generated security password" in the log.
+     * This one never finds anybody, so no hidden account exists and the warning disappears.
+     */
+    @Bean
+    public UserDetailsService noBuiltInUsers() {
+        return username -> {
+            throw new UsernameNotFoundException("Sign-in is handled by the portal, not by Spring's default user");
+        };
     }
 
     @Bean

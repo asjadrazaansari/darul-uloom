@@ -801,7 +801,7 @@ button {
 
   /* admission form / slip: scale slightly so the complete declarations fit on two A4 pages */
   .print-portal .admission-sheet {
-    zoom: 0.78;
+    zoom: 0.75;
   }
 
   * {
@@ -823,7 +823,7 @@ button {
 @media print {
   /* Nastaliq is tall: tighten it so the Urdu form fits the same two A4 pages as the English / Hindi one */
   .print-portal .admission-ur {
-    zoom: 0.74;
+    zoom: 0.71;
   }
   .admission-sheet .terms-ur {
     line-height: 1.6 !important;

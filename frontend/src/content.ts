@@ -286,6 +286,7 @@ export const PARENT_TERMS = [
   "Attendance shall be mandatory whenever guardians are summoned by the Principal (Mohtamim), administration, or teachers.",
   "Guardians must visit the student periodically—once a week, fortnightly, or at least once a month.",
   "Just like the student, it shall be the religious and community duty of the guardians to regard the welfare and interests of the Madrasa as their own.",
+  "If the student leaves the Darul Uloom without sanctioned leave or permission, the Madrasa shall not be held responsible.",
 ];
 
 export const STUDENT_TERMS_UR = [
@@ -311,6 +312,7 @@ export const PARENT_TERMS_UR = [
   "مہتمم، منتظمین یا مدرسین کبھی بھی سرپرستوں کو طلب کریں شرکت لازمی ہوگی۔",
   "سرپرستوں کا ہفتہ دو ہفتے یا مہینہ میں ایک بار ملاقات کرنا ضروری ہوگا۔",
   "طالب علم کی طرح سرپرستوں کیلئے بھی مدرسہ کا فائدہ و نقصان اپنا ذاتی فائدہ و نقصان جاننا دینی و ملی فریضہ ہوگا۔",
+  "طالب علم دارالعلوم سے بغیر رخصت یا اجازت چلا جائے تو مدرسہ ذمہ دار نہیں رہے گا۔",
 ];
 
 export const STUDENT_TERMS_TITLE_EN = "Admission Terms & Conditions for Students";
@@ -340,7 +342,8 @@ export const PARENT_TERMS_HI = [
   "छात्र का बिना छुट्टी घर जाना या ले जाया जाना उल्लंघन माना जाएगा और उस पर अनुशासनात्मक कार्रवाई होगी।",
   "मोहतमिम, प्रबंधकों या शिक्षकों द्वारा अभिभावकों को कभी भी बुलाए जाने पर उपस्थित होना अनिवार्य होगा।",
   "अभिभावकों को सप्ताह में एक बार, पखवाड़े में या कम से कम महीने में एक बार छात्र से मिलना आवश्यक होगा।",
-  "छात्र की तरह अभिभावकों के लिए भी मदरसे के लाभ-हानि को अपना निजी लाभ-हानि समझना धार्मिक एवं सामाजिक कर्तव्य होगा।"
+  "छात्र की तरह अभिभावकों के लिए भी मदरसे के लाभ-हानि को अपना निजी लाभ-हानि समझना धार्मिक एवं सामाजिक कर्तव्य होगा।",
+  "यदि छात्र दारुल उलूम से बिना छुट्टी या अनुमति के चला जाए तो मदरसा ज़िम्मेदार नहीं होगा।"
 ];
 
 export const STUDENT_TERMS_TITLE_HI = "प्रवेश हेतु छात्र के नियम एवं शर्तें";

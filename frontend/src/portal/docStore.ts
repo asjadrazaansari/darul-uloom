@@ -19,7 +19,7 @@ export type MDoc = {
   addedAt: string;
 };
 
-export const MDOC_CATEGORIES = ["Registration", "PAN", "Tax", "Utility Bill", "Property / Land", "Bank", "Certificate", "Other"];
+export const MDOC_CATEGORIES = ["Registration", "PAN", "Aadhaar", "Tax", "Utility Bill", "Property / Land", "Bank", "Certificate", "Other"];
 
 export const mdocKey = (id: string) => `mdoc:${id}`;
 
