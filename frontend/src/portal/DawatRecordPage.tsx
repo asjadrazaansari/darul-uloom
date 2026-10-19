@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { SERVER, api, errorText } from "../api/client";
 import { Field } from "../forms/ui";
 import { buildCsv, downloadText } from "./boxIO";
-import { daysBetween, fmtD, todayStr, type PageProps } from "./db";
+import { daysBetween, fmtD, hydrateAll, todayStr, type PageProps } from "./db";
 import { Badge, Btn, Empty, Modal, Panel, SearchBox, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
 import { DateInput } from "../DateInput";
 
@@ -19,6 +19,8 @@ type Rec = {
   nextTime: string;
   /** number of students taken (text in the form) */
   students: string;
+  /** money given at the dawat (rupees, text in the form); also counted as Maintenance collection */
+  amount: string;
   notes: string;
   createdBy: string;
 };
@@ -36,7 +38,7 @@ const local = (): Rec[] => {
   }
 };
 
-const blank = (): Form => ({ name: "", address: "", mobile: "", purpose: PURPOSES[0], reason: "", takenDate: "", takenTime: "", nextDate: "", nextTime: "", students: "", notes: "" });
+const blank = (): Form => ({ name: "", address: "", mobile: "", purpose: PURPOSES[0], reason: "", takenDate: "", takenTime: "", nextDate: "", nextTime: "", students: "", amount: "", notes: "" });
 
 const fromRow = (x: Record<string, unknown>): Rec => ({
   id: String(x.id),
@@ -50,6 +52,7 @@ const fromRow = (x: Record<string, unknown>): Rec => ({
   nextDate: String(x.nextDate ?? ""),
   nextTime: String(x.nextTime ?? "").slice(0, 5),
   students: x.studentCount == null ? "" : String(x.studentCount),
+  amount: x.amount == null || Number(x.amount) === 0 ? "" : String(x.amount),
   notes: String(x.notes ?? ""),
   createdBy: String(x.createdBy ?? ""),
 });
@@ -122,7 +125,7 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
   }, [autoAdd, openNew]);
 
   const openEdit = (r: Rec) => {
-    setF({ name: r.name, address: r.address, mobile: r.mobile, purpose: r.purpose, reason: r.reason, takenDate: r.takenDate, takenTime: r.takenTime, nextDate: r.nextDate, nextTime: r.nextTime, students: r.students, notes: r.notes });
+    setF({ name: r.name, address: r.address, mobile: r.mobile, purpose: r.purpose, reason: r.reason, takenDate: r.takenDate, takenTime: r.takenTime, nextDate: r.nextDate, nextTime: r.nextTime, students: r.students, amount: r.amount, notes: r.notes });
     setErr("");
     setEditing(r);
   };
@@ -132,11 +135,13 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
     if (f.mobile && !/^\d{10}$/.test(f.mobile)) return setErr("Mobile number must be 10 digits");
     if (f.takenDate && f.nextDate && f.nextDate < f.takenDate) return setErr("Next dawat date cannot be before the date taken");
     if (f.students !== "" && Number(f.students) > 2000) return setErr("Number of students looks too large");
+    if (f.amount !== "" && !/^\d{1,10}(\.\d{1,2})?$/.test(f.amount)) return setErr("Amount must be a number (up to 2 decimals)");
     if (f.takenTime && !f.takenDate) return setErr("Choose the date taken along with the time");
     if (f.nextTime && !f.nextDate) return setErr("Choose the next dawat date along with the time");
 
     const body = {
       studentCount: f.students === "" ? null : Number(f.students),
+      amount: f.amount === "" || Number(f.amount) === 0 ? null : Number(f.amount),
       name: f.name.trim(),
       address: f.address.trim() || null,
       mobile: f.mobile || "",
@@ -169,11 +174,13 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
           nextDate: body.nextDate ?? "",
           nextTime: body.nextTime ?? "",
           students: body.studentCount == null ? "" : String(body.studentCount),
+          amount: body.amount == null ? "" : String(body.amount),
           notes: body.notes ?? "",
           createdBy: isNew ? who : (editing as Rec).createdBy,
         };
         localStorage.setItem(KEY, JSON.stringify(isNew ? [rec, ...all] : all.map((x) => (x.id === rec.id ? rec : x))));
       }
+      if (SERVER) await hydrateAll().catch(() => undefined); // the amount is now part of the collection: refresh Finance / Reports
       toast(isNew ? "Dawat record saved" : "Record updated");
       setEditing(null);
       await load();
@@ -188,6 +195,7 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
     try {
       if (SERVER) await api("DELETE", `/api/admin/dawat-record/${r.id}`);
       else localStorage.setItem(KEY, JSON.stringify(local().filter((x) => x.id !== r.id)));
+      if (SERVER) await hydrateAll().catch(() => undefined);
       toast("Record deleted");
       await load();
     } catch (e) {
@@ -231,8 +239,8 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
     downloadText(
       `dawat-record-${today}.csv`,
       buildCsv([
-        ["#", "Name", "Mobile", "Address", "Purpose", "Students", "Details", "Date taken", "Time taken", "Next dawat date", "Next dawat time", "Notes", "Entered by"],
-        ...shown.map((r, i) => [i + 1, r.name, r.mobile, r.address, r.purpose, r.students, r.reason, r.takenDate ? fmtD(r.takenDate) : "", fmtT(r.takenTime), r.nextDate ? fmtD(r.nextDate) : "", fmtT(r.nextTime), r.notes, r.createdBy]),
+        ["#", "Name", "Mobile", "Address", "Purpose", "Students", "Amount (Rs)", "Details", "Date taken", "Time taken", "Next dawat date", "Next dawat time", "Notes", "Entered by"],
+        ...shown.map((r, i) => [i + 1, r.name, r.mobile, r.address, r.purpose, r.students, r.amount, r.reason, r.takenDate ? fmtD(r.takenDate) : "", fmtT(r.takenTime), r.nextDate ? fmtD(r.nextDate) : "", fmtT(r.nextTime), r.notes, r.createdBy]),
       ])
     );
 
@@ -284,6 +292,7 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
                 <th className={th}>Address</th>
                 <th className={th}>Purpose</th>
                 <th className={th}>Students</th>
+                <th className={th}>Amount</th>
                 <th className={th}>Date & time taken</th>
                 <th className={th}>Next dawat</th>
                 <th className={th}>Status</th>
@@ -308,6 +317,7 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
                       {r.notes && <p className="text-xs italic text-muted">{r.notes}</p>}
                     </td>
                     <td className={`${td} whitespace-nowrap`}>{r.students ? <span className="font-display text-xl text-sage-deep">{r.students}</span> : "—"}</td>
+                    <td className={`${td} whitespace-nowrap`}>{r.amount ? `₹ ${Number(r.amount).toLocaleString("en-IN")}` : "—"}</td>
                     <td className={`${td} whitespace-nowrap`}>{r.takenDate ? fmtD(r.takenDate) : "—"}
                       {r.takenDate && fmtT(r.takenTime) && <p className="text-xs text-muted">{fmtT(r.takenTime)}</p>}
                     </td>
@@ -361,6 +371,9 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
             </Field>
             <Field label="Number of students taken">
               <input className="field" inputMode="numeric" maxLength={4} value={f.students} onChange={(e) => set("students", e.target.value.replace(/\D/g, ""))} placeholder="e.g. 12" />
+            </Field>
+            <Field label="Amount received (₹) — added to Maintenance collection">
+              <input className="field" inputMode="decimal" maxLength={13} value={f.amount} onChange={(e) => set("amount", e.target.value.replace(/[^\d.]/g, ""))} placeholder="optional, e.g. 500" />
             </Field>
             <Field label="Reason / details (optional)">
               <input className="field" maxLength={300} value={f.reason} onChange={(e) => set("reason", e.target.value)} placeholder="e.g. Fatiha for Haji Saleem, 3rd day" />

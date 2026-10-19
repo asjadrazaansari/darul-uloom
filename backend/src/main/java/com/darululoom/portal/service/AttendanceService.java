@@ -29,6 +29,7 @@ public class AttendanceService {
     private final AttendanceRepository attendance;
     private final StudentRepository students;
     private final LogService log;
+    private final WhatsAppService whatsapp;
 
     /** Students a person may work with: a teacher sees only their own, the admin sees everyone. */
     private List<Student> scope(AuthUser me, Long teacherFilter) {
@@ -105,6 +106,7 @@ public class AttendanceService {
                 rec = new AttendanceRecord();
                 existing.put(s.getId(), rec);
             }
+            AttendanceStatus before = rec.getId() == null ? null : rec.getStatus();
             rec.setDate(r.date());
             rec.setStudent(s);
             rec.setStatus(m.status());
@@ -112,6 +114,11 @@ public class AttendanceService {
             rec.setMarkedAt(java.time.LocalDateTime.now());
             attendance.save(rec);
             n++;
+            // only when the student is NEWLY absent: saving the same register again must not message the family again
+            if (m.status() == AttendanceStatus.A && before != AttendanceStatus.A && r.date().equals(LocalDate.now())) {
+                whatsapp.notify(WhatsAppService.Event.STUDENT_ABSENT, s.getMobile(), s.getName(),
+                    r.date().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy")));
+            }
         }
         log.log(me.displayName(), "Attendance saved for " + r.date() + " — " + n + " student(s)");
         return n;

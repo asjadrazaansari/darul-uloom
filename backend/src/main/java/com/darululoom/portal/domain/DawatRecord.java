@@ -1,6 +1,7 @@
 package com.darululoom.portal.domain;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -55,6 +56,14 @@ public class DawatRecord {
 
     /** how many students were / are to be taken (null = not noted) */
     private Integer studentCount;
+
+    /** money given at the dawat (optional) — also saved as received collection under "Maintenance" */
+    @Column(precision = 12, scale = 2)
+    private BigDecimal amount;
+
+    /** reference (DON-…) of the collection entry created for that amount */
+    @Column(length = 30)
+    private String donationRef;
 
     @Column(length = 500)
     private String notes;

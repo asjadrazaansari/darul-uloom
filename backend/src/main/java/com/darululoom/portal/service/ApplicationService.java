@@ -47,6 +47,7 @@ public class ApplicationService {
     private final SequenceService seq;
     private final FileService files;
     private final LogService log;
+    private final WhatsAppService whatsapp;
 
     /* ------------------------------------------------------------------ */
     /*  public website                                                     */
@@ -90,6 +91,7 @@ public class ApplicationService {
             docs.save(d);
         }
         log.log("Website", "New admission application " + a.getAppNo() + " — " + a.getStudent().getFullName());
+        whatsapp.notify(WhatsAppService.Event.APPLICATION_RECEIVED, applicantMobile(a), a.getStudent().getFullName(), a.getProgram(), a.getAppNo());
         return a;
     }
 
@@ -185,6 +187,7 @@ public class ApplicationService {
     public AdmissionApplication decide(Long id, ApplicationStatus status, String remarks, String actor) {
         AdmissionApplication a = get(id);
         if (status == ApplicationStatus.DECLINED && blank(remarks)) throw ApiException.bad("Please write a reason before declining");
+        ApplicationStatus before = a.getStatus();
         a.setStatus(status);
         a.setRemarks(blank(remarks) ? null : remarks.trim());
         a.setDecidedAt(status == ApplicationStatus.UNDER_REVIEW ? null : LocalDateTime.now());
@@ -192,6 +195,22 @@ public class ApplicationService {
             studentService.createFromApplication(a);
         }
         log.log(actor, status + " application " + a.getAppNo() + " (" + a.getStudent().getFullName() + ")");
+        if (before != status) { // saving the same decision twice must not message the family twice
+            if (status == ApplicationStatus.APPROVED) {
+                String studentCode = students.findFirstByApplicationNo(a.getAppNo()).map(s -> s.getCode()).orElse("-");
+                whatsapp.notify(WhatsAppService.Event.APPLICATION_APPROVED, applicantMobile(a), a.getStudent().getFullName(), a.getProgram(), studentCode);
+            } else if (status == ApplicationStatus.DECLINED) {
+                whatsapp.notify(WhatsAppService.Event.APPLICATION_DECLINED, applicantMobile(a), a.getStudent().getFullName(), a.getAppNo(), a.getRemarks());
+            }
+        }
         return apps.save(a);
+    }
+
+    /** who gets the WhatsApp message: the student's own number; if that is missing / not a valid mobile, the father's, then the mother's */
+    private static String applicantMobile(AdmissionApplication a) {
+        return WhatsAppService.pickMobile(
+            a.getStudent() == null ? null : a.getStudent().getContact(),
+            a.getFather() == null ? null : a.getFather().getMobile(),
+            a.getMother() == null ? null : a.getMother().getMobile());
     }
 }

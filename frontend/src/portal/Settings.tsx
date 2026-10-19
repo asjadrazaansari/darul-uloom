@@ -15,6 +15,7 @@ import {
 } from "./db";
 import { Badge, Btn, Empty, Panel, toast } from "./ui";
 import { SERVER, api, errorText } from "../api/client";
+import WhatsAppPanel from "./WhatsAppPanel";
 
 export default function Settings({ who }: PageProps) {
   const s = useDb();
@@ -93,6 +94,8 @@ export default function Settings({ who }: PageProps) {
           <Btn onClick={() => { update((c) => { c.settings.alertDays = Number(days) || 30; c.settings.messBudget = Number(budget) || 0; c.settings.leaveQuota = Number(quota) || 0; }, who, "Updated portal settings"); toast("Settings saved"); }}>Save settings</Btn>
         </div>
       </Panel>
+
+      {SERVER && <WhatsAppPanel />}
 
       <Panel title="Backup & data" sub="This portal stores its data in this browser. Take regular backups." className={SERVER ? "hidden" : "xl:col-span-2"}>
         <div className="flex flex-wrap gap-3">

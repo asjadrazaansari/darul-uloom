@@ -38,6 +38,7 @@ public class SadqaService {
     private final BoxCollectionRepository collections;
     private final SequenceService seq;
     private final LogService log;
+    private final WhatsAppService whatsapp;
 
     /* ================= website ================= */
 
@@ -180,7 +181,10 @@ public class SadqaService {
         c.setCollectedBy(blank(r.collectedBy()) ? actor : r.collectedBy().trim());
         c.setNotes(r.notes());
         log.log(actor, "Collected ₹ " + r.amount().toPlainString() + " from " + b.getSerial() + " (" + b.getHolderName() + ")");
-        return collections.save(c);
+        BoxCollection saved = collections.save(c);
+        // tell the box holder (nothing is sent when the box has no mobile number)
+        whatsapp.notify(WhatsAppService.Event.SADQA_COLLECTED, b.getMobile(), b.getHolderName(), r.amount().toPlainString(), b.getSerial(), nz(b.getPlace()));
+        return saved;
     }
 
     @Transactional

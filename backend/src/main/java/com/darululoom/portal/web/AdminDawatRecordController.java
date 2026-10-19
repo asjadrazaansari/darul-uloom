@@ -4,13 +4,17 @@ import com.darululoom.portal.common.ApiException;
 import com.darululoom.portal.domain.DawatRecord;
 import com.darululoom.portal.repo.DawatRecordRepository;
 import com.darululoom.portal.security.CurrentUser;
+import com.darululoom.portal.service.DonationService;
 import com.darululoom.portal.service.LogService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -35,6 +39,7 @@ public class AdminDawatRecordController {
 
     private final DawatRecordRepository repo;
     private final LogService log;
+    private final DonationService donations;
 
     public record DawatRecordRequest(
         @NotBlank @Size(max = 120) String name,
@@ -47,6 +52,7 @@ public class AdminDawatRecordController {
         LocalDate nextDate,
         LocalTime nextTime,
         @Min(0) @Max(2000) Integer studentCount,
+        @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal amount,
         @Size(max = 500) String notes) {}
 
     @GetMapping
@@ -63,6 +69,7 @@ public class AdminDawatRecordController {
         apply(e, r);
         e.setCreatedBy(CurrentUser.actor());
         e = repo.save(e);
+        syncCollection(e, CurrentUser.actor());
         log.log(CurrentUser.actor(), "Added a Dawat record for " + e.getName() + " (" + e.getPurpose() + ")");
         return e;
     }
@@ -73,6 +80,7 @@ public class AdminDawatRecordController {
         DawatRecord e = repo.findById(id).orElseThrow(() -> ApiException.notFound("Dawat record not found"));
         apply(e, r);
         e = repo.save(e);
+        syncCollection(e, CurrentUser.actor());
         log.log(CurrentUser.actor(), "Edited the Dawat record of " + e.getName());
         return e;
     }
@@ -82,8 +90,28 @@ public class AdminDawatRecordController {
     @Transactional
     public void delete(@PathVariable Long id) {
         DawatRecord e = repo.findById(id).orElseThrow(() -> ApiException.notFound("Dawat record not found"));
+        if (e.getDonationRef() != null) donations.deleteFromDawat(e.getDonationRef(), CurrentUser.actor());
         repo.delete(e);
         log.log(CurrentUser.actor(), "Deleted the Dawat record of " + e.getName());
+    }
+
+    /** The amount given at the dawat is counted as received collection under "Maintenance" (and kept in step when edited). */
+    private void syncCollection(DawatRecord e, String actor) {
+        boolean has = e.getAmount() != null && e.getAmount().signum() > 0;
+        if (!has) {
+            if (e.getDonationRef() != null) {
+                donations.deleteFromDawat(e.getDonationRef(), actor);
+                e.setDonationRef(null);
+                repo.save(e);
+            }
+            return;
+        }
+        String note = "Dawat — " + e.getPurpose() + (e.getReason() == null ? "" : ": " + e.getReason());
+        if (e.getDonationRef() == null
+            || !donations.updateFromDawat(e.getDonationRef(), e.getName(), e.getMobile(), e.getAmount(), e.getTakenDate(), note)) {
+            e.setDonationRef(donations.addFromDawat(e.getName(), e.getMobile(), e.getAmount(), e.getTakenDate(), note, e.getPurpose(), actor).getReferenceNo());
+            repo.save(e);
+        }
     }
 
     private static String clean(String s) {
@@ -101,6 +129,7 @@ public class AdminDawatRecordController {
         e.setNextDate(r.nextDate());
         e.setNextTime(r.nextDate() == null ? null : r.nextTime());
         e.setStudentCount(r.studentCount());
+        e.setAmount(r.amount() != null && r.amount().signum() > 0 ? r.amount() : null);
         e.setNotes(clean(r.notes()));
     }
 }

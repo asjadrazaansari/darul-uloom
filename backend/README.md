@@ -46,6 +46,9 @@ First deployment on an empty database: add `DDL_AUTO=update` once, then remove i
 | `CLOUDINARY_CLOUD_NAME` `CLOUDINARY_API_KEY` `CLOUDINARY_API_SECRET` | *none* — **required** | all documents (private) + gallery pictures live on Cloudinary; MySQL keeps only the address. Uploads are refused without them; prod refuses to start |
 | `MIGRATE_FILES_ON_START` | true | on start, moves files still stored in MySQL to Cloudinary (background, safe to repeat) |
 
+## WhatsApp (Fast2SMS)
+Admission, donation and absence notices over WhatsApp — off until configured. Setup and template texts: **[WHATSAPP.md](WHATSAPP.md)**.
+
 ## Security & error handling (short)
 * Login → JWT. Roles `ADMIN` (`/api/admin/**`), `TEACHER` (`/api/teacher/**`), anonymous (`/api/public/**`). A teacher's id comes from the token only.
 * BCrypt passwords, 8–72 characters with a letter and a number. Sign-in lock (5 tries / 10 min per IP + user). Password change signs out old sessions.

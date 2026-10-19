@@ -13,4 +13,6 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     List<Student> findByRoom_IdAndStatus(Long roomId, StudentStatus status);
 
     boolean existsByApplicationNo(String applicationNo);
+
+    java.util.Optional<Student> findFirstByApplicationNo(String applicationNo);
 }

@@ -88,3 +88,20 @@ logging:
     com.darululoom: INFO
     AUDIT: INFO
 
+
+# --- WhatsApp via Fast2SMS (all profiles). Secrets only from environment variables. ---
+# A message type is OFF until its template id is set. See WHATSAPP.md for the template texts to create.
+app:
+  whatsapp:
+    enabled: ${FAST2SMS_WA_ENABLED:true}
+    api-key: ${FAST2SMS_API_KEY:}
+    phone-number-id: ${FAST2SMS_WA_PHONE_NUMBER_ID:}
+    templates:
+      application-received: ${FAST2SMS_WA_TPL_APPLICATION_RECEIVED:}
+      application-approved: ${FAST2SMS_WA_TPL_APPLICATION_APPROVED:}
+      application-declined: ${FAST2SMS_WA_TPL_APPLICATION_DECLINED:}
+      donation-pledged: ${FAST2SMS_WA_TPL_DONATION_PLEDGED:}
+      donation-received: ${FAST2SMS_WA_TPL_DONATION_RECEIVED:}
+      sadqa-collected: ${FAST2SMS_WA_TPL_SADQA_COLLECTED:}
+      dawat-received: ${FAST2SMS_WA_TPL_DAWAT_RECEIVED:}
+      student-absent: ${FAST2SMS_WA_TPL_STUDENT_ABSENT:}
