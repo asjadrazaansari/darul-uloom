@@ -81,17 +81,7 @@ app:
     password: ${ADMIN_PASSWORD}
   cors:
     allowed-origins: ${CORS_ORIGINS}
-
-logging:
-  level:
-    root: WARN
-    com.darululoom: INFO
-    AUDIT: INFO
-
-
-# --- WhatsApp via Fast2SMS (all profiles). Secrets only from environment variables. ---
-# A message type is OFF until its template id is set. See WHATSAPP.md for the template texts to create.
-app:
+  # WhatsApp via Fast2SMS. A message type is OFF until its template id is set (see WHATSAPP.md)
   whatsapp:
     enabled: ${FAST2SMS_WA_ENABLED:true}
     api-key: ${FAST2SMS_API_KEY:}
@@ -105,3 +95,13 @@ app:
       sadqa-collected: ${FAST2SMS_WA_TPL_SADQA_COLLECTED:}
       dawat-received: ${FAST2SMS_WA_TPL_DAWAT_RECEIVED:}
       student-absent: ${FAST2SMS_WA_TPL_STUDENT_ABSENT:}
+
+logging:
+  level:
+    root: WARN
+    com.darululoom: INFO
+    AUDIT: INFO
+
+
+# --- WhatsApp via Fast2SMS (all profiles). Secrets only from environment variables. ---
+# A message type is OFF until its template id is set. See WHATSAPP.md for the template texts to create.
