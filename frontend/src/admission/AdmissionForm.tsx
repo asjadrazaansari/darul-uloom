@@ -158,7 +158,7 @@ function Toggle({ options, value, onChange }: { options: string[]; value: string
 }
 
 function SubHead({ children }: { children: ReactNode }) {
-  return <p className="mb-4 border-b border-line pb-2 font-display text-xl text-sage-deep">{children}</p>;
+  return <p className="mb-4 border-b-2 border-gold/60 pb-2 font-display text-xl text-sage-deep">{children}</p>;
 }
 
 export default function AdmissionForm({
@@ -384,7 +384,7 @@ export default function AdmissionForm({
   };
 
   return (
-    <div ref={topRef} className="grid scroll-mt-28 gap-4 lg:grid-cols-[250px_1fr] lg:gap-8">
+    <div ref={topRef} className="theme-emerald grid scroll-mt-28 gap-4 lg:grid-cols-[250px_1fr] lg:gap-8">
       {/* stepper */}
       <aside className="h-fit lg:sticky lg:top-28">
         <div className="border border-line bg-paper p-4 lg:p-5">
@@ -704,7 +704,7 @@ export default function AdmissionForm({
                         onClick={() => setD((x) => ({ ...x, program: p.title }))}
                         className={`relative flex gap-3 border p-3 text-left transition sm:gap-4 sm:p-4 ${p.featured ? "pb-9 sm:pb-4" : ""} ${
                           on
-                            ? "border-sage bg-sage/10 shadow-[0_14px_30px_rgba(74,69,60,0.08)]"
+                            ? "border-sage bg-sage/10 shadow-[0_14px_30px_rgba(1,51,40,0.10)]"
                             : "border-line bg-paper hover:border-gold"
                         }`}
                       >
@@ -842,7 +842,7 @@ export default function AdmissionForm({
               type="button"
               onClick={submit}
               disabled={busy}
-              className="flex-1 bg-gold px-5 py-3 text-[11px] uppercase tracking-[0.14em] text-paper transition hover:bg-[#b39264] sm:flex-none sm:px-7 sm:text-[12px] sm:tracking-[0.2em]"
+              className="flex-1 bg-gold px-5 py-3 text-[11px] uppercase tracking-[0.14em] text-paper transition hover:bg-[#b8933f] sm:flex-none sm:px-7 sm:text-[12px] sm:tracking-[0.2em]"
             >
               Submit<span className="hidden min-[380px]:inline"> Application</span>
             </button>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { readDocument } from "../admission/data";
@@ -32,10 +32,16 @@ export type IdPerson = {
   onPhoto?: (file: File) => Promise<{ error: string; data: string }>;
 };
 
-const SAGE = "#66775a";
-const GOLD = "#c4a574";
-const INK = "#4a453c";
-const CREAM = "#f7f2e8";
+// palette sampled from the reference card: deep emerald, gold, cool off-white
+const GREEN = "#013328";
+const GREEN_MID = "#0a4a35";
+const GREEN_TEXT = "#0b4f3a";
+const GOLD = "#cea853";
+const GOLD_LIGHT = "#dcbf73";
+const GOLD_PALE = "#f7e38d";
+const INK = "#23201b";
+const PAPER = "#f6f7f2";
+const SERIF = "'Lora', 'Source Serif 4', 'Noto Serif', Georgia, serif";
 
 /** the person's own photograph — "Student Photograph" / "Photograph" (a parent's photo is never used) */
 const isPhotoDoc = (label: string, _wanted: string[]) => /photo/i.test(label) && !/parent|guardian|father|mother/i.test(label);
@@ -127,30 +133,61 @@ const card: CSSProperties = {
   width: "86mm",
   height: "54mm",
   overflow: "hidden",
-  background: "#fffdf8",
-  border: `0.3mm solid ${GOLD}`,
-  borderRadius: "2.5mm",
+  background: `radial-gradient(circle at 78% 62%, rgba(1,51,40,0.05) 0, rgba(1,51,40,0) 38%), linear-gradient(180deg, ${PAPER} 0%, #eef2e9 100%)`,
+  borderRadius: "3.2mm",
   color: INK,
-  fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  fontFamily: "Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif",
   boxSizing: "border-box",
   breakInside: "avoid",
+  boxShadow: "0 0 0 0.15mm #cfd6c6",
 };
 
-function Header({ title }: { title: string }) {
-  const badge: CSSProperties = { width: "8mm", height: "8mm", background: "#fffdf8", borderRadius: "50%", display: "grid", placeItems: "center", flexShrink: 0 };
+const goldRule: CSSProperties = { height: "0.7mm", background: `linear-gradient(90deg, ${GOLD_LIGHT}, ${GOLD_PALE} 50%, ${GOLD_LIGHT})` };
+
+/** the 8-point star in the footer corner */
+function CornerStar() {
   return (
-    <div style={{ background: SAGE, color: "#fffdf8", display: "flex", alignItems: "center", gap: "1.6mm", padding: "1.4mm 2.2mm", height: "11mm", boxSizing: "border-box" }}>
-      <div style={badge}>
-        <Logo kind="society" className="h-[7mm] w-[7mm]" />
+    <svg viewBox="0 0 24 24" style={{ position: "absolute", right: "2.2mm", bottom: "1.1mm", width: "3.6mm", height: "3.6mm" }} aria-hidden>
+      <path d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z" fill="#b9c4bd" opacity="0.7" />
+    </svg>
+  );
+}
+
+function Footer({ children }: { children: ReactNode }) {
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+      <div style={goldRule} />
+      <div style={{ background: `linear-gradient(90deg, #002a20 0%, #004d39 50%, #002f25 100%)`, height: "6.4mm", display: "grid", placeItems: "center", position: "relative" }}>
+        {children}
+        <CornerStar />
       </div>
-      <div style={{ minWidth: 0, flex: 1, lineHeight: 1.15, textAlign: "center" }}>
-        <div style={{ fontSize: "5.4pt", fontWeight: 700, letterSpacing: "0.02em" }}>{ORG.name}</div>
-        <div style={{ fontSize: "4.6pt", opacity: 0.9 }}>{ORG.trustShort}</div>
-        <div style={{ fontSize: "4.4pt", color: "#f1dfb9", letterSpacing: "0.12em", marginTop: "0.3mm" }}>{title}</div>
+    </div>
+  );
+}
+
+function Header({ title }: { title: string }) {
+  const badge: CSSProperties = { width: "10mm", height: "10mm", background: "#fffdf8", borderRadius: "50%", display: "grid", placeItems: "center", flexShrink: 0, boxShadow: `0 0 0 0.45mm ${GOLD_LIGHT}, 0 0 0 0.8mm #8a6d2c` };
+  const words = ORG.name.split(" ");
+  return (
+    <div>
+      <div style={{ background: `linear-gradient(90deg, ${GREEN} 0%, ${GREEN_MID} 50%, ${GREEN} 100%)`, color: "#fff", display: "flex", alignItems: "center", gap: "1.6mm", padding: "1.2mm 3mm", height: "13mm", boxSizing: "border-box" }}>
+        <div style={badge}>
+          <Logo kind="society" className="h-[8.4mm] w-[8.4mm]" />
+        </div>
+        <div style={{ minWidth: 0, flex: 1, lineHeight: 1.15, textAlign: "center" }}>
+          <div style={{ fontSize: "5.3pt", fontWeight: 800, letterSpacing: "0.01em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+            {words.slice(0, 3).join(" ")} <span style={{ color: GOLD_LIGHT }}>{words.slice(3).join(" ")}</span>
+          </div>
+          <div style={{ fontSize: "4.6pt", opacity: 0.92, marginTop: "0.2mm" }}>{ORG.trustShort}</div>
+          <div style={{ display: "inline-block", marginTop: "0.6mm", padding: "0.25mm 0.5mm", background: `linear-gradient(180deg, ${GOLD_PALE}, ${GOLD})`, clipPath: "polygon(1.2mm 0, calc(100% - 1.2mm) 0, 100% 50%, calc(100% - 1.2mm) 100%, 1.2mm 100%, 0 50%)" }}>
+            <div style={{ background: "#012c23", color: GOLD_LIGHT, fontSize: "4.6pt", fontWeight: 700, letterSpacing: "0.08em", padding: "0.3mm 4mm", clipPath: "polygon(1.1mm 0, calc(100% - 1.1mm) 0, 100% 50%, calc(100% - 1.1mm) 100%, 1.1mm 100%, 0 50%)" }}>{title}</div>
+          </div>
+        </div>
+        <div style={badge}>
+          <Logo kind="darul" className="h-[8.4mm] w-[8.4mm]" />
+        </div>
       </div>
-      <div style={badge}>
-        <Logo kind="darul" className="h-[7mm] w-[7mm]" />
-      </div>
+      <div style={goldRule} />
     </div>
   );
 }
@@ -159,74 +196,88 @@ export function IdFront({ p }: { p: IdPerson }) {
   return (
     <div style={card}>
       <Header title={p.title} />
-      <div style={{ display: "flex", gap: "2.4mm", padding: "2mm 2.5mm 0" }}>
-        <div style={{ width: "17mm", flexShrink: 0 }}>
-          <div style={{ width: "17mm", height: "21mm", border: `0.3mm solid ${GOLD}`, background: CREAM, overflow: "hidden", display: "grid", placeItems: "center" }}>
-            {p.photo ? (
-              <img src={p.photo} alt={p.name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 20%" }} />
-            ) : (
-              <span style={{ fontSize: "16pt", color: SAGE, fontFamily: "Georgia, serif" }}>{p.name.trim().charAt(0).toUpperCase() || "?"}</span>
-            )}
+      <div style={{ display: "flex", gap: "3mm", padding: "2.2mm 3mm 0 2.6mm" }}>
+        <div style={{ width: "17.5mm", flexShrink: 0 }}>
+          <div style={{ width: "17.5mm", height: "21.5mm", padding: "0.5mm", background: `linear-gradient(135deg, ${GOLD_PALE}, ${GOLD} 55%, #b8933f)`, boxSizing: "border-box" }}>
+            <div style={{ width: "100%", height: "100%", border: "0.2mm solid #fff", background: "#e4e6e1", overflow: "hidden", display: "grid", placeItems: "center", boxSizing: "border-box" }}>
+              {p.photo ? (
+                <img src={p.photo} alt={p.name} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 20%" }} />
+              ) : (
+                <span style={{ fontSize: "16pt", color: "#8d928c", fontFamily: SERIF }}>{p.name.trim().charAt(0).toUpperCase() || "?"}</span>
+              )}
+            </div>
           </div>
-          <div style={{ marginTop: "1mm", textAlign: "center", fontSize: "5.6pt", fontWeight: 700, color: SAGE }}>{p.id}</div>
+          <div style={{ margin: "1.1mm auto 0", width: "17.5mm", padding: "0.3mm", background: `linear-gradient(180deg, ${GOLD_PALE}, ${GOLD})`, borderRadius: "1.6mm", boxSizing: "border-box" }}>
+            <div style={{ background: "#00382b", color: GOLD_PALE, textAlign: "center", fontSize: "5pt", fontWeight: 700, letterSpacing: "0.03em", borderRadius: "1.4mm", padding: "0.5mm 0", whiteSpace: "nowrap" }}>{p.id}</div>
+          </div>
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: "8.4pt", fontWeight: 700, lineHeight: 1.1, color: INK, wordBreak: "break-word" }}>{p.name}</div>
-          <div style={{ height: "0.3mm", background: GOLD, margin: "1mm 0 1.2mm", width: "12mm" }} />
-          <dl style={{ margin: 0, display: "grid", rowGap: "0.7mm" }}>
+          <div style={{ fontSize: "10pt", fontWeight: 700, lineHeight: 1.1, color: INK, fontFamily: SERIF, wordBreak: "break-word" }}>{p.name}</div>
+          <div style={{ height: "0.35mm", margin: "1mm 0 1.2mm", width: "23mm", background: `linear-gradient(90deg, ${GOLD}, rgba(206,168,83,0.15))` }} />
+          <dl style={{ margin: 0, display: "grid", rowGap: "0.9mm" }}>
             {p.rows.map(([k, v]) => (
-              <div key={k} style={{ display: "grid", gridTemplateColumns: "15mm 1fr", columnGap: "1mm", fontSize: "5.4pt", lineHeight: 1.2 }}>
-                <dt style={{ color: "#8a8478", textTransform: "uppercase", letterSpacing: "0.04em", fontSize: "4.6pt" }}>{k}</dt>
-                <dd style={{ margin: 0, fontWeight: 600, wordBreak: "break-word" }}>{v || "—"}</dd>
+              <div key={k} style={{ display: "grid", gridTemplateColumns: "17mm 1fr", columnGap: "1.2mm", fontSize: "5.6pt", lineHeight: 1.2 }}>
+                <dt style={{ color: GREEN_TEXT, textTransform: "uppercase", fontWeight: 500, fontSize: "5pt" }}>{k}</dt>
+                <dd style={{ margin: 0, fontWeight: 500, color: INK, wordBreak: "break-word" }}>{v || "—"}</dd>
               </div>
             ))}
           </dl>
         </div>
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: CREAM, borderTop: `0.3mm solid ${GOLD}`, display: "flex", justifyContent: "center", padding: "0.8mm 2.5mm", fontSize: "4.8pt" }}>
-        <span style={{ fontFamily: "Georgia, serif", fontStyle: "italic", color: SAGE }}>{ORG.mottoEn}</span>
-      </div>
+      <div style={{ position: "absolute", right: "3mm", bottom: "8.6mm", width: "26mm", borderTop: "0.2mm solid #3a3a36", paddingTop: "0.4mm", textAlign: "center", fontSize: "4.6pt", color: INK }}>Principal Signature</div>
+      <Footer>
+        <span style={{ fontFamily: SERIF, fontStyle: "italic", color: GOLD_LIGHT, fontSize: "7pt" }}>{ORG.mottoEn}</span>
+      </Footer>
     </div>
   );
 }
 
 export function IdBack({ p }: { p: IdPerson }) {
+  const lbl: CSSProperties = { color: GREEN_TEXT, textTransform: "uppercase", fontWeight: 500, fontSize: "5pt" };
   return (
     <div style={card}>
-      <div style={{ background: SAGE, color: "#fffdf8", textAlign: "center", fontSize: "5pt", letterSpacing: "0.14em", padding: "1.2mm 0", fontWeight: 700 }}>
-        {p.kind === "student" ? "STUDENT" : "STAFF"} · {p.name.toUpperCase()}
+      <div>
+        <div style={{ background: `linear-gradient(90deg, ${GREEN} 0%, ${GREEN_MID} 50%, ${GREEN} 100%)`, color: GOLD_LIGHT, textAlign: "center", fontSize: "5.4pt", letterSpacing: "0.14em", height: "7mm", display: "grid", placeItems: "center", fontWeight: 700 }}>
+          {p.kind === "student" ? "STUDENT" : "STAFF"} · {p.name.toUpperCase()}
+        </div>
+        <div style={goldRule} />
       </div>
-      <div style={{ display: "flex", gap: "2.5mm", padding: "2mm 2.5mm 0" }}>
+      <div style={{ display: "flex", gap: "2.5mm", padding: "2.2mm 3mm 0" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <dl style={{ margin: 0, display: "grid", rowGap: "0.8mm" }}>
+          <dl style={{ margin: 0, display: "grid", rowGap: "0.9mm" }}>
             {p.back.map(([k, v]) => (
-              <div key={k} style={{ display: "grid", gridTemplateColumns: "15mm 1fr", fontSize: "5.4pt", lineHeight: 1.2 }}>
-                <dt style={{ color: "#8a8478", textTransform: "uppercase", fontSize: "4.6pt", letterSpacing: "0.04em" }}>{k}</dt>
-                <dd style={{ margin: 0, fontWeight: 600 }}>{v || "—"}</dd>
+              <div key={k} style={{ display: "grid", gridTemplateColumns: "17mm 1fr", fontSize: "5.6pt", lineHeight: 1.2 }}>
+                <dt style={lbl}>{k}</dt>
+                <dd style={{ margin: 0, fontWeight: 500 }}>{v || "—"}</dd>
               </div>
             ))}
-            <div style={{ display: "grid", gridTemplateColumns: "15mm 1fr", fontSize: "5.4pt", lineHeight: 1.25 }}>
-              <dt style={{ color: "#8a8478", textTransform: "uppercase", fontSize: "4.6pt", letterSpacing: "0.04em" }}>Address</dt>
-              <dd style={{ margin: 0, fontWeight: 600, wordBreak: "break-word" }}>{p.address || "—"}</dd>
+            <div style={{ display: "grid", gridTemplateColumns: "17mm 1fr", fontSize: "5.6pt", lineHeight: 1.25 }}>
+              <dt style={lbl}>Address</dt>
+              <dd style={{ margin: 0, fontWeight: 500, wordBreak: "break-word" }}>{p.address || "—"}</dd>
             </div>
           </dl>
         </div>
         <div style={{ width: "18mm", flexShrink: 0, textAlign: "center" }}>
-          <QRCodeSVG value={`https://${ORG.website}`} size={56} style={{ width: "15mm", height: "15mm", margin: "0 auto" }} />
-          <div style={{ fontSize: "3.9pt", color: INK, fontWeight: 600, marginTop: "0.5mm", whiteSpace: "nowrap" }}>{ORG.website}</div>
+          <div style={{ padding: "0.5mm", background: `linear-gradient(135deg, ${GOLD_PALE}, ${GOLD})`, width: "16mm", margin: "0 auto" }}>
+            <QRCodeSVG value={`https://${ORG.website}`} size={56} bgColor="#fbfcf8" fgColor={GREEN} style={{ width: "15mm", height: "15mm", display: "block" }} />
+          </div>
+          <div style={{ fontSize: "3.9pt", color: GREEN_TEXT, fontWeight: 600, marginTop: "0.5mm", whiteSpace: "nowrap" }}>{ORG.website}</div>
         </div>
       </div>
 
-      <div style={{ position: "absolute", left: "2.5mm", right: "2.5mm", bottom: "9.5mm", display: "flex", justifyContent: "space-between", fontSize: "4.4pt", color: "#8a8478" }}>
-        <span style={{ borderTop: `0.2mm solid ${INK}`, paddingTop: "0.4mm", width: "26mm", textAlign: "center" }}>
+      <div style={{ position: "absolute", left: "3mm", right: "3mm", bottom: "11mm", display: "flex", justifyContent: "space-between", fontSize: "4.6pt", color: INK }}>
+        <span style={{ borderTop: "0.2mm solid #3a3a36", paddingTop: "0.4mm", width: "26mm", textAlign: "center" }}>
           {p.kind === "student" ? "Student signature" : "Holder signature"}
         </span>
-        <span style={{ borderTop: `0.2mm solid ${INK}`, paddingTop: "0.4mm", width: "30mm", textAlign: "center" }}>Authorised signatory</span>
+        <span style={{ borderTop: "0.2mm solid #3a3a36", paddingTop: "0.4mm", width: "30mm", textAlign: "center" }}>Principal Signature</span>
       </div>
 
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: CREAM, borderTop: `0.3mm solid ${GOLD}`, padding: "0.9mm 2.5mm", fontSize: "4.4pt", lineHeight: 1.3, textAlign: "center" }}>
-        <div style={{ fontWeight: 600 }}>If found, please return to: {ORG.addressFull}</div>
-        <div>{ORG.email} · {ORG.website}</div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
+        <div style={goldRule} />
+        <div style={{ background: `linear-gradient(90deg, #002a20 0%, #004d39 50%, #002f25 100%)`, color: "#e8efe9", padding: "0.9mm 3mm", fontSize: "4.4pt", lineHeight: 1.3, textAlign: "center", height: "8.4mm", boxSizing: "border-box" }}>
+          <div style={{ fontWeight: 600, color: GOLD_LIGHT }}>If found, please return to: {ORG.addressFull}</div>
+          <div>{ORG.email} · {ORG.website}</div>
+        </div>
       </div>
     </div>
   );

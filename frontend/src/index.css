@@ -761,6 +761,68 @@ button {
   color: #fffdf8;
 }
 
+/* ---------- emerald & gold theme (ID card look) — admission page, form, slip ---------- */
+.theme-emerald {
+  --color-cream: #f1f4ed;
+  --color-linen: #e4eadf;
+  --color-sand: #d5dfd0;
+  --color-paper: #fbfcf8;
+  --color-parchment: #edf1e8;
+  --color-sage: #0b4f3a;
+  --color-sage-deep: #013a2c;
+  --color-moss: #00382b;
+  --color-gold: #cea853;
+  --color-gold-soft: #dcbf73;
+  --color-ink: #23201b;
+  --color-muted: #56645c;
+  --color-line: #d3dbc9;
+  color: #23201b;
+}
+.theme-emerald .eyebrow {
+  color: #0b4f3a;
+}
+.theme-emerald .field {
+  background: #fbfcf8;
+  border-color: #cdd6c2;
+  color: #23201b;
+}
+.theme-emerald .field::placeholder {
+  color: #9aa79f;
+}
+.theme-emerald .field:focus {
+  border-color: #cea853;
+  box-shadow: 0 0 0 3px rgba(206, 168, 83, 0.22);
+}
+.theme-emerald .hero-wash {
+  background: linear-gradient(180deg, rgba(1, 51, 40, 0.55) 0%, rgba(1, 51, 40, 0.35) 45%, rgba(241, 244, 237, 0.92) 100%);
+}
+.theme-emerald .pillar,
+.theme-emerald .book-card {
+  border-color: #d3dbc9;
+}
+/* deep-green banner with a gold rule underneath (header of the card / form) */
+.emerald-band {
+  background: linear-gradient(90deg, #013328 0%, #0a4a35 50%, #013328 100%);
+  border-bottom: 3px solid #dcbf73;
+  color: #ffffff;
+}
+.emerald-foot {
+  background: linear-gradient(90deg, #002a20 0%, #004d39 50%, #002f25 100%);
+  border-top: 3px solid #dcbf73;
+}
+/* gold-framed ribbon with pointed ends ("STUDENT IDENTITY CARD" style) */
+.gold-ribbon {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px;
+  background: linear-gradient(180deg, #f7e38d, #cea853);
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%);
+}
+.gold-ribbon > div {
+  background: #012c23;
+  clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 15px 100%, 0 50%);
+}
+
 /* ---------- print (acknowledgement slip) ---------- */
 .print-portal {
   display: none;
@@ -831,4 +893,26 @@ button {
   .admission-ur .urdu {
     line-height: 1.55;
   }
+}
+/* ---------- phone portal: bottom sheet + scrolling chip rows ---------- */
+.sheet-up {
+  animation: sheetUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

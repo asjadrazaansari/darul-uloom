@@ -42,8 +42,8 @@ function useTr() {
 function Head({ n, title }: { n: number; title: string }) {
   const tr = useTr();
   return (
-    <div className="flex items-center gap-3 bg-sage-deep px-4 py-2.5 text-paper">
-      <span className="grid h-6 w-6 place-items-center bg-paper/15 text-[11px] font-semibold">{n}</span>
+    <div className="flex items-center gap-3 border-b-2 border-gold bg-sage-deep px-4 py-2.5 text-paper">
+      <span className="grid h-6 w-6 place-items-center bg-gold text-[11px] font-bold text-sage-deep">{n}</span>
       <h4 className="text-[13px] font-semibold tracking-[0.05em]">{tr(title)}</h4>
     </div>
   );
@@ -71,7 +71,7 @@ function Sub({ children, tone = "sage" }: { children: ReactNode; tone?: "sage" |
   return (
     <p
       className={`px-3 py-1.5 text-[12.5px] font-semibold ${
-        tone === "sage" ? "bg-[#e8ede1] text-sage-deep" : "bg-[#f3e7cf] text-[#8a6a3b]"
+        tone === "sage" ? "bg-[#e1ebe3] text-sage-deep" : "bg-[#f3e7cf] text-[#8a6a3b]"
       }`}
     >
       {typeof children === "string" ? tr(children) : children}
@@ -118,34 +118,44 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
   return (
     <BlankCtx.Provider value={blank}>
     <LangCtx.Provider value={blank ? lang : "en"}>
-    <article dir={rtl ? "rtl" : undefined} lang={blank && lang === "hi" ? "hi" : undefined} style={blank && lang === "hi" ? { fontFamily: '"Noto Sans Devanagari", "Nirmala UI", sans-serif' } : blank && lang === "ur" ? { fontFamily: "var(--font-urdu)", lineHeight: 1.9 } : undefined} className={`admission-sheet ${rtl ? "admission-ur" : ""} relative mx-auto w-full max-w-[940px] overflow-hidden border border-line bg-paper text-ink shadow-[0_30px_80px_rgba(74,69,60,0.08)] print:max-w-none print:border-0 print:shadow-none`}>
+    <article dir={rtl ? "rtl" : undefined} lang={blank && lang === "hi" ? "hi" : undefined} style={blank && lang === "hi" ? { fontFamily: '"Noto Sans Devanagari", "Nirmala UI", sans-serif' } : blank && lang === "ur" ? { fontFamily: "var(--font-urdu)", lineHeight: 1.9 } : undefined} className={`admission-sheet ${rtl ? "admission-ur" : ""} theme-emerald relative mx-auto w-full max-w-[940px] overflow-hidden rounded-[14px] border border-line bg-paper text-ink shadow-[0_30px_80px_rgba(1,51,40,0.12)] print:max-w-none print:border-0 print:shadow-none`}>
       <div className="pattern-veil pointer-events-none absolute inset-0" />
       <div className="relative p-4 sm:p-6 md:p-8 print:p-1">
-        {/* header */}
-        <header dir="ltr" className="flex items-center gap-3 border-b border-line pb-5 sm:gap-5">
-          <Logo kind="darul" className="h-16 w-16 shrink-0 sm:h-24 sm:w-24" />
+        {/* header — deep green band, gold rule, logos in gold-ringed circles (same as the ID card) */}
+        <header dir="ltr" className="emerald-band flex items-center gap-3 rounded-t-[12px] px-3 py-4 sm:gap-5 sm:px-6">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-paper p-1 ring-[3px] ring-gold-soft sm:h-24 sm:w-24">
+            <Logo kind="society" className="h-full w-full" />
+          </span>
           <div dir="ltr" className="min-w-0 flex-1 text-center">
-            <h2 className={`font-display text-xl font-semibold leading-tight text-ink sm:text-3xl`}>{org.name}</h2>
-            <p className={`mt-1 font-display text-base text-sage-deep sm:text-xl`}>{org.trust}</p>
-            <p className="mt-1 text-[11.5px] text-muted sm:text-[13px]">{org.address}</p>
-            <p className="text-[11.5px] text-muted sm:text-[13px]">
+            <h2 className="text-base font-bold uppercase leading-tight tracking-[0.02em] text-white sm:text-[26px]">
+              {org.name.split(" ").slice(0, 3).join(" ")}{" "}
+              <span className="text-gold-soft">{org.name.split(" ").slice(3).join(" ")}</span>
+            </h2>
+            <p className="mt-1 text-[12px] font-medium text-white/90 sm:text-[17px]">{org.trust}</p>
+            <p className="mt-1 text-[11px] text-white/80 sm:text-[13px]">{org.address}</p>
+            <p className="text-[11px] text-white/80 sm:text-[13px]">
               <bdi dir="ltr">☎ {SLIP_PHONE}</bdi>
-            </p>
-            <p className="text-[11.5px] font-medium text-muted sm:text-[13px]">
+              <span className="mx-2 text-gold-soft">·</span>
               U-DISE No. <bdi dir="ltr">{ORG.udise}</bdi>
             </p>
           </div>
-          <Logo kind="society" className="h-16 w-16 shrink-0 sm:h-24 sm:w-24" />
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-paper p-1 ring-[3px] ring-gold-soft sm:h-24 sm:w-24">
+            <Logo kind="darul" className="h-full w-full" />
+          </span>
         </header>
 
-        {/* title */}
-        <div className="mt-5 bg-sage px-4 py-3 text-center text-paper">
-          <h3 className="text-[13px] font-semibold tracking-[0.1em] sm:text-lg">
-            {blank ? tr("ADMISSION APPLICATION FORM") : "ADMISSION APPLICATION ACKNOWLEDGEMENT / SUBMISSION SLIP"}
-          </h3>
-          <p className="urdu text-base sm:text-lg" style={{ lineHeight: 2 }}>
-            {blank ? (lang === "ur" ? "ADMISSION APPLICATION FORM" : "درخواست داخلہ فارم") : "درخواست داخلہ کی رسید"}
-          </p>
+        {/* title — gold-framed ribbon */}
+        <div className="mt-5 text-center">
+          <div className="gold-ribbon">
+            <div className="px-9 py-2 text-center">
+              <h3 className="text-[13px] font-bold tracking-[0.08em] text-gold-soft sm:text-lg">
+                {blank ? tr("ADMISSION APPLICATION FORM") : "ADMISSION APPLICATION ACKNOWLEDGEMENT / SUBMISSION SLIP"}
+              </h3>
+              <p className="urdu text-base text-gold-soft/90 sm:text-lg" style={{ lineHeight: 2 }}>
+                {blank ? (lang === "ur" ? "ADMISSION APPLICATION FORM" : "درخواست داخلہ فارم") : "درخواست داخلہ کی رسید"}
+              </p>
+            </div>
+          </div>
         </div>
 
         {/* info bar */}
@@ -315,7 +325,7 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
           <section className="border border-line">
             <Head n={5} title="Selected Program" />
             <div className="p-3">
-              <div className="flex h-full gap-4 border border-sage/40 bg-[#eef2e8] p-4">
+              <div className="flex h-full gap-4 border border-sage/40 bg-[#e9f0ea] p-4">
                 <div className="grid h-14 w-14 shrink-0 place-items-center border border-sage/50 bg-paper text-sage-deep">
                   <svg viewBox="0 0 48 48" className="h-9 w-9" fill="none" stroke="currentColor" strokeWidth="1.6">
                     <path d="M24 6 L27 12 L21 12 Z" fill="currentColor" />
@@ -434,7 +444,7 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
                 ))}
               </ol>
               <div className="w-[118px] shrink-0 border border-line bg-paper p-2 text-center">
-                <QRCodeSVG value={siteUrl} size={100} bgColor="#fffdf8" fgColor="#4a453c" level="M" className="mx-auto h-auto w-full" />
+                <QRCodeSVG value={siteUrl} size={100} bgColor="#fbfcf8" fgColor="#013328" level="M" className="mx-auto h-auto w-full" />
                 <p className="mt-1.5 text-[10px] font-semibold leading-tight text-ink">Scan to Visit Our Website</p>
                 <p className="mt-1 min-h-[12px] text-[9.5px] text-muted">{blank ? "" : app.appNo}</p>
               </div>
@@ -463,7 +473,7 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
         </div>
 
         {/* footer */}
-        <footer dir="ltr" className="mt-6 print:mt-3 flex flex-col gap-3 border-t border-line pt-4 text-[11.5px] text-muted sm:flex-row sm:items-center sm:justify-between">
+        <footer dir="ltr" className="mt-6 print:mt-3 flex flex-col gap-3 border-t-2 border-gold pt-4 text-[11.5px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold text-ink">{org.name}</p>
             <p>{org.address}</p>
@@ -474,6 +484,9 @@ export default function Slip({ app, blank = false, lang = "en" }: { app: Applica
             <span>⌂ {ORG.website}</span>
           </div>
         </footer>
+      </div>
+      <div dir="ltr" className="emerald-foot py-2.5 text-center">
+        <span className="font-display text-lg italic text-gold-soft">{ORG.mottoEn}</span>
       </div>
     </article>
     </LangCtx.Provider>

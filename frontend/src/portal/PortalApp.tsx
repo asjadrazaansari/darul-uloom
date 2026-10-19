@@ -26,6 +26,7 @@ import AccessPage from "./AccessPage";
 import MadarsaDocsPage from "./MadarsaDocsPage";
 import GalleryAdmin from "./GalleryAdmin";
 import { Icon } from "./icons";
+import { ActionSheet, BottomNav, type NavItem, type SheetItem } from "./MobileNav";
 import { getSession, setSession, useDb, type AccessInfo, type AdminPage, type Session } from "./db";
 import { Badge, toast } from "./ui";
 import { SERVER, api } from "../api/client";
@@ -109,6 +110,7 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
   const [hq, setHq] = useState("");
   const [searchKey, setSearchKey] = useState(0);
   const [addTick, setAddTick] = useState(0);
+  const [sheet, setSheet] = useState(false);
 
   const badge: Partial<Record<AdminPage, number>> = {
     applications: s.apps.filter((a) => a.status === "Under Review").length,
@@ -136,6 +138,27 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
     go("search");
   };
 
+  const canAddStudent = can("students") && !readOnly("students");
+  const canAddStaff = can("teachers") && !readOnly("teachers");
+  const collectionPage: AdminPage | null = can("donations") ? "donations" : can("boxes") ? "boxes" : can("reports") ? "reports" : null;
+  const tab = (id: AdminPage, label: string, icon: string, active: boolean): NavItem[] =>
+    can(id) ? [{ id, label, icon, active, badge: badge[id], onClick: () => go(id) }] : [];
+  const navLeft: NavItem[] = [...tab("dashboard", "Overview", "reports", page === "dashboard"), ...tab("students", "Students", "students", page === "students")];
+  const navRight: NavItem[] = [
+    ...(collectionPage ? tab(collectionPage, "Collection", "donations", page === "donations" || page === "boxes" || page === "reports") : []),
+    { id: "more", label: "More", icon: "more", active: expanded, onClick: () => setExpanded(true) },
+  ];
+  const sheetItems: SheetItem[] = [
+    ...(canAddStudent ? [{ id: "a-st", label: "Add student", sub: "New admission", icon: "students", onClick: () => go("students", { add: true }) }] : []),
+    ...(canAddStaff ? [{ id: "a-tc", label: "Add staff", sub: "Teacher / staff", icon: "teachers", onClick: () => go("teachers", { add: true }) }] : []),
+    ...(can("search") ? [{ id: "find", label: "Find anything", sub: "Name, mobile, number", icon: "search", onClick: () => go("search") }] : []),
+    ...(can("applications") ? [{ id: "apps", label: "Applications", icon: "applications", badge: badge.applications, onClick: () => go("applications") }] : []),
+    ...(can("donations") ? [{ id: "don", label: "Donations", icon: "donations", onClick: () => go("donations") }] : []),
+    ...(can("boxes") ? [{ id: "box", label: "Sadqa boxes", icon: "boxes", badge: badge.boxes, onClick: () => go("boxes") }] : []),
+    ...(can("attendance") ? [{ id: "att", label: "Attendance", icon: "attendance", onClick: () => go("attendance") }] : []),
+    ...(can("reports") ? [{ id: "rep", label: "Collection & Expenses", icon: "reports", onClick: () => go("reports") }] : []),
+  ];
+
   const pp = { who: viaGrant ? session.name : "Admin", go, autoAdd, query: qry };
   const current = NAVS.find((n) => n.id === page);
   const groups = Array.from(new Set(navs.map((n) => n.group)));
@@ -144,12 +167,11 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
   return (
     <div className="flex min-h-screen bg-cream">
       {/* keeps the layout steady while the menu opens over the page on small screens */}
-      {expanded && <div className="w-[64px] shrink-0 lg:hidden" />}
       {expanded && <div className="fixed inset-0 z-[65] bg-cream/70 backdrop-blur-[2px] lg:hidden" onClick={() => setExpanded(false)} />}
 
       <aside
         className={`sticky top-0 h-screen shrink-0 overflow-y-auto overflow-x-hidden border-r border-line bg-paper transition-[width] duration-300 ${
-          expanded ? "w-64 max-lg:fixed max-lg:left-0 max-lg:top-0 max-lg:z-[70] max-lg:shadow-[12px_0_40px_rgba(74,69,60,0.12)]" : "w-[64px]"
+          expanded ? "w-64 max-lg:fixed max-lg:left-0 max-lg:top-0 max-lg:z-[70] max-lg:h-dvh max-lg:w-72 max-lg:max-w-[85vw] max-lg:shadow-[12px_0_40px_rgba(74,69,60,0.12)]" : "w-[64px] max-lg:hidden"
         }`}
       >
         <div className={`flex items-center border-b border-line py-3 ${expanded ? "gap-3 px-4" : "justify-center px-2"}`}>
@@ -230,8 +252,19 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur sm:px-6">
-          <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-40 flex items-center gap-2 border-b border-line bg-paper/95 px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-6 sm:py-3">
+          {/* phones and tablets: menu button + brand, like the staff portal reference */}
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
+            <button onClick={() => setExpanded(true)} aria-label="Open menu" className="grid h-9 w-9 shrink-0 place-items-center border border-line bg-paper text-ink">
+              <Icon name="menu" className="h-5 w-5" />
+            </button>
+            <Logo kind="darul" className="h-9 w-9 shrink-0 max-[380px]:hidden" />
+            <div className="min-w-0 leading-tight">
+              <p className="truncate font-display text-base text-ink">Staff Portal</p>
+              <p className="truncate text-[9px] uppercase tracking-[0.18em] text-sage">{viaGrant ? "Extra access" : "Admin"}</p>
+            </div>
+          </div>
+          <div className="hidden min-w-0 flex-1 lg:block">
             <h1 className="truncate font-display text-2xl leading-tight text-ink">{current?.label}</h1>
             <p className="hidden truncate text-[10px] uppercase tracking-[0.2em] text-muted sm:block">{current?.group} · {ORG.name}</p>
           </div>
@@ -253,29 +286,52 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
             </button>
           </form>
           {viaGrant && (
-            <button onClick={onBack} className="border border-line px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-muted transition hover:border-gold">
+            <button onClick={onBack} className="shrink-0 border border-line px-2.5 py-1.5 text-[10px] uppercase tracking-[0.12em] text-muted transition hover:border-gold sm:px-4 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]">
               My portal
             </button>
           )}
           <button
             onClick={leavePortal}
-            className="hidden border border-line px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-muted transition hover:border-gold lg:block"
+            className="shrink-0 border border-line px-2.5 py-1.5 text-[10px] uppercase tracking-[0.12em] text-muted transition hover:border-gold sm:px-4 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]"
           >
-            View website
+            <span className="lg:hidden">Website</span>
+            <span className="max-lg:hidden">View website</span>
           </button>
-          <button onClick={onLogout} className="bg-sage px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-paper transition hover:bg-sage-deep">
+          <button onClick={onLogout} className="shrink-0 bg-sage px-2.5 py-1.5 text-[10px] uppercase tracking-[0.12em] text-paper transition hover:bg-sage-deep sm:px-4 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]">
             Sign out
           </button>
         </header>
 
-        <main key={page === "search" ? `search-${searchKey}` : `${page}-${autoAdd ? addTick : 0}`} className="tab-panel p-4 sm:p-6 lg:p-8">
+        <main key={page === "search" ? `search-${searchKey}` : `${page}-${autoAdd ? addTick : 0}`} className="tab-panel p-3.5 pb-28 sm:p-6 sm:pb-28 lg:p-8">
+          {(canAddStudent || canAddStaff) && (
+            <div className="mb-3.5 grid grid-cols-2 gap-2 lg:hidden">
+              {canAddStudent ? (
+                <button onClick={() => go("students", { add: true })} className="inline-flex items-center justify-center gap-1.5 bg-sage-deep py-3 text-[11px] uppercase tracking-[0.14em] text-paper active:bg-moss">
+                  <Icon name="plus" className="h-4 w-4" /> Student
+                </button>
+              ) : (
+                <span />
+              )}
+              {canAddStaff && (
+                <button onClick={() => go("teachers", { add: true })} className="inline-flex items-center justify-center gap-1.5 bg-gold py-3 text-[11px] uppercase tracking-[0.14em] text-paper active:bg-[#b39264]">
+                  <Icon name="plus" className="h-4 w-4" /> Staff
+                </button>
+              )}
+            </div>
+          )}
           {myGrant && (
-            <p className="mb-5 flex flex-wrap items-center gap-2 border-l-2 border-gold bg-paper px-4 py-3 text-sm text-muted">
+            <p className="mb-4 flex flex-wrap items-center gap-2 border-l-2 border-gold bg-paper px-4 py-3 text-sm text-muted">
               <Badge tone={myGrant.readOnly ? "gold" : "sage"}>{myGrant.readOnly ? "View only" : "Full access"}</Badge>
               {myGrant.readOnly ? "You can look at this section but not change it." : "The admin has given you this section."}
               {myGrant.expiresAt ? ` Access ends ${new Date(myGrant.expiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.` : ""}
             </p>
           )}
+          <div className="mb-4 lg:hidden">
+            <h1 className="font-display text-[1.75rem] leading-tight text-ink">{current?.label}</h1>
+            <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-muted">
+              {current?.group} · {ORG.name}
+            </p>
+          </div>
           {page === "dashboard" && <Dashboard {...pp} />}
           {page === "search" && <Find {...pp} />}
           {page === "reports" && <Reports {...pp} />}
@@ -300,6 +356,9 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
           {page === "settings" && !viaGrant && <Settings {...pp} />}
         </main>
       </div>
+
+      <BottomNav left={navLeft} right={navRight} onCenter={sheetItems.length ? () => setSheet(true) : undefined} />
+      {sheet && <ActionSheet title="Quick actions" items={sheetItems} onClose={() => setSheet(false)} />}
     </div>
   );
 }

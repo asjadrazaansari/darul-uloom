@@ -8,6 +8,7 @@ import { Avatar, Badge, Btn, Empty, Panel, Seg, Stat, TableWrap, td, th, toast, 
 import { DailyAttendance, LeavePanel, SubjectAttendance } from "./Attendance";
 import { dayCounts, emptyAttendance, monthCounts } from "./attendanceStore";
 import { TeacherLeaveForm } from "./Leaves";
+import { ActionSheet, BottomNav, type NavItem, type SheetItem } from "./MobileNav";
 import { buildCsv, downloadText } from "./boxIO";
 import { PayslipModal } from "./Payroll";
 import {
@@ -51,6 +52,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
     };
   }, [session.id]);
   const [tab, setTab] = useState("attendance");
+  const [sheet, setSheet] = useState<null | "actions" | "more">(null);
   const [slip, setSlip] = useState<SalaryRec | null>(null);
   const [view, setView] = useState<{ key: string; name: string; type: string } | null>(null);
   const me = s.teachers.find((t) => t.id === session.id);
@@ -82,25 +84,46 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
     toast("Student list downloaded");
   };
   const missingDocs = TEACHER_REQUIRED.filter((l) => !myDocs.some((d) => d.label === l));
+  const openTab = (id: string) => {
+    setTab(id);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const navItem = (id: string, label: string, icon: string, badge?: number): NavItem => ({ id, label, icon, badge, active: tab === id, onClick: () => openTab(id) });
+  const actionItems: SheetItem[] = [
+    { id: "a-leave", label: "Request leave", sub: "Goes to the admin", icon: "leaves", onClick: () => openTab("myleave") },
+    { id: "a-sleave", label: "Student leave", sub: "Give a student leave", icon: "studentLeaves", onClick: () => openTab("leave") },
+    ...(mySubjects.length ? [{ id: "a-subj", label: "Subject attendance", icon: "attendance", badge: subjectsPending || undefined, onClick: () => openTab("subjects") }] : []),
+    ...(mine.length ? [{ id: "a-dl", label: "Download list", sub: "My students (CSV)", icon: "docs", onClick: downloadStudents }] : []),
+  ];
+  const moreItems: SheetItem[] = [
+    { id: "m-att", label: "Attendance", icon: "attendance", onClick: () => openTab("attendance") },
+    ...(mySubjects.length ? [{ id: "m-subj", label: "Subject attendance", icon: "attendance", badge: subjectsPending || undefined, onClick: () => openTab("subjects") }] : []),
+    { id: "m-leave", label: "Student leave", icon: "studentLeaves", onClick: () => openTab("leave") },
+    { id: "m-my", label: "My leave", icon: "leaves", badge: pending || undefined, onClick: () => openTab("myleave") },
+    { id: "m-pay", label: "My pay", icon: "payroll", onClick: () => openTab("pay") },
+    { id: "m-docs", label: "My documents", icon: "docs", badge: missingDocs.length || undefined, onClick: () => openTab("docs") },
+    { id: "m-st", label: "My students", icon: "students", onClick: () => openTab("students") },
+    ...(extra.length > 0 && onOpenAdmin ? [{ id: "m-admin", label: "Admin screens", sub: "Extra access", icon: "dashboard", onClick: () => onOpenAdmin(extra) }] : []),
+  ];
 
   return (
     <div className="min-h-screen bg-cream">
       <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
-          <Logo kind="darul" className="h-11 w-11 shrink-0" />
+        <div className="mx-auto flex max-w-5xl items-center gap-2.5 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3">
+          <Logo kind="darul" className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate font-display text-xl text-ink">{session.name}</p>
-            <p className="truncate text-[10px] uppercase tracking-[0.2em] text-sage">Teacher portal · {ORG.name}</p>
+            <p className="truncate font-display text-base text-ink sm:text-xl">{session.name}</p>
+            <p className="truncate text-[9px] uppercase tracking-[0.16em] text-sage sm:text-[10px] sm:tracking-[0.2em]">Teacher portal<span className="max-sm:hidden"> · {ORG.name}</span></p>
           </div>
-          <button onClick={onLogout} className="border border-line px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-muted transition hover:border-gold">
+          <button onClick={onLogout} className="shrink-0 border border-line px-2.5 py-1.5 text-[10px] uppercase tracking-[0.12em] text-muted transition hover:border-gold sm:px-4 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]">
             Sign out
           </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+      <main className="mx-auto max-w-5xl space-y-4 px-3.5 py-4 pb-28 sm:space-y-6 sm:px-4 sm:py-6 sm:pb-28 lg:pb-6">
         {extra.length > 0 && onOpenAdmin && (
-          <div className="flex flex-wrap items-center justify-between gap-4 border border-gold/60 bg-paper px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border border-gold/60 bg-paper px-4 py-3 sm:gap-4 sm:px-5 sm:py-4">
             <div className="min-w-0">
               <p className="eyebrow">Extra access from the admin</p>
               <p className="mt-1 text-sm text-ink">
@@ -120,7 +143,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
             You are on approved <span className="font-semibold text-ink">{away.type}</span> until {fmtD(away.to)}.
           </p>
         )}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
           <Stat label="My students" value={mine.length} sub={me?.subject || "Assigned by admin"} />
           <Stat label="Today's attendance" value={`${taken}/${mine.length}`} sub={taken >= mine.length && mine.length ? "Completed" : "Not completed"} tone={taken >= mine.length && mine.length ? "sage" : "gold"} />
           <Stat label="Students on leave" value={onLeave} sub={fmtD(t)} tone="gold" />
@@ -128,7 +151,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
         </div>
 
         <Panel flush>
-          <div className="border-b border-line px-5 py-3">
+          <div className="border-b border-line px-4 sm:px-5 py-3">
             <Seg
               value={tab}
               onChange={setTab}
@@ -150,19 +173,19 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
 
           {tab === "myleave" && (
             <div className="grid gap-0 lg:grid-cols-[1fr_1.2fr]">
-              <div className="border-b border-line p-5 lg:border-b-0 lg:border-r">
+              <div className="border-b border-line p-4 sm:p-5 lg:border-b-0 lg:border-r">
                 <p className="eyebrow">Request leave</p>
                 <p className="mb-4 mt-1 text-sm text-muted">Your request goes to the admin for approval.</p>
                 <TeacherLeaveForm teacherId={session.id} byAdmin={false} who={session.name} onDone={() => undefined} />
               </div>
               <div>
-                <p className="border-b border-line bg-cream/60 px-5 py-3 font-display text-xl text-ink">My leave requests</p>
+                <p className="border-b border-line bg-cream/60 px-4 sm:px-5 py-3 font-display text-xl text-ink">My leave requests</p>
                 {myLeaves.length === 0 ? (
                   <Empty text="You have not requested any leave yet." />
                 ) : (
                   <ul className="divide-y divide-line">
                     {myLeaves.map((l) => (
-                      <li key={l.id} className="px-5 py-3">
+                      <li key={l.id} className="px-4 sm:px-5 py-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-sm font-medium text-ink">
                             {l.type} · {leaveDays(l)} day{leaveDays(l) > 1 ? "s" : ""}
@@ -209,7 +232,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
               <Empty text={`No salary has been recorded yet. Your monthly salary is ${me?.salary ? money(me.salary) : "not set"}.`} />
             ) : (
               <div>
-                <p className="border-b border-line bg-cream/50 px-5 py-3 text-sm text-muted">
+                <p className="border-b border-line bg-cream/50 px-4 sm:px-5 py-3 text-sm text-muted">
                   Monthly salary: <span className="font-semibold text-ink">{money(me?.salary || 0)}</span> · {monthLabel(ym)}:{" "}
                   {myPay.some((r) => r.month === ym) ? <Badge tone="sage">Paid</Badge> : <Badge tone="gold">Not paid yet</Badge>}
                 </p>
@@ -252,7 +275,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
 
           {tab === "docs" && (
             <div>
-              <div className="grid gap-2 border-b border-line p-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-2 border-b border-line p-4 sm:p-5 sm:grid-cols-2 lg:grid-cols-4">
                 {TEACHER_REQUIRED.map((l) => {
                   const ok = myDocs.some((d) => d.label === l);
                   return (
@@ -263,7 +286,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
                 })}
               </div>
               {missingDocs.length > 0 && (
-                <p className="border-b border-line bg-cream/50 px-5 py-3 text-sm text-muted">
+                <p className="border-b border-line bg-cream/50 px-4 sm:px-5 py-3 text-sm text-muted">
                   Please give the admin the missing document{missingDocs.length > 1 ? "s" : ""}: {missingDocs.join(", ")}.
                 </p>
               )}
@@ -272,7 +295,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
               ) : (
                 <ul className="divide-y divide-line">
                   {myDocs.map((d) => (
-                    <li key={d.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                    <li key={d.id} className="flex flex-wrap items-center gap-3 px-4 sm:px-5 py-3">
                       <div className="min-w-0 flex-1 basis-48">
                         <p className="text-sm font-medium text-ink">{d.label}</p>
                         <p className="truncate text-xs text-muted">
@@ -294,7 +317,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
               <Empty text="No students have been assigned to you yet. Please contact the admin." />
             ) : (
               <>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-cream/50 px-5 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-cream/50 px-4 sm:px-5 py-3">
                 <p className="text-sm text-muted">{mine.length} student{mine.length > 1 ? "s" : ""} assigned to you</p>
                 <Btn size="sm" variant="line" onClick={downloadStudents}>Download student list</Btn>
               </div>
@@ -303,7 +326,7 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
                   const { P, A } = monthCounts(s.attendance, st.id, ym);
                   const pct = P + A ? Math.round((P / (P + A)) * 100) : null;
                   return (
-                    <li key={st.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+                    <li key={st.id} className="flex flex-wrap items-center gap-3 px-4 sm:px-5 py-3">
                       <Avatar name={st.name} photo={st.photo} size={42} />
                       <div className="min-w-0 flex-1 basis-48">
                         <p className="font-medium text-ink">{st.name}</p>
@@ -328,6 +351,14 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
             ))}
         </Panel>
       </main>
+
+      <BottomNav
+        left={[navItem("attendance", "Attendance", "attendance"), navItem("students", "Students", "students")]}
+        right={[navItem("pay", "My pay", "payroll"), { id: "more", label: "More", icon: "more", badge: (pending || 0) + (missingDocs.length || 0) || undefined, active: sheet === "more", onClick: () => setSheet("more") }]}
+        onCenter={() => setSheet("actions")}
+      />
+      {sheet === "actions" && <ActionSheet title="Quick actions" items={actionItems} onClose={() => setSheet(null)} />}
+      {sheet === "more" && <ActionSheet title="All sections" items={moreItems} onClose={() => setSheet(null)} />}
 
       {view && <FileViewer fileKey={view.key} name={view.name} type={view.type} onClose={() => setView(null)} />}
       {slip && me && <PayslipModal t={me} r={slip} onClose={() => setSlip(null)} />}

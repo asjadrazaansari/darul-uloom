@@ -70,9 +70,9 @@ export function DailyAttendance({ students, byId, byName, subject }: { students:
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line bg-cream/50 px-5 py-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-cream/50 px-4 py-3 sm:gap-4 sm:px-5 sm:py-4">
         <Field label="Date">
-          <DateInput className="field !w-auto" value={date} max={todayStr()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <DateInput className="field !w-full sm:!w-auto" value={date} max={todayStr()} onChange={(e) => e.target.value && setDate(e.target.value)} />
         </Field>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <Badge tone="sage">Present {c.P}</Badge>
@@ -80,9 +80,9 @@ export function DailyAttendance({ students, byId, byName, subject }: { students:
           <Badge tone="gold">Leave {c.L}</Badge>
           <Badge>Not marked {unmarked}</Badge>
         </div>
-        <div className="flex gap-2">
-          <Btn variant="line" onClick={() => setMarks(Object.fromEntries(students.map((x) => [x.id, (marks[x.id] || "P") as Att])))}>Mark rest present</Btn>
-          <Btn onClick={save}>Save attendance</Btn>
+        <div className="flex w-full gap-2 sm:w-auto">
+          <Btn className="flex-1 !px-2 !text-[10px] sm:flex-none sm:!px-5 sm:!text-[11px]" variant="line" onClick={() => setMarks(Object.fromEntries(students.map((x) => [x.id, (marks[x.id] || "P") as Att])))}>Mark rest present</Btn>
+          <Btn className="flex-1 !px-2 !text-[10px] sm:flex-none sm:!px-5 sm:!text-[11px]" onClick={save}>Save attendance</Btn>
         </div>
       </div>
       {lastBy && <p className="border-b border-line px-5 py-2 text-xs text-muted">Already recorded for this date — last saved by <span className="text-ink">{lastBy}</span>. Saving again updates it.</p>}
@@ -90,18 +90,18 @@ export function DailyAttendance({ students, byId, byName, subject }: { students:
         {students.map((st) => {
           const lv = leaveCovers(s.leaves, st.id, date);
           return (
-            <li key={st.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+            <li key={st.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-5">
               <Avatar name={st.name} photo={st.photo} size={36} />
               <div className="min-w-0 flex-1 basis-40">
                 <p className="truncate text-sm font-medium text-ink">{st.name}</p>
                 <p className="truncate text-xs text-muted">{st.id}{lv ? ` · on leave till ${fmtD(lv.to)}` : ""}</p>
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex w-full gap-1.5 sm:w-auto">
                 {OPTS.map((o) => (
                   <button
                     key={o.v}
                     onClick={() => setMarks((m) => ({ ...m, [st.id]: m[st.id] === o.v ? "" : o.v }))}
-                    className={`min-w-[74px] border px-3 py-2 text-[10.5px] uppercase tracking-[0.12em] transition ${marks[st.id] === o.v ? o.on : "border-line bg-paper text-muted hover:border-gold"}`}
+                    className={`min-w-0 flex-1 border px-2 py-2.5 sm:min-w-[74px] sm:flex-none sm:px-3 sm:py-2 text-[10.5px] uppercase tracking-[0.12em] transition ${marks[st.id] === o.v ? o.on : "border-line bg-paper text-muted hover:border-gold"}`}
                   >
                     {o.label}
                   </button>
@@ -220,7 +220,7 @@ function SubjectSummary({ teacherId, onOpen }: { teacherId?: string; onOpen: (su
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-cream/50 px-5 py-4">
-        <Field label="Date"><DateInput className="field !w-auto" value={date} max={todayStr()} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
+        <Field label="Date"><DateInput className="field !w-full sm:!w-auto" value={date} max={todayStr()} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
         <p className="text-xs text-muted">Each line is one subject taught by one teacher. Set subjects in Student Assignment → Subjects.</p>
       </div>
       {rows.length === 0 ? (
@@ -330,7 +330,7 @@ export default function AdminAttendance({ who }: PageProps) {
       </div>
       {tab === "overview" && (
         <div>
-          <div className="border-b border-line bg-cream/50 px-5 py-4"><Field label="Date"><DateInput className="field !w-auto" value={date} max={todayStr()} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field></div>
+          <div className="border-b border-line bg-cream/50 px-5 py-4"><Field label="Date"><DateInput className="field !w-full sm:!w-auto" value={date} max={todayStr()} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field></div>
           <TableWrap min={720}>
             <thead><tr><th className={th}>Teacher</th><th className={th}>Students</th><th className={th}>Present</th><th className={th}>Absent</th><th className={th}>Leave</th><th className={th}>Not marked</th><th className={th}>Status</th></tr></thead>
             <tbody>

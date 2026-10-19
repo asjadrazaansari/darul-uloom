@@ -23,6 +23,8 @@ const P: Record<string, string> = {
   chevL: "M15 6l-6 6 6 6",
   chevR: "M9 6l6 6-6 6",
   plus: "M12 5v14 M5 12h14",
+  menu: "M4 6h16 M4 12h16 M4 18h16",
+  more: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
 };
 
 export function Icon({ name, className = "h-5 w-5" }: { name: string; className?: string }) {

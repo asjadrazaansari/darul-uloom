@@ -93,7 +93,7 @@ export default function Admission({
   };
 
   return (
-    <div>
+    <div className="theme-emerald">
       <PageHeader
         image={IMG.nabawi}
         kicker={`Admission · Session ${ORG.session}`}
@@ -107,7 +107,7 @@ export default function Admission({
             setSlip(null);
             window.setTimeout(() => document.getElementById("apply")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
           }}
-          className="inline-block bg-sage px-8 py-3.5 text-[12px] uppercase tracking-[0.22em] text-paper transition hover:bg-sage-deep"
+          className="inline-block border border-gold bg-sage px-8 py-3.5 text-[12px] uppercase tracking-[0.22em] text-paper transition hover:bg-sage-deep"
         >
           Apply Now
         </button>
@@ -141,7 +141,7 @@ export default function Admission({
             <SectionHead kicker="How it Works" title="Admission Process" sub="Four clear steps from application to confirmation." />
             <div className="mx-auto mt-14 grid max-w-7xl gap-5 md:grid-cols-2 lg:grid-cols-4">
               {ADMISSION_STEPS.map((s, i) => (
-                <Reveal key={s.title} delay={i * 90} className="pillar relative border border-line bg-paper p-7">
+                <Reveal key={s.title} delay={i * 90} className="pillar relative border border-line border-t-2 border-t-gold bg-paper p-7">
                   <span className="pillar-icon block font-display text-5xl text-gold/70">0{i + 1}</span>
                   <h3 className="mt-3 font-display text-2xl text-ink">{s.title}</h3>
                   <p className="mt-3 text-sm leading-7 text-muted">{s.text}</p>
@@ -189,9 +189,9 @@ export default function Admission({
                     </li>
                   ))}
                 </ol>
-                <div className="mt-6 flex gap-3 border border-gold bg-[#f6ecd9] px-4 py-3">
-                  <Star className="mt-0.5 h-4 w-4 shrink-0 text-clay" />
-                  <p className="text-xs leading-6 text-[#7d5a40]">
+                <div className="mt-6 flex gap-3 border border-gold bg-[#f7f0da] px-4 py-3">
+                  <Star className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+                  <p className="text-xs leading-6 text-[#6b5320]">
                     <span className="font-semibold uppercase">{SLIP_NOTICE}</span> {SLIP_NOTICE_SUB}
                   </p>
                 </div>

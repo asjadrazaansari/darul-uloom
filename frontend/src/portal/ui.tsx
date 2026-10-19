@@ -36,7 +36,7 @@ export function Panel({
   return (
     <section className={`border border-line bg-paper ${className}`}>
       {(title || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-cream/60 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-cream/60 px-4 py-3 sm:px-5">
           <div>
             {title && <h3 className="font-display text-xl leading-tight text-ink">{title}</h3>}
             {sub && <p className="text-xs text-muted">{sub}</p>}
@@ -44,7 +44,7 @@ export function Panel({
           {action}
         </div>
       )}
-      <div className={flush ? "" : "p-5"}>{children}</div>
+      <div className={flush ? "" : "p-4 sm:p-5"}>{children}</div>
     </section>
   );
 }
@@ -67,12 +67,12 @@ export function Stat({
   const inner = (
     <>
       <span className={`absolute left-0 top-0 h-full w-1 ${STAT_BAR[tone]}`} />
-      <p className="text-[10.5px] uppercase tracking-[0.16em] text-muted">{label}</p>
-      <p className="mt-1 font-display text-4xl leading-none text-ink">{value}</p>
-      {sub && <p className="mt-2 text-xs text-muted">{sub}</p>}
+      <p className="text-[10px] uppercase tracking-[0.12em] text-muted sm:text-[10.5px] sm:tracking-[0.16em]">{label}</p>
+      <p className="mt-1 break-words font-display text-2xl leading-none text-ink sm:text-4xl">{value}</p>
+      {sub && <p className="mt-1.5 text-[11px] leading-snug text-muted sm:mt-2 sm:text-xs">{sub}</p>}
     </>
   );
-  const cls = "relative block w-full border border-line bg-paper px-5 py-4 text-left";
+  const cls = "relative block w-full border border-line bg-paper px-3.5 py-3 text-left sm:px-5 sm:py-4";
   return onClick ? (
     <button onClick={onClick} className={`${cls} transition hover:border-gold hover:shadow-[0_10px_26px_rgba(74,69,60,0.07)]`}>
       {inner}
@@ -164,7 +164,7 @@ export function Modal({
             ×
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">{children}</div>
         {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-cream/60 px-5 py-3">{footer}</div>}
       </div>
     </div>,
@@ -191,13 +191,13 @@ export function Seg({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
       {items.map((i) => (
         <button
           key={i.id}
           type="button"
           onClick={() => onChange(i.id)}
-          className={`filter-chip text-[11px] uppercase tracking-[0.14em] ${value === i.id ? "on" : ""}`}
+          className={`filter-chip shrink-0 whitespace-nowrap text-[11px] uppercase tracking-[0.14em] ${value === i.id ? "on" : ""}`}
         >
           {i.label}
           {i.count !== undefined && <span className="ml-2 opacity-70">{i.count}</span>}
@@ -285,7 +285,7 @@ export function Toaster() {
     };
   }, []);
   return (
-    <div className="pointer-events-none fixed bottom-5 right-5 z-[130] flex max-w-[90vw] flex-col gap-2">
+    <div className="pointer-events-none fixed bottom-24 right-3 z-[130] lg:bottom-5 lg:right-5 flex max-w-[90vw] flex-col gap-2">
       {toasts.map((t) => (
         <div
           key={t.id}

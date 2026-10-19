@@ -67,7 +67,7 @@ export default function Dashboard({ who, go }: PageProps) {
   const salDueAmt = salDue.reduce((a, tc) => a + payable(s, tc, ym).net, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {empty && (
         <Panel title="Welcome to your portal">
           <Empty
@@ -91,7 +91,7 @@ export default function Dashboard({ who, go }: PageProps) {
         </Panel>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
         <Stat label="Applications to review" value={pendApps} sub={`${s.apps.length} total received`} tone={pendApps ? "gold" : "sage"} onClick={() => go("applications")} />
         <Stat label="Active students" value={act.length} sub={`${s.students.length - act.length} released`} onClick={() => go("students")} />
         <Stat label="Hostel residents" value={hostel.length} sub={`${cap} beds · ${Math.max(0, cap - hostel.filter((x) => x.roomId).length)} vacant`} onClick={() => go("hostel")} />
@@ -120,16 +120,16 @@ export default function Dashboard({ who, go }: PageProps) {
               ["Overall (all time)", inAll, outAll],
             ] as [string, number, number][]
           ).map(([label, i, o]) => (
-            <div key={label} className="bg-paper p-5">
+            <div key={label} className="bg-paper p-4 sm:p-5">
               <p className="text-[10.5px] uppercase tracking-[0.18em] text-muted">{label}</p>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.14em] text-sage">Collection</p>
-                  <p className="font-display text-2xl text-sage-deep">{money(i)}</p>
+                  <p className="font-display text-xl text-sage-deep sm:text-2xl">{money(i)}</p>
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.14em] text-[#9a5a3a]">Expenses</p>
-                  <p className="font-display text-2xl text-[#9a5a3a]">{money(o)}</p>
+                  <p className="font-display text-xl text-[#9a5a3a] sm:text-2xl">{money(o)}</p>
                 </div>
               </div>
               <p className="mt-3 border-t border-line pt-2 text-xs text-muted">
@@ -140,7 +140,7 @@ export default function Dashboard({ who, go }: PageProps) {
         </div>
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-[1.25fr_1fr]">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-[1.25fr_1fr]">
         <Panel title="Alerts & reminders" sub="Things that need your attention" flush>
           {alerts.length === 0 ? (
             <Empty text="All clear — nothing needs attention right now." />
@@ -148,10 +148,10 @@ export default function Dashboard({ who, go }: PageProps) {
             <ul className="max-h-[420px] divide-y divide-line overflow-y-auto">
               {alerts.map((a, i) => (
                 <li key={i}>
-                  <button onClick={() => go(a.page)} className="flex w-full items-start gap-3 px-5 py-3 text-left transition hover:bg-cream/70">
+                  <button onClick={() => go(a.page)} className="flex w-full items-start gap-2.5 px-4 py-3 text-left sm:gap-3 sm:px-5 transition hover:bg-cream/70">
                     <Badge tone={LEVEL[a.level]}>{LABEL[a.level]}</Badge>
                     <span className="flex-1 text-sm leading-6 text-ink">{a.text}</span>
-                    <span className="text-xs text-sage-deep">Open →</span>
+                    <span className="hidden text-xs text-sage-deep sm:inline">Open →</span>
                   </button>
                 </li>
               ))}
@@ -159,7 +159,7 @@ export default function Dashboard({ who, go }: PageProps) {
           )}
         </Panel>
 
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <Panel
             title="Today's mess menu"
             sub={`${hostel.length} hostel students`}
@@ -172,7 +172,7 @@ export default function Dashboard({ who, go }: PageProps) {
               <>
                 <ul className="divide-y divide-line">
                   {todayMess.map((m) => (
-                    <li key={m.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                    <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
                       <div>
                         <p className="text-[10px] uppercase tracking-[0.16em] text-gold">{m.meal}</p>
                         <p className="text-sm text-ink">{m.dish}</p>
@@ -184,7 +184,7 @@ export default function Dashboard({ who, go }: PageProps) {
                     </li>
                   ))}
                 </ul>
-                <div className="flex items-center justify-between border-t border-line bg-cream px-5 py-3 text-sm">
+                <div className="flex items-center justify-between border-t border-line bg-cream px-4 py-3 text-sm sm:px-5">
                   <span className="text-muted">Total for today</span>
                   <span className="font-display text-2xl text-sage-deep">{money(messEst)}</span>
                 </div>
@@ -201,7 +201,7 @@ export default function Dashboard({ who, go }: PageProps) {
                 ["Not marked", Math.max(0, act.length - marked), "text-muted"],
               ].map(([k, v, c]) => (
                 <div key={String(k)} className="bg-paper px-2 py-3">
-                  <p className={`font-display text-3xl ${c}`}>{v}</p>
+                  <p className={`font-display text-2xl sm:text-3xl ${c}`}>{v}</p>
                   <p className="text-[10px] uppercase tracking-[0.12em] text-muted">{k}</p>
                 </div>
               ))}
@@ -216,8 +216,8 @@ export default function Dashboard({ who, go }: PageProps) {
         ) : (
           <ul className="max-h-72 divide-y divide-line overflow-y-auto">
             {s.log.slice(0, 15).map((l, i) => (
-              <li key={i} className="flex flex-wrap items-baseline gap-x-3 px-5 py-2.5 text-sm">
-                <span className="w-36 shrink-0 text-xs text-muted">{fmtDT(l.at)}</span>
+              <li key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-sm sm:px-5">
+                <span className="w-full shrink-0 text-xs text-muted sm:w-36">{fmtDT(l.at)}</span>
                 <Badge tone={l.who === "Admin" ? "sage" : "gold"}>{l.who}</Badge>
                 <span className="text-ink">{l.text}</span>
               </li>
