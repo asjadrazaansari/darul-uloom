@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Darul Uloom – Teacher",
+  "short_name": "DU Teacher",
+  "description": "Darul Uloom teacher portal",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f2e8",
+  "theme_color": "#f7f2e8",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icons/teacher-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/teacher-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/teacher-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -144,22 +144,12 @@ const card: CSSProperties = {
 
 const goldRule: CSSProperties = { height: "0.7mm", background: `linear-gradient(90deg, ${GOLD_LIGHT}, ${GOLD_PALE} 50%, ${GOLD_LIGHT})` };
 
-/** the 8-point star in the footer corner */
-function CornerStar() {
-  return (
-    <svg viewBox="0 0 24 24" style={{ position: "absolute", right: "2.2mm", bottom: "1.1mm", width: "3.6mm", height: "3.6mm" }} aria-hidden>
-      <path d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z" fill="#b9c4bd" opacity="0.7" />
-    </svg>
-  );
-}
-
 function Footer({ children }: { children: ReactNode }) {
   return (
     <div style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
       <div style={goldRule} />
       <div style={{ background: `linear-gradient(90deg, #002a20 0%, #004d39 50%, #002f25 100%)`, height: "6.4mm", display: "grid", placeItems: "center", position: "relative" }}>
         {children}
-        <CornerStar />
       </div>
     </div>
   );
@@ -265,11 +255,15 @@ export function IdBack({ p }: { p: IdPerson }) {
         </div>
       </div>
 
-      <div style={{ position: "absolute", left: "3mm", right: "3mm", bottom: "11mm", display: "flex", justifyContent: "space-between", fontSize: "4.6pt", color: INK }}>
+      <div style={{ position: "absolute", left: "3mm", right: "3mm", bottom: "10.4mm", display: "flex", justifyContent: "space-between", alignItems: "flex-end", fontSize: "4.6pt", color: INK }}>
         <span style={{ borderTop: "0.2mm solid #3a3a36", paddingTop: "0.4mm", width: "26mm", textAlign: "center" }}>
           {p.kind === "student" ? "Student signature" : "Holder signature"}
         </span>
-        <span style={{ borderTop: "0.2mm solid #3a3a36", paddingTop: "0.4mm", width: "30mm", textAlign: "center" }}>Principal Signature</span>
+        <span style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "30mm" }}>
+          {/* empty space where the office stamp is pressed */}
+          <span style={{ width: "21mm", height: "11mm", border: "0.2mm dashed #9aa39b", borderRadius: "1mm", boxSizing: "border-box" }} />
+          <span style={{ borderTop: "0.2mm solid #3a3a36", paddingTop: "0.4mm", width: "100%", textAlign: "center", marginTop: "0.6mm" }}>Official Stamp</span>
+        </span>
       </div>
 
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>

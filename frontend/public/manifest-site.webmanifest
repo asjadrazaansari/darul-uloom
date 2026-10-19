@@ -1,5 +1,5 @@
 {
-  "id": "/?app=site",
+  "id": "/",
   "name": "Darul Uloom Jalna",
   "short_name": "Darul Uloom",
   "description": "Darul Uloom Razvia Lateefia Misbahul Uloom, Jalna",
@@ -24,7 +24,7 @@
       "purpose": "any"
     },
     {
-      "src": "/icons/maskable-512.png",
+      "src": "/icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

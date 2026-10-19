@@ -24,8 +24,24 @@
     <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta name="author" content="Aalahazrat Educational and Welfare Society (Trust)" />
     <meta name="theme-color" content="#f7f2e8" />
-    <link rel="manifest" href="/manifest-site.webmanifest" />
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- Website, Admin and Teacher install as three separate apps: the manifest / icon / name are chosen by address, before the page loads -->
+    <script>
+      (function () {
+        var l = location, kind = "site", host = false;
+        var sub = l.hostname.split(".")[0].toLowerCase();
+        var seg = (l.pathname.split("/").filter(Boolean)[0] || "").toLowerCase();
+        var h = l.hash.toLowerCase();
+        if (l.hostname.indexOf(".") > -1 && (sub === "admin" || sub === "teacher")) { kind = sub; host = true; }
+        else if (seg === "admin" || seg === "teacher") kind = seg;
+        else if (h.indexOf("#admin") === 0) kind = "admin";
+        else if (h.indexOf("#teacher") === 0) kind = "teacher";
+        var file = "/manifest-" + kind + (host ? "-host" : "") + ".webmanifest";
+        document.write('<link rel="manifest" href="' + file + '" />');
+        document.write('<link rel="apple-touch-icon" href="/icons/' + (kind === "site" ? "" : kind + "-") + 'apple-touch-icon.png" />');
+        if (kind !== "site") document.write('<meta name="apple-mobile-web-app-title" content="' + (kind === "admin" ? "DU Admin" : "DU Teacher") + '" />');
+      })();
+    </script>
+    <noscript><link rel="manifest" href="/manifest-site.webmanifest" /></noscript>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Darul Uloom" />

@@ -270,8 +270,8 @@ export default function Donations({ who }: PageProps) {
   }, [scoped]);
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="min-w-0 space-y-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label={filtering ? "Received (filtered)" : "Total received"} value={money(received)} sub={`${n("Received")} donations`} />
         <Stat label="Awaiting payment" value={money(awaiting)} sub={`${n("Awaiting Payment")} pledges`} tone="gold" />
         <Stat label="Donors" value={donors.length} sub="distinct names" />
@@ -283,28 +283,29 @@ export default function Donations({ who }: PageProps) {
         sub="Search by donor name, mobile, reference number, purpose — then narrow by date."
         action={<Btn onClick={() => setAdding(true)}>+ Add donation entry</Btn>}
       >
-        <div className="flex flex-wrap items-center gap-3">
-          <input className="field !w-full sm:!w-72" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, mobile, DON-2026-… no." />
-          <select className="field !w-auto" value={purpose} onChange={(e) => setPurpose(e.target.value)}>
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+          <input className="field col-span-2 sm:!w-72" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, mobile, DON-2026-… no." />
+          <select className="field sm:!w-auto" value={purpose} onChange={(e) => setPurpose(e.target.value)}>
             <option value="all">All purposes</option>
             {purposes.map((p) => (
               <option key={p}>{p}</option>
             ))}
           </select>
-          <select className="field !w-auto" value={mode} onChange={(e) => setMode(e.target.value)}>
+          <select className="field sm:!w-auto" value={mode} onChange={(e) => setMode(e.target.value)}>
             <option value="all">All modes</option>
             {modes.map((p) => (
               <option key={p}>{p}</option>
             ))}
           </select>
-          <div className="flex items-center gap-2">
-            <DateInput className="field !w-auto" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <div className="col-span-2 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:flex">
+            <DateInput className="field sm:!w-44" value={from} onChange={(e) => setFrom(e.target.value)} />
             <span className="text-muted">to</span>
-            <DateInput className="field !w-auto" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+            <DateInput className="field sm:!w-44" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
           </div>
           {filtering && (
             <Btn
               variant="line"
+              className="col-span-2"
               onClick={() => {
                 setQ("");
                 setPurpose("all");
@@ -313,14 +314,14 @@ export default function Donations({ who }: PageProps) {
                 setTo("");
               }}
             >
-              Clear
+              Clear filters
             </Btn>
           )}
         </div>
       </Panel>
 
       <Panel flush>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
           <Seg
             value={view}
             onChange={setView}
@@ -335,7 +336,7 @@ export default function Donations({ who }: PageProps) {
 
         {view === "list" && (
           <div>
-            <div className="border-b border-line bg-cream/50 px-5 py-3">
+            <div className="border-b border-line bg-cream/50 px-4 py-3 sm:px-5">
               <Seg
                 value={status}
                 onChange={setStatus}
@@ -350,6 +351,48 @@ export default function Donations({ who }: PageProps) {
             {list.length === 0 ? (
               <Empty text="No donations in this list." />
             ) : (
+              <>
+              <div className="divide-y divide-line sm:hidden">
+                {list.map((d) => (
+                  <div key={d.no} className="space-y-2 px-4 py-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="break-all text-sm font-medium">{d.no}</p>
+                        <p className="text-xs text-muted">{fmtD(d.createdAt)}</p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="font-display text-xl leading-none text-sage-deep">{money(amt(d))}</p>
+                        <div className="mt-1.5">
+                          <Badge tone={d.status === "Received" ? "sage" : d.status === "Cancelled" ? "muted" : "gold"}>{d.status}</Badge>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-sm">
+                      <p className="font-medium">
+                        {d.name}
+                        {d.anonymous && <span className="ml-2 text-[10px] uppercase text-muted">(private)</span>}
+                      </p>
+                      {(d.mobile || d.city) && <p className="text-xs text-muted">{[d.mobile, d.city].filter(Boolean).join(" · ")}</p>}
+                    </div>
+                    <p className="text-xs text-muted">
+                      {d.purpose} · {d.mode}
+                      {d.receivedAt ? ` · received ${fmtD(d.receivedAt)}` : ""}
+                    </p>
+                    {d.esaal && <p className="text-xs text-muted">Esaal-e-Sawab: {d.esaal}</p>}
+                    {d.status === "Awaiting Payment" && (
+                      <div className="flex gap-2 pt-1">
+                        <Btn size="sm" className="flex-1" onClick={() => setRec(d)}>
+                          Mark received
+                        </Btn>
+                        <Btn size="sm" variant="line" className="flex-1" onClick={() => markDonation(d.no, { status: "Cancelled" }, who, `Donation pledge ${d.no} cancelled`)}>
+                          Cancel
+                        </Btn>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="hidden sm:block">
               <TableWrap min={820}>
                 <thead>
                   <tr>
@@ -404,6 +447,8 @@ export default function Donations({ who }: PageProps) {
                   ))}
                 </tbody>
               </TableWrap>
+              </div>
+              </>
             )}
           </div>
         )}

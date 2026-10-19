@@ -1,7 +1,7 @@
 /* Darul Uloom – service worker.
    Makes the website, #admin and #teacher installable and gives a fast, offline-tolerant app shell.
    API calls (/api/) and non-GET requests are NEVER cached, so portal data is always live. */
-const VERSION = "du-v1";
+const VERSION = "du-v2";
 const SHELL = "shell-" + VERSION;
 const ASSETS = "assets-" + VERSION;
 

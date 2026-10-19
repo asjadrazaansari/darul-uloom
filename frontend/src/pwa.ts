@@ -13,8 +13,9 @@ export function registerSW() {
 }
 
 /**
- * The website, #admin and #teacher each point to their own manifest,
- * so each address installs as a separate app with its own start page.
+ * The website, /admin and /teacher each point to their own manifest, icon and name,
+ * so each installs as a separate app (index.html already picks the right one before load; this keeps it right after in-page navigation).
+ * Sub-domains (admin.domain.in) use the "-host" manifests, whose scope is the whole sub-domain.
  */
 export function useManifest(kind: AppKind) {
   useEffect(() => {
@@ -24,7 +25,9 @@ export function useManifest(kind: AppKind) {
       link.rel = "manifest";
       document.head.appendChild(link);
     }
-    const href = `/manifest-${kind}.webmanifest`;
+    const sub = window.location.hostname.split(".")[0].toLowerCase();
+    const onSubdomain = window.location.hostname.includes(".") && sub === kind;
+    const href = `/manifest-${kind}${onSubdomain ? "-host" : ""}.webmanifest`;
     if (link.getAttribute("href") !== href) link.setAttribute("href", href);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", COLORS[kind]);
   }, [kind]);
