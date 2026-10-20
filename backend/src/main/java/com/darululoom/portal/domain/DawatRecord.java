@@ -68,6 +68,19 @@ public class DawatRecord {
     @Column(length = 500)
     private String notes;
 
+    /**
+     * Approval state: PENDING (website request waiting for the office), ACCEPTED (confirmed, the normal state of
+     * everything the office enters itself) or REJECTED.
+     */
+    @Column(nullable = false, length = 12, columnDefinition = "VARCHAR(12) NOT NULL DEFAULT 'ACCEPTED'")
+    private String status = "ACCEPTED";
+
+    /** admin who accepted / rejected the request */
+    @Column(length = 60)
+    private String reviewedBy;
+
+    private LocalDateTime reviewedAt;
+
     @Column(length = 60)
     private String createdBy;
 

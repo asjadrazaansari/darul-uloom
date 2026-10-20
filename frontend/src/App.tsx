@@ -13,13 +13,14 @@ import Gallery from "./pages/Gallery";
 import Contact from "./pages/Contact";
 import Donate from "./pages/Donate";
 import SadqaBox from "./pages/SadqaBox";
+import Dawat from "./pages/Dawat";
 import PortalApp from "./portal/PortalApp";
 import { useManifest } from "./pwa";
 import { portalFromLocation, type PortalMode } from "./portalRoute";
 
 type IntroState = "show" | "leaving" | "done";
 
-const ROUTE_IDS: PageId[] = ["home", "about", "courses", "admission", "activities", "gallery", "donate", "sadqa", "contact"];
+const ROUTE_IDS: PageId[] = ["home", "about", "courses", "admission", "activities", "gallery", "donate", "sadqa", "dawat", "contact"];
 
 /** Admin / teacher portals open from a sub-domain (admin.…), a path (/admin) or a hash (#admin); anything else is the public website. */
 const portalFromHash = portalFromLocation;
@@ -240,6 +241,7 @@ export default function App() {
           {page === "gallery" && <Gallery />}
           {page === "donate" && <Donate onNavigate={navigate} initialPurpose={purpose} />}
           {page === "sadqa" && <SadqaBox onNavigate={navigate} initialStatus={sadqaQuery} />}
+          {page === "dawat" && <Dawat onNavigate={navigate} />}
           {page === "contact" && <Contact onNavigate={navigate} />}
         </ErrorBoundary>
       </main>

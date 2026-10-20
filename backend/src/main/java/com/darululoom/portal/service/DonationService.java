@@ -109,7 +109,7 @@ public class DonationService {
         d.setNote(cut(note, 250));
         log.log(actor, "Dawat amount " + d.getReferenceNo() + " recorded as Maintenance collection — ₹ " + amount.toPlainString());
         d = donations.save(d);
-        whatsapp.notify(WhatsAppService.Event.DAWAT_RECEIVED, d.getMobile(), d.getName(), amount.toPlainString(), dawatPurpose, d.getReferenceNo());
+        whatsapp.notify(WhatsAppService.Event.DAWAT_ACCEPTED, d.getMobile(), d.getName(), dawatPurpose, amount.toPlainString(), d.getReferenceNo());
         return d;
     }
 

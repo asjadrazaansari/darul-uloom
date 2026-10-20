@@ -7,6 +7,7 @@ export type PageId =
   | "gallery"
   | "donate"
   | "sadqa"
+  | "dawat"
   | "contact";
 
 export type NavOpts = { program?: string; purpose?: string };
@@ -21,6 +22,7 @@ export const NAV: { id: PageId; label: string }[] = [
   { id: "gallery", label: "Gallery" },
   { id: "donate", label: "Donate" },
   { id: "sadqa", label: "Sadqa Box" },
+  { id: "dawat", label: "Dawat" },
   { id: "contact", label: "Contact" },
 ];
 

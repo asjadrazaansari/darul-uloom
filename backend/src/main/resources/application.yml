@@ -33,6 +33,22 @@
 #  cors:
 #    allowed-origins: http://localhost:5173,http://localhost:3000
 #
+#  # WhatsApp via Fast2SMS. A message type is OFF until its template id (Fast2SMS "Message ID") is set. See WHATSAPP.md
+#  whatsapp:
+#    enabled: ${FAST2SMS_WA_ENABLED:true}
+#    api-key: ${FAST2SMS_API_KEY:}
+#    phone-number-id: ${FAST2SMS_WA_PHONE_NUMBER_ID:}
+#    templates:
+#      application-received: ${FAST2SMS_WA_TPL_APPLICATION_RECEIVED:}
+#      application-approved: ${FAST2SMS_WA_TPL_APPLICATION_APPROVED:}
+#      application-declined: ${FAST2SMS_WA_TPL_APPLICATION_DECLINED:}
+#      donation-pledged: ${FAST2SMS_WA_TPL_DONATION_PLEDGED:}
+#      donation-received: ${FAST2SMS_WA_TPL_DONATION_RECEIVED:}
+#      sadqa-collected: ${FAST2SMS_WA_TPL_SADQA_COLLECTED:}
+#      dawat-requested: ${FAST2SMS_WA_TPL_DAWAT_REQUESTED:}
+#      dawat-accepted: ${FAST2SMS_WA_TPL_DAWAT_ACCEPTED:}
+#      student-absent: ${FAST2SMS_WA_TPL_STUDENT_ABSENT:}
+#
 #logging:
 #  level:
 #    com.darululoom: DEBUG

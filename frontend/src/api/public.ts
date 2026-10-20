@@ -107,6 +107,43 @@ export function requestBoxRemote(r: SadqaRequest) {
 }
 
 
+export function requestDawatRemote(r: {
+  name: string;
+  mobile: string;
+  address: string;
+  purpose: string;
+  students: number | null;
+  amount: number | null;
+  reason: string;
+  takenDate: string;
+  takenTime: string;
+  nextDate: string;
+  nextTime: string;
+  notes: string;
+  website: string;
+}) {
+  return api<{ requestNo: string; createdAt: string }>(
+    "POST",
+    "/api/public/dawat-requests",
+    {
+      name: r.name,
+      mobile: r.mobile,
+      address: r.address || null,
+      purpose: r.purpose,
+      studentCount: r.students,
+      amount: r.amount,
+      reason: r.reason || null,
+      takenDate: r.takenDate || null,
+      takenTime: r.takenDate && r.takenTime ? r.takenTime : null,
+      nextDate: r.nextDate || null,
+      nextTime: r.nextDate && r.nextTime ? r.nextTime : null,
+      notes: r.notes || null,
+      website: r.website || null,
+    },
+    { auth: false }
+  );
+}
+
 /** Pictures the admin added for the Gallery page (saved on Cloudinary). */
 export type GalleryPic = { id: number; title: string; category: string; url: string };
 export const fetchGallery = (): Promise<GalleryPic[]> => api<GalleryPic[]>("GET", "/api/public/gallery");

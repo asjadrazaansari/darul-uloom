@@ -43,6 +43,11 @@ export const PAGE_META: Record<PageId, Meta> = {
     description:
       "Keep a Sadqa Box at your home, shop or masjid and give a little every day. Request one from Aalahazrat Educational and Welfare Society, Jalna.",
   },
+  dawat: {
+    title: "Request a Dawat | Darul Uloom Jalna",
+    description:
+      "Invite students of Darul Uloom Razvia Lateefia Misbahul Uloom, Jalna for Fatiha, Quran Khwani, Milad or Khatm-e-Quran. Send a dawat request and the office will call you.",
+  },
   contact: {
     title: "Contact & Location | Darul Uloom Jalna",
     description:

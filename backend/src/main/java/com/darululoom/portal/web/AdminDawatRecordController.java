@@ -16,6 +16,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -80,8 +81,38 @@ public class AdminDawatRecordController {
         DawatRecord e = repo.findById(id).orElseThrow(() -> ApiException.notFound("Dawat record not found"));
         apply(e, r);
         e = repo.save(e);
-        syncCollection(e, CurrentUser.actor());
+        // a request that is still waiting (or was rejected) is not counted in the collection / WhatsApp until it is accepted
+        if ("ACCEPTED".equals(e.getStatus())) syncCollection(e, CurrentUser.actor());
         log.log(CurrentUser.actor(), "Edited the Dawat record of " + e.getName());
+        return e;
+    }
+
+    /** Admin accepts a request (typically one that came from the website). */
+    @PostMapping("/{id}/accept")
+    @Transactional
+    public DawatRecord accept(@PathVariable Long id) {
+        DawatRecord e = repo.findById(id).orElseThrow(() -> ApiException.notFound("Dawat record not found"));
+        e.setStatus("ACCEPTED");
+        e.setReviewedBy(CurrentUser.actor());
+        e.setReviewedAt(LocalDateTime.now());
+        e = repo.save(e);
+        // the amount (if any) now becomes Maintenance collection and the giver gets the "Dawat accepted" WhatsApp
+        syncCollection(e, CurrentUser.actor());
+        log.log(CurrentUser.actor(), "Accepted the Dawat request of " + e.getName());
+        return e;
+    }
+
+    /** Admin rejects a pending request. */
+    @PostMapping("/{id}/reject")
+    @Transactional
+    public DawatRecord reject(@PathVariable Long id) {
+        DawatRecord e = repo.findById(id).orElseThrow(() -> ApiException.notFound("Dawat record not found"));
+        if (!"PENDING".equals(e.getStatus())) throw ApiException.bad("Only a pending request can be rejected");
+        e.setStatus("REJECTED");
+        e.setReviewedBy(CurrentUser.actor());
+        e.setReviewedAt(LocalDateTime.now());
+        e = repo.save(e);
+        log.log(CurrentUser.actor(), "Rejected the Dawat request of " + e.getName());
         return e;
     }
 

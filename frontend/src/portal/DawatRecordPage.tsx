@@ -23,16 +23,20 @@ type Rec = {
   amount: string;
   notes: string;
   createdBy: string;
+  /** PENDING = website request waiting for the admin, ACCEPTED, REJECTED */
+  approval: "PENDING" | "ACCEPTED" | "REJECTED";
 };
 
-type Form = Omit<Rec, "id" | "createdBy">;
+type Form = Omit<Rec, "id" | "createdBy" | "approval">;
 
 const PURPOSES = ["Fatiha", "Quran Khwani", "Milad / Naat", "Khatm-e-Quran", "Niyaz / Dawat", "Other"];
 const KEY = "drlm_dawat_record";
 
 const local = (): Rec[] => {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "[]") as Rec[];
+    const raw = JSON.parse(localStorage.getItem(KEY) || "[]") as (Rec & { status?: string })[];
+    // demo mode: the website form saves "status", older records have none (= accepted)
+    return raw.map((x) => ({ ...x, approval: x.approval ?? (x.status === "PENDING" || x.status === "REJECTED" ? x.status : "ACCEPTED") }));
   } catch {
     return [];
   }
@@ -55,9 +59,10 @@ const fromRow = (x: Record<string, unknown>): Rec => ({
   amount: x.amount == null || Number(x.amount) === 0 ? "" : String(x.amount),
   notes: String(x.notes ?? ""),
   createdBy: String(x.createdBy ?? ""),
+  approval: x.status === "PENDING" || x.status === "REJECTED" ? x.status : "ACCEPTED",
 });
 
-type Status = "today" | "upcoming" | "done" | "pending";
+type Status = "request" | "rejected" | "today" | "upcoming" | "done" | "pending";
 
 /** 24h "HH:mm" -> "9:30 AM" */
 const fmtT = (t: string) => {
@@ -68,6 +73,8 @@ const fmtT = (t: string) => {
 };
 
 const statusOf = (r: Rec, today: string): Status => {
+  if (r.approval === "PENDING") return "request";
+  if (r.approval === "REJECTED") return "rejected";
   if (r.nextDate && r.nextDate === today) return "today";
   if (r.nextDate && r.nextDate > today) return "upcoming";
   if (r.takenDate) return "done";
@@ -75,6 +82,8 @@ const statusOf = (r: Rec, today: string): Status => {
 };
 
 const STATUS_UI: Record<Status, { label: string; tone: Tone }> = {
+  request: { label: "New request", tone: "clay" },
+  rejected: { label: "Rejected", tone: "muted" },
   today: { label: "Today", tone: "clay" },
   upcoming: { label: "Upcoming", tone: "gold" },
   done: { label: "Done", tone: "sage" },
@@ -177,6 +186,7 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
           amount: body.amount == null ? "" : String(body.amount),
           notes: body.notes ?? "",
           createdBy: isNew ? who : (editing as Rec).createdBy,
+          approval: isNew ? "ACCEPTED" : (editing as Rec).approval,
         };
         localStorage.setItem(KEY, JSON.stringify(isNew ? [rec, ...all] : all.map((x) => (x.id === rec.id ? rec : x))));
       }
@@ -203,8 +213,20 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
     }
   };
 
+  const review = async (r: Rec, action: "accept" | "reject") => {
+    if (action === "reject" && !window.confirm(`Reject the dawat request of ${r.name}?`)) return;
+    try {
+      if (SERVER) await api("POST", `/api/admin/dawat-record/${r.id}/${action}`);
+      else localStorage.setItem(KEY, JSON.stringify(local().map((x) => (x.id === r.id ? { ...x, approval: action === "accept" ? "ACCEPTED" : "REJECTED" } : x))));
+      toast(action === "accept" ? `Request of ${r.name} accepted` : `Request of ${r.name} rejected`);
+      await load();
+    } catch (e) {
+      toast(errorText(e), "warn");
+    }
+  };
+
   const counts = useMemo(() => {
-    const c = { today: 0, upcoming: 0, done: 0, pending: 0 };
+    const c = { request: 0, rejected: 0, today: 0, upcoming: 0, done: 0, pending: 0 };
     rows.forEach((r) => (c[statusOf(r, today)] += 1));
     return c;
   }, [rows, today]);
@@ -213,14 +235,20 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
     const s = q.trim().toLowerCase();
     const list = rows.filter((r) => {
       const st = statusOf(r, today);
+      if (tab === "requests" && st !== "request") return false;
+      if (tab === "rejected" && st !== "rejected") return false;
       if (tab === "upcoming" && st !== "upcoming" && st !== "today") return false;
       if (tab === "done" && st !== "done") return false;
       if (tab === "pending" && st !== "pending") return false;
       if (!s) return true;
       return [r.name, r.mobile, r.address, r.purpose, r.reason, r.notes].some((v) => v.toLowerCase().includes(s));
     });
-    // upcoming first (nearest date on top), then the rest newest first
+    // new requests first, then upcoming (nearest date on top), then the rest newest first
     return list.sort((a, b) => {
+      const ra = a.approval === "PENDING" ? 0 : 1;
+      const rb = b.approval === "PENDING" ? 0 : 1;
+      if (ra !== rb) return ra - rb;
+      if (ra === 0) return Number(b.id) - Number(a.id);
       const ua = a.nextDate >= today ? 0 : 1;
       const ub = b.nextDate >= today ? 0 : 1;
       if (ua !== ub) return ua - ub;
@@ -247,7 +275,7 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Total records" value={String(rows.length)} tone="sage" onClick={() => setTab("all")} />
+        <Stat label="New requests" value={String(counts.request)} tone="clay" onClick={() => setTab("requests")} />
         <Stat label="Today's dawat" value={String(counts.today)} tone="clay" onClick={() => setTab("upcoming")} />
         <Stat label="Upcoming" value={String(counts.upcoming)} tone="gold" onClick={() => setTab("upcoming")} />
         <Stat label="Completed" value={String(counts.done)} tone="sage" onClick={() => setTab("done")} />
@@ -270,9 +298,11 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
             onChange={setTab}
             items={[
               { id: "all", label: "All", count: rows.length },
+              { id: "requests", label: "New requests", count: counts.request },
               { id: "upcoming", label: "Upcoming", count: counts.today + counts.upcoming },
               { id: "done", label: "Completed", count: counts.done },
               { id: "pending", label: "Pending", count: counts.pending },
+              { id: "rejected", label: "Rejected", count: counts.rejected },
             ]}
           />
           <SearchBox value={q} onChange={setQ} placeholder="Name, mobile, address…" />
@@ -330,6 +360,17 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
                       <Badge tone={STATUS_UI[st].tone}>{STATUS_UI[st].label}</Badge>
                     </td>
                     <td className={`${td} whitespace-nowrap text-right`}>
+                      {r.approval === "PENDING" && (
+                        <>
+                          <Btn size="sm" onClick={() => void review(r, "accept")}>Accept</Btn>{" "}
+                          <Btn size="sm" variant="line" onClick={() => void review(r, "reject")}>Reject</Btn>{" "}
+                        </>
+                      )}
+                      {r.approval === "REJECTED" && (
+                        <>
+                          <Btn size="sm" variant="line" onClick={() => void review(r, "accept")}>Accept</Btn>{" "}
+                        </>
+                      )}
                       <Btn size="sm" variant="line" onClick={() => openEdit(r)}>Edit</Btn>{" "}
                       <Btn size="sm" variant="line" onClick={() => void remove(r)}>Delete</Btn>
                     </td>
