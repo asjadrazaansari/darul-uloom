@@ -47,8 +47,8 @@ FAST2SMS_WA_TPL_APPLICATION_DECLINED=38589
 FAST2SMS_WA_TPL_DONATION_PLEDGED=<message id>
 FAST2SMS_WA_TPL_DONATION_RECEIVED=38581
 FAST2SMS_WA_TPL_SADQA_COLLECTED=38580
-FAST2SMS_WA_TPL_DAWAT_REQUESTED=38585
-FAST2SMS_WA_TPL_DAWAT_ACCEPTED=38582
+FAST2SMS_WA_TPL_DAWAT_REQUESTED=38595
+FAST2SMS_WA_TPL_DAWAT_ACCEPTED=38597
 ```
 6. Portal → **Settings → WhatsApp messages**: each type shows *On*; use **Send test message** with your own number.
 
@@ -118,7 +118,7 @@ All templates: category *Utility*, language English, **no header image**, footer
 >
 > Footer: `Darul Uloom Razvia Lateefia Misbahul Uloom`, Kharpudi Road, Jalna – 431203. Buttons: Visit our Website, Contact Us.
 
-**dawat-requested** — Fast2SMS name `v1_dawat_request_submitted`, Message ID **38585** (Meta template ID 13483087…) — samples: Haji Saleem | Fatiha | DWT-00012
+**dawat-requested** — Fast2SMS name `v2_dawat_request_submitted`, Message ID **38595** (Meta template ID 87107704…) — samples: Haji Saleem | Fatiha | DWT-00012
 > السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ
 >
 > Dear {{1}},
@@ -130,7 +130,7 @@ All templates: category *Utility*, language English, **no header image**, footer
 >
 > Footer: `Darul Uloom Razvia Lateefia Misbahul Uloom`, Kharpudi Road, Jalna – 431203. Buttons: Visit our Website, Contact Us.
 
-**dawat-accepted** — Fast2SMS name `v1_dawat_accepted`, Message ID **38582** (Meta template ID 25729015…) — samples: Haji Saleem | Fatiha | 500 | DON-2026-000012
+**dawat-accepted** — Fast2SMS name `v2_dawat_accepted`, Message ID **38597** (Meta template ID 22614457…) — samples: Haji Saleem | Fatiha | 500 | DON-2026-000012
 > السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ
 >
 > Dear {{1}},
