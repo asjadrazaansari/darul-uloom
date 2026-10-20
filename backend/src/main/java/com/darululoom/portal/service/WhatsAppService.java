@@ -135,6 +135,8 @@ public class WhatsAppService {
 
     private Long templateId(Event e) {
         String v = cfg().getTemplates().get(e.key);
+        // application.yml may not list a newer message type: fall back to the environment variable FAST2SMS_WA_TPL_<KEY>
+        if (blank(v)) v = System.getenv("FAST2SMS_WA_TPL_" + e.key.toUpperCase().replace('-', '_'));
         if (blank(v)) return null;
         try {
             return Long.parseLong(v.trim());
