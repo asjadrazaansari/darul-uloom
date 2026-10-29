@@ -96,7 +96,7 @@ export default function Find({ go, query }: PageProps) {
               className="field !w-full sm:!flex-1"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="e.g. Ahmed · 9876543210 · DRLM-2026-000123 · DON-2026-000001 · SB-001 · STU-2026-003"
+              placeholder="e.g. Ahmed · 9876543210 · DRLM-2026-000123 · DON-2026-000001 · BX-001 · STU-2026-003"
             />
             {active && (
               <Btn

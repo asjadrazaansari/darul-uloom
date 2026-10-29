@@ -31,6 +31,7 @@ export type AdminPage =
   | "finance"
   | "boxes"
   | "donations"
+  | "contacts"
   | "assign"
   | "leaves"
   | "payroll"
@@ -453,6 +454,16 @@ export const refresh = () => {
   emit();
 };
 
+/** Next Sadqa Box serial: BX-001 style, always one after the highest number already in the register (imported BX-… and old SB-… included). */
+export function nextBoxSerial(c: Core): string {
+  let max = 0;
+  for (const b of c.boxes) {
+    const m = /^(?:BX|SB)-(\d+)$/i.exec((b.serial || "").trim());
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  }
+  return `BX-${String(max + 1).padStart(3, "0")}`;
+}
+
 export function bump(c: Core, key: string): number {
   c.seq[key] = (c.seq[key] || 0) + 1;
   return c.seq[key];
@@ -864,10 +875,9 @@ export function decideRequest(no: string, status: string, remarks: string, who: 
     (c) => {
       if (status === "Approved" && !c.boxes.some((b) => b.requestNo === no)) {
         for (let i = 0; i < r.boxes; i++) {
-          const n = bump(c, "box");
           c.boxes.push({
             id: uid("bx"),
-            serial: `SB-${String(n).padStart(3, "0")}`,
+            serial: nextBoxSerial(c),
             requestNo: no,
             holderName: r.name,
             mobile: r.mobile,
@@ -1016,8 +1026,7 @@ export function saveBox(b: BoxInput, who: string) {
         const i = c.boxes.findIndex((x) => x.id === b.id);
         if (i >= 0) c.boxes[i] = { ...c.boxes[i], ...b, id: b.id, serial: b.serial || c.boxes[i].serial };
       } else {
-        const n = bump(c, "box");
-        c.boxes.push({ ...b, id: uid("bx"), serial: b.serial || `SB-${String(n).padStart(3, "0")}` });
+        c.boxes.push({ ...b, id: uid("bx"), serial: b.serial || nextBoxSerial(c) });
       }
     },
     who,
@@ -1040,8 +1049,7 @@ export function importBoxes(items: BoxInput[], who: string, updateExisting: bool
           res.updated++;
           return;
         }
-        const n = key ? 0 : bump(c, "box");
-        const box: SadqaBox = { ...it, id: `${uid("bx")}${i}`, serial: key || `SB-${String(n).padStart(3, "0")}` };
+        const box: SadqaBox = { ...it, id: `${uid("bx")}${i}`, serial: key || nextBoxSerial(c) };
         c.boxes.push(box);
         bySerial.set(box.serial.toUpperCase(), box);
         res.added++;
@@ -1368,7 +1376,7 @@ export async function loadDemoData(who: string) {
     c.maint.push({ id: uid("mt"), title: "Ceiling fan not working", area: "Hostel Rooms", priority: "High", status: "Open", reportedOn: y, doneOn: "", cost: 0, vendor: "", notes: "Room 2" });
     c.expenses.push({ id: uid("ex"), date: y, category: "Ration / Grocery", amount: 15600, description: "Monthly ration — rice, atta, dal, oil", paidTo: "Local kirana store" });
     const bx = uid("bx");
-    c.boxes.push({ id: bx, serial: "SB-001", requestNo: "", holderName: "Haji Abdul Kareem", mobile: "9000000001", place: "Shop", area: "Main Road", address: "Main Road, Jalna", issuedOn: addDays(t, -60), frequency: "Every month", status: "Active", notes: "" });
+    c.boxes.push({ id: bx, serial: "BX-001", requestNo: "", holderName: "Haji Abdul Kareem", mobile: "9000000001", place: "Shop", area: "Main Road", address: "Main Road, Jalna", issuedOn: addDays(t, -60), frequency: "Every month", status: "Active", notes: "" });
     c.seq.box = 1;
     c.collections.push({ id: uid("cl"), boxId: bx, date: addDays(t, -30), amount: 1840, collectedBy: "Office", notes: "" });
     const nowIso = new Date().toISOString();

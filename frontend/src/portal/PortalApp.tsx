@@ -15,6 +15,7 @@ import Mess from "./Mess";
 import Finance from "./Finance";
 import Boxes from "./Boxes";
 import Donations from "./Donations";
+import Contacts from "./Contacts";
 import Settings from "./Settings";
 import Assign from "./Assign";
 import { StudentLeavePage, TeacherLeavePage } from "./Leaves";
@@ -53,6 +54,7 @@ const NAVS: { id: AdminPage; label: string; group: string }[] = [
 
   { id: "donations", label: "Donations", group: "Collection" },
   { id: "boxes", label: "Sadqa Boxes", group: "Collection" },
+  { id: "contacts", label: "Contacts", group: "Collection" },
 
   { id: "payroll", label: "Teacher Salary", group: "Expenses" },
   { id: "finance", label: "Bills & Maintenance", group: "Expenses" },
@@ -347,6 +349,7 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
           {page === "studentLeaves" && <StudentLeavePage {...pp} />}
           {page === "donations" && <Donations {...pp} />}
           {page === "boxes" && <Boxes {...pp} />}
+          {page === "contacts" && <Contacts {...pp} />}
           {page === "payroll" && <Payroll {...pp} />}
           {page === "finance" && <Finance {...pp} />}
           {page === "dawatRecord" && <DawatRecordPage {...pp} />}

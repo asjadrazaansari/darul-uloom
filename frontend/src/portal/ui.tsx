@@ -211,9 +211,10 @@ export function SearchBox({ value, onChange, placeholder = "Search…" }: { valu
   return <input className="field !w-full sm:!w-64" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />;
 }
 
-export function TableWrap({ children, min = 680 }: { children: ReactNode; min?: number }) {
+/** Only the rows scroll (inside this box, header stays fixed) — the page itself does not move. Pass maxH={null} for a plain, full-height table. */
+export function TableWrap({ children, min = 680, maxH = "max(22rem, calc(100dvh - 17rem))" }: { children: ReactNode; min?: number; maxH?: string | null }) {
   return (
-    <div className="overflow-x-auto">
+    <div className={maxH ? "table-scroll overflow-auto overscroll-contain" : "overflow-x-auto"} style={maxH ? { maxHeight: maxH } : undefined}>
       <table className="w-full border-collapse text-sm" style={{ minWidth: min }}>
         {children}
       </table>

@@ -607,7 +607,7 @@ const maintBody = (m: Maint) => ({
   notes: m.notes || null,
 });
 
-const boxBody = (b: SadqaBox, existing = false) => ({
+const boxBody = (b: SadqaBox) => ({
   holderName: b.holderName,
   mobile: b.mobile || "",
   place: b.place || null,
@@ -621,7 +621,7 @@ const boxBody = (b: SadqaBox, existing = false) => ({
   boxPlace: b.boxPlace || null,
   lastInspected: b.lastInspected || null,
   condition: b.condition || null,
-  serial: b.serial && (existing || !/^SB-\d+$/i.test(b.serial)) ? b.serial : null, // imported serials (e.g. BX-001) are kept; for SB-… the server numbers the boxes itself
+  serial: b.serial || null, // BX-… serial (imported, typed, or the next number worked out from the register); empty → the server numbers it
 });
 
 export async function applyChanges(role: "admin" | "teacher", o: Core, n: Core): Promise<void> {
@@ -768,7 +768,7 @@ export async function applyChanges(role: "admin" | "teacher", o: Core, n: Core):
     /* Sadqa boxes and their collections */
     const dbx = diff(o.boxes, n.boxes);
     for (const b of dbx.created) await api("POST", "/api/admin/boxes", boxBody(b));
-    for (const { n: b } of dbx.changed) await api("PUT", `/api/admin/boxes/${b.id}`, boxBody(b, true));
+    for (const { n: b } of dbx.changed) await api("PUT", `/api/admin/boxes/${b.id}`, boxBody(b));
     const dco = diff(o.collections, n.collections);
     for (const c of dco.created) {
       await api("POST", "/api/admin/box-collections", {

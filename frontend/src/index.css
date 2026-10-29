@@ -916,3 +916,11 @@ button {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Tables: rows scroll inside their own box, the header row stays visible */
+.table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 1px 0 var(--color-line, #e5dfd3);
+}

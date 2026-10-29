@@ -503,6 +503,7 @@ export default function Teachers({ who, go, autoAdd }: PageProps) {
   const [docs, setDocs] = useState<string | null>(null);
   const [studs, setStuds] = useState<string | null>(null);
   const [idCard, setIdCard] = useState<Teacher | null>(null);
+  const [idCards, setIdCards] = useState<Teacher[] | null>(null);
   const [tq, setTq] = useState("");
   const [tstat, setTstat] = useState("all");
   const [tdocs, setTdocs] = useState("all");
@@ -534,7 +535,14 @@ export default function Teachers({ who, go, autoAdd }: PageProps) {
       <Panel
         title="Teachers"
         sub="Add teachers with their documents, manage salary, and assign students."
-        action={<Btn onClick={() => setForm("new")}>+ Add teacher</Btn>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Btn variant="line" onClick={() => setIdCards(shown)} disabled={shown.length === 0}>
+              Print all ID cards ({shown.length})
+            </Btn>
+            <Btn onClick={() => setForm("new")}>+ Add teacher</Btn>
+          </div>
+        }
         flush
       >
         {s.teachers.length > 0 && (
@@ -659,6 +667,7 @@ export default function Teachers({ who, go, autoAdd }: PageProps) {
 
       {form && <TeacherForm key={form === "new" ? "n" : form.id} init={form === "new" ? null : form} who={who} onClose={() => setForm(null)} />}
       {idCard && <IdCardDialog people={[teacherToId(idCard, who)]} onClose={() => setIdCard(null)} />}
+      {idCards && <IdCardDialog people={idCards.map((t) => teacherToId(t, who))} onClose={() => setIdCards(null)} />}
       {docs && <DocsModal teacherId={docs} who={who} onClose={() => setDocs(null)} />}
       {studs && <StudentsModal teacherId={studs} who={who} go={go} onClose={() => setStuds(null)} />}
     </div>

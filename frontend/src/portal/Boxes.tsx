@@ -108,7 +108,7 @@ function BoxForm({ init, who, areas, boxes, onClose }: { init: SadqaBox | null; 
         <Field label="Holder name" required><input className="field" maxLength={120} value={f.holderName} onChange={(e) => setF({ ...f, holderName: e.target.value })} /></Field>
         <Field label="Mobile"><input className="field" inputMode="numeric" maxLength={10} value={f.mobile} onChange={(e) => setF({ ...f, mobile: e.target.value.replace(/\D/g, "") })} /></Field>
         <Field label="Place (home / shop / masjid)" group><Combo value={f.place} maxLength={150} options={[...BOX_PLACES, ...used((b) => b.place)]} onChange={(v) => setF({ ...f, place: v })} /></Field>
-        <Field label={init ? "Serial no. (editable)" : "Serial no. (auto if empty)"}><input className="field" maxLength={30} value={f.serial} onChange={(e) => setF({ ...f, serial: e.target.value })} placeholder="SB-001" /></Field>
+        <Field label={init ? "Serial no. (editable)" : "Serial no. (auto if empty)"}><input className="field" maxLength={30} value={f.serial} onChange={(e) => setF({ ...f, serial: e.target.value })} placeholder="BX-001" /></Field>
         <Field label="Area / locality (used to filter & sort the register)" className="sm:col-span-2">
           <input className="field" list="box-area-options" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} placeholder="e.g. Mangal Bazar" />
           <datalist id="box-area-options">{areas.map((a) => <option key={a} value={a} />)}</datalist>
@@ -263,7 +263,7 @@ const SORTS: { id: SortKey; label: string }[] = [
   { id: "issued", label: "Issued date" },
 ];
 const STATUS_RANK: Record<SadqaBox["status"], number> = { Active: 0, Returned: 1, Lost: 2 };
-/** "SB-2" before "SB-10", case-insensitive */
+/** "BX-2" before "BX-10", case-insensitive */
 const natural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 const areaKey = (b: SadqaBox) => (b.area ?? "").trim().toLowerCase();
 

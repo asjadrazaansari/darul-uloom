@@ -13,6 +13,7 @@ const P: Record<string, string> = {
   dawat: "M4 11h16 M6 11a6 6 0 0 1 12 0 M12 5V3 M3 19h18 M5 19v-8 M19 19v-8",
   studentLeaves: "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4 M8 15l2 2 4-4",
   donations: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z",
+  contacts: "M5 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5z M5 8H3 M5 12H3 M5 16H3 M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M8 17c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5",
   boxes: "M4 8l8-4 8 4v10l-8 4-8-4z M4 8l8 4 8-4 M12 12v10",
   reports: "M4 20V10 M10 20V4 M16 20v-8 M22 20H2",
   payroll: "M3 7h18v10H3z M8 12h8 M6 9.5v5 M18 9.5v5",
