@@ -514,6 +514,26 @@ export async function hydrateAdmin(partial = false): Promise<Hydrated> {
   };
 }
 
+/** Only the lists a new website request changes (applications, Sadqa Box requests, donations): quick, so the open page updates at once. */
+export async function hydrateRequests(partial = false): Promise<Pick<Hydrated, "apps" | "requests" | "donations">> {
+  const soft = <T>(p: Promise<T>, empty: T): Promise<T> =>
+    partial
+      ? p.catch((e: unknown) => {
+          if (e instanceof ApiError && e.status === 403 && e.code !== "PASSWORD_CHANGE_REQUIRED") return empty;
+          throw e;
+        })
+      : p;
+  const [ap, rq, dn] = await Promise.all([
+    soft(list("/api/admin/applications"), [] as R[]),
+    soft(list("/api/admin/sadqa-requests"), [] as R[]),
+    soft(list("/api/admin/donations"), [] as R[]),
+  ]);
+  ap.forEach((a) => ids.app.set(str(a.appNo), Number(a.id)));
+  rq.forEach((r) => ids.req.set(str(r.requestNo), Number(r.id)));
+  dn.forEach((d) => ids.don.set(str(d.referenceNo), Number(d.id)));
+  return { apps: ap.map(fAppSummary), requests: rq.map(fReq), donations: dn.map(fDon) };
+}
+
 /** A teacher only receives their own students, their own leave and their own salary. */
 export async function hydrateTeacher(): Promise<Hydrated> {
   const [me, ownSt, at, sl, tl, sal, myDocs, sj, subSt, sa] = await Promise.all([

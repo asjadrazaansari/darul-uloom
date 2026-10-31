@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SERVER, api } from "../api/client";
 import { Icon } from "./icons";
-import { hydrateAll } from "./db";
+import { hydrateAll, refreshRequests } from "./db";
 import { REFRESH_EVENT } from "./refresh";
 import { enablePush, iosNeedsInstall, pushState, type PushState } from "./push";
 
@@ -9,7 +9,7 @@ import { enablePush, iosNeedsInstall, pushState, type PushState } from "./push";
  * Bell + pop-up for new website requests (admission application, Dawat request, Sadqa Box request).
  *
  * The server decides WHO gets a notification: the admin, and the staff members who hold an active access grant for
- * that section. This component only shows the caller's own notifications, checks for new ones every 15 seconds,
+ * that section. This component only shows the caller's own notifications, checks for new ones every 8 seconds,
  * and shows a pop-up card for each new one. Clicking it opens the right page.
  */
 
@@ -25,7 +25,7 @@ type Notice = {
 };
 type Feed = { unread: number; items: Notice[] };
 
-const POLL_MS = 15_000;
+const POLL_MS = 8_000;
 const POPUP_MS = 15_000;
 const ICON: Record<Notice["kind"], string> = { APPLICATION: "applications", DAWAT: "dawat", SADQA: "boxes" };
 
@@ -54,8 +54,9 @@ function writeSeen(key: string, id: number) {
 }
 
 /** reloads the shared data and tells pages that load their own lists (e.g. Dawat Record) to reload too */
-function refreshAll() {
-  hydrateAll().catch(() => undefined);
+function refreshAll(full = false) {
+  refreshRequests().catch(() => undefined); // quick: the request lists + counters of the page that is open right now
+  if (full) hydrateAll().catch(() => undefined); // slow: everything (only when the phone comes back from the background)
   window.dispatchEvent(new Event(REFRESH_EVENT));
 }
 
@@ -103,7 +104,7 @@ export default function NotificationBell({ userKey, onOpen }: { userKey: string;
     const onVisible = () => {
       if (!document.hidden) {
         load();
-        refreshAll(); // the phone was in the background: bring every list up to date
+        refreshAll(true); // the phone was in the background: bring every list up to date
       }
     };
     document.addEventListener("visibilitychange", onVisible);

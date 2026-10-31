@@ -10,6 +10,7 @@ import {
   decideApplicationRemote,
   decideRequestRemote,
   hydrateAdmin,
+  hydrateRequests,
   hydrateTeacher,
   addOfflineDonationRemote,
   markDonationRemote,
@@ -518,6 +519,28 @@ export async function hydrateAll(): Promise<void> {
   coreState = { ...emptyCore(), ...r.core, seq: {} };
   remote = { apps: r.apps, requests: r.requests, donations: r.donations };
   emit();
+}
+
+let reqBusy = false;
+let reqAgain = false;
+/** quick refresh of just the requests (applications / Sadqa requests / donations); the open page re-draws by itself */
+export async function refreshRequests(): Promise<void> {
+  const s = getSession();
+  if (!SERVER || !s || s.role !== "admin") return;
+  if (reqBusy) {
+    reqAgain = true; // a request came in while loading: load once more when done
+    return;
+  }
+  reqBusy = true;
+  try {
+    do {
+      reqAgain = false;
+      remote = await hydrateRequests(!!s.viaGrant);
+      emit();
+    } while (reqAgain);
+  } finally {
+    reqBusy = false;
+  }
 }
 
 export function update(fn: (c: Core) => void, who?: string, text?: string) {
