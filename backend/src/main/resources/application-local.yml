@@ -8,7 +8,7 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/darul_uloom?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata&characterEncoding=UTF-8
     username: root
-    password: Asjadraza@5204
+    password: ${DB_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: update

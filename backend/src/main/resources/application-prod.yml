@@ -1,16 +1,12 @@
 # Activate with SPRING_PROFILES_ACTIVE=prod
-# Every secret below is REQUIRED (no defaults) — the server will not start without them.
-#
-# First deployment on an empty database:  DDL_AUTO=update  (creates the tables), then remove DDL_AUTO
-# so it falls back to "validate" and Hibernate can never change your schema on its own again.
+# Saare secrets environment se aate hain (/etc/darul-uloom.env). File mein kuch mat likho.
 server:
   forward-headers-strategy: ${FORWARD_HEADERS:framework}
 
 spring:
   datasource:
-    # Encrypted connection to MySQL, no automatic database creation, no public-key retrieval.
-    # DB_SSL_MODE: REQUIRED (default, encrypts), VERIFY_CA / VERIFY_IDENTITY when the database has a real certificate.
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:darul_uloom}?sslMode=${DB_SSL_MODE:REQUIRED}&serverTimezone=Asia/Kolkata&characterEncoding=UTF-8
+    username: ${DB_USERNAME:${DB_USER:darul}}
     password: ${DB_PASSWORD}
   jpa:
     hibernate:
@@ -22,11 +18,9 @@ spring:
 
 app:
   cloudinary:
-    # ALL documents (private) and gallery pictures (public) are saved on Cloudinary; MySQL keeps only their address.
-    # Set CLOUDINARY_API_SECRET (never write the secret in this file). Uploads are refused while these 3 are empty.
-    cloud-name: ${CLOUDINARY_CLOUD_NAME:}
-    api-key: ${CLOUDINARY_API_KEY:}
-    api-secret: ${CLOUDINARY_API_SECRET:}
+    cloud-name: ${CLOUDINARY_CLOUD_NAME}
+    api-key: ${CLOUDINARY_API_KEY}
+    api-secret: ${CLOUDINARY_API_SECRET}
     folder: ${CLOUDINARY_FOLDER:darul-uloom}
   jwt:
     secret: ${JWT_SECRET}
@@ -35,9 +29,28 @@ app:
   security:
     require-strong-config: true
   admin:
+    username: ${ADMIN_USER:admin}
     password: ${ADMIN_PASSWORD}
   cors:
     allowed-origins: ${CORS_ORIGINS}
+  # WhatsApp via Fast2SMS. A message type is OFF until its template id is set (see WHATSAPP.md)
+  whatsapp:
+    enabled: ${FAST2SMS_WA_ENABLED:true}
+    api-key: ${FAST2SMS_API_KEY:}
+    phone-number-id: ${FAST2SMS_WA_PHONE_NUMBER_ID:}
+    templates:
+      application-received: ${FAST2SMS_WA_TPL_APPLICATION_RECEIVED:}
+      application-approved: ${FAST2SMS_WA_TPL_APPLICATION_APPROVED:}
+      application-declined: ${FAST2SMS_WA_TPL_APPLICATION_DECLINED:}
+      donation-pledged: ${FAST2SMS_WA_TPL_DONATION_PLEDGED:}
+      donation-received: ${FAST2SMS_WA_TPL_DONATION_RECEIVED:}
+      sadqa-requested: ${FAST2SMS_WA_TPL_SADQA_REQUESTED:}
+      sadqa-approved: ${FAST2SMS_WA_TPL_SADQA_APPROVED:}
+      sadqa-delivered: ${FAST2SMS_WA_TPL_SADQA_DELIVERED:}
+      sadqa-collected: ${FAST2SMS_WA_TPL_SADQA_COLLECTED:}
+      dawat-requested: ${FAST2SMS_WA_TPL_DAWAT_REQUESTED:}
+      dawat-accepted: ${FAST2SMS_WA_TPL_DAWAT_ACCEPTED:}
+      student-absent: ${FAST2SMS_WA_TPL_STUDENT_ABSENT:}
 
 logging:
   level:
