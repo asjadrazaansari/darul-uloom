@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SERVER, api } from "../api/client";
 import { Icon } from "./icons";
 import { hydrateAll } from "./db";
+import { REFRESH_EVENT } from "./refresh";
 import { enablePush, iosNeedsInstall, pushState, type PushState } from "./push";
 
 /**
@@ -52,6 +53,12 @@ function writeSeen(key: string, id: number) {
   }
 }
 
+/** reloads the shared data and tells pages that load their own lists (e.g. Dawat Record) to reload too */
+function refreshAll() {
+  hydrateAll().catch(() => undefined);
+  window.dispatchEvent(new Event(REFRESH_EVENT));
+}
+
 export default function NotificationBell({ userKey, onOpen }: { userKey: string; onOpen: (page: string) => void }) {
   const seenKey = `drlm_notif_seen:${userKey}`;
   const [feed, setFeed] = useState<Feed>({ unread: 0, items: [] });
@@ -80,11 +87,11 @@ export default function NotificationBell({ userKey, onOpen }: { userKey: string;
       fresh = f.items.filter((x) => !x.read && x.id > seen).sort((a, b) => a.id - b.id);
     }
     if (maxId > (seen ?? 0)) writeSeen(seenKey, maxId);
+    // ANY new request (read or not, application / Sadqa Box / Dawat): refresh every list and counter without a manual refresh
+    if (seen !== null && f.items.some((x) => x.id > seen)) refreshAll();
     if (fresh.length === 0) return;
 
     setPops((p) => [...p, ...fresh.filter((x) => !p.some((y) => y.id === x.id))].slice(-4));
-    // new application / box request: refresh the lists and the red counters
-    if (seen !== null && fresh.some((n) => n.kind === "APPLICATION" || n.kind === "SADQA")) hydrateAll().catch(() => undefined);
   }, [seenKey]);
 
   useEffect(() => {
@@ -94,7 +101,10 @@ export default function NotificationBell({ userKey, onOpen }: { userKey: string;
       if (!document.hidden) load();
     }, POLL_MS);
     const onVisible = () => {
-      if (!document.hidden) load();
+      if (!document.hidden) {
+        load();
+        refreshAll(); // the phone was in the background: bring every list up to date
+      }
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -119,8 +129,15 @@ export default function NotificationBell({ userKey, onOpen }: { userKey: string;
     if (!("serviceWorker" in navigator)) return undefined;
     const f = (e: MessageEvent) => {
       const d = e.data as { type?: string; module?: string } | null;
+      if (d?.type === "drlm-refresh") {
+        // a push just arrived while the portal is open
+        load();
+        refreshAll();
+        return;
+      }
       if (d?.type !== "drlm-open") return;
       load();
+      refreshAll();
       if (d.module) onOpenRef.current(d.module);
     };
     navigator.serviceWorker.addEventListener("message", f);

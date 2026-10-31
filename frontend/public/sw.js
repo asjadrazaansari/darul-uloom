@@ -1,7 +1,7 @@
 /* Darul Uloom – service worker.
    Makes the website, #admin and #teacher installable and gives a fast, offline-tolerant app shell.
    API calls (/api/) and non-GET requests are NEVER cached, so portal data is always live. */
-const VERSION = "du-v2";
+const VERSION = "du-v3";
 const SHELL = "shell-" + VERSION;
 const ASSETS = "assets-" + VERSION;
 
@@ -28,14 +28,20 @@ self.addEventListener("push", (e) => {
   }
   const icon = "/icons/" + (d.portal === "admin" ? "admin" : "teacher") + "-192.png";
   e.waitUntil(
-    self.registration.showNotification(d.title || "Darul Uloom", {
-      body: d.body || "",
-      tag: d.tag || "drlm",
-      icon,
-      badge: icon,
-      renotify: true,
-      data: { portal: d.portal, module: d.module },
-    })
+    Promise.all([
+      self.registration.showNotification(d.title || "Darul Uloom", {
+        body: d.body || "",
+        tag: d.tag || "drlm",
+        icon,
+        badge: icon,
+        renotify: true,
+        data: { portal: d.portal, module: d.module },
+      }),
+      // an open portal page refreshes its lists at once (no manual refresh needed)
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((list) => list.forEach((c) => c.postMessage({ type: "drlm-refresh", module: d.module }))),
+    ])
   );
 });
 

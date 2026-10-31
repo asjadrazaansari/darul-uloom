@@ -3,6 +3,7 @@ import { SERVER, api, errorText } from "../api/client";
 import { Field } from "../forms/ui";
 import { buildCsv, downloadText } from "./boxIO";
 import { daysBetween, fmtD, hydrateAll, todayStr, type PageProps } from "./db";
+import { REFRESH_EVENT } from "./refresh";
 import { Badge, Btn, Empty, Modal, Panel, SearchBox, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
 import { DateInput } from "../DateInput";
 
@@ -119,6 +120,13 @@ export default function DawatRecordPage({ who, autoAdd }: PageProps) {
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  // a new Dawat request arrived (push / bell): show it without a manual refresh
+  useEffect(() => {
+    const f = () => void load();
+    window.addEventListener(REFRESH_EVENT, f);
+    return () => window.removeEventListener(REFRESH_EVENT, f);
   }, [load]);
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
