@@ -84,6 +84,10 @@ Admission rules enforced on the server: Student / Father / Mother Aadhaar, Paren
 **Ration Card or Electricity Bill — any one**; TC / Marksheet if a modern school is selected; Madrasa certificates if a madrasa
 or certificate is entered; at least one PAN number of Father or Mother; both declarations accepted.
 
+### Activity tracking (admin only)
+Every sign-in, sign-out and failed sign-in, and every add / edit / delete, is written to `activity_log` with the person, their real role, IP and device. If a staff member makes a change from the admin screens through access the admin gave (`viaGrant`), the line says which access and who gave it. Changes that have no descriptive line of their own get a generic one from `AuditFilter`, so nothing goes untracked.
+`GET /api/admin/activity?kind&user&viaAccess&from&to&q&page&size` · `GET /api/admin/activity/people` · `POST /api/auth/logout` (only records the sign-out). Not grantable: staff can never read the log. Run `activity_log_tracking.sql` first in production. Behind Nginx set `FORWARD_HEADERS=native` so the real client IP is recorded.
+
 ### Auth
 `POST /api/auth/login` (→ `mustChangePassword`) · `GET /api/auth/me` · `POST /api/auth/change-credentials` (sign in again afterwards)
 

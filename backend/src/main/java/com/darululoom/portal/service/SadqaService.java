@@ -17,6 +17,7 @@ import com.darululoom.portal.dto.Dtos.SadqaForm;
 import com.darululoom.portal.repo.BoxCollectionRepository;
 import com.darululoom.portal.repo.SadqaBoxRepository;
 import com.darululoom.portal.repo.SadqaRequestRepository;
+import com.darululoom.portal.security.AccessModule;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -39,6 +40,7 @@ public class SadqaService {
     private final SequenceService seq;
     private final LogService log;
     private final WhatsAppService whatsapp;
+    private final NotificationService notifications;
 
     /* ================= website ================= */
 
@@ -60,7 +62,12 @@ public class SadqaService {
         r.setContactTime(f.contactTime());
         r.setNote(f.note());
         log.log("Website", "New Sadqa Box request " + r.getRequestNo() + " — " + r.getName());
-        return requests.save(r);
+        SadqaRequest saved = requests.save(r);
+        whatsapp.notify(WhatsAppService.Event.SADQA_REQUESTED, saved.getMobile(), saved.getName(), saved.getRequestNo());
+        // bell + pop-up for the admin and for the staff who were given the Sadqa Boxes section
+        notifications.publish(AccessModule.BOXES, NotificationService.Kind.SADQA, "New Sadqa Box request",
+            saved.getName() + " · " + saved.getBoxes() + (saved.getBoxes() == 1 ? " box" : " boxes") + " · " + saved.getCity() + " · " + saved.getRequestNo(), saved.getRequestNo());
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -79,15 +86,26 @@ public class SadqaService {
         return requests.findAllByOrderByCreatedAtDesc().stream().filter(r -> status == null || r.getStatus() == status).toList();
     }
 
-    /** Approve → the requested number of boxes is added to the register with serial numbers. */
+    /**
+     * REQUEST_RECEIVED → APPROVED → DELIVERED. Approving only accepts the request; the requested number of boxes is
+     * added to the register (with serial numbers) when the request is marked DELIVERED. The person is told on WhatsApp
+     * when the request is approved and when it is delivered (each only when the status really changes).
+     */
     @Transactional
     public SadqaRequest decide(Long id, RequestStatus status, String remarks, String actor) {
         SadqaRequest r = requests.findById(id).orElseThrow(() -> ApiException.notFound("Request not found"));
+        RequestStatus before = r.getStatus();
         if (status == RequestStatus.DECLINED && blank(remarks)) throw ApiException.bad("Please write a reason before declining");
+        if (before == RequestStatus.DELIVERED && status != RequestStatus.DELIVERED) {
+            throw ApiException.conflict("This request is already delivered — its boxes are in the register");
+        }
+        if (status == RequestStatus.DELIVERED && before != RequestStatus.APPROVED && before != RequestStatus.DELIVERED) {
+            throw ApiException.conflict("Approve the request first, then mark it as delivered");
+        }
         r.setStatus(status);
         r.setRemarks(blank(remarks) ? null : remarks.trim());
-        r.setDecidedAt(status == RequestStatus.REQUEST_RECEIVED ? null : LocalDateTime.now());
-        if (status == RequestStatus.APPROVED && !boxes.existsByRequest_Id(r.getId())) {
+        if (before != status) r.setDecidedAt(status == RequestStatus.REQUEST_RECEIVED ? null : LocalDateTime.now());
+        if (status == RequestStatus.DELIVERED && !boxes.existsByRequest_Id(r.getId())) {
             for (int i = 0; i < r.getBoxes(); i++) {
                 SadqaBox b = new SadqaBox();
                 b.setSerial(nextSerial());
@@ -102,14 +120,33 @@ public class SadqaService {
                 boxes.save(b);
             }
         }
-        log.log(actor, status + " Sadqa Box request " + r.getRequestNo() + " (" + r.getName() + ")");
-        return requests.save(r);
+        SadqaRequest saved = requests.save(r);
+        if (status == RequestStatus.DELIVERED) {
+            String serials = boxes.findByRequest_IdOrderBySerialAsc(saved.getId()).stream().map(SadqaBox::getSerial).collect(Collectors.joining(", "));
+            log.log(actor, "Delivered Sadqa Box request " + saved.getRequestNo() + " (" + saved.getName() + ") — added to the register: " + serials);
+            if (before != status) whatsapp.notify(WhatsAppService.Event.SADQA_DELIVERED, saved.getMobile(), saved.getName(), serials);
+        } else {
+            log.log(actor, status + " Sadqa Box request " + saved.getRequestNo() + " (" + saved.getName() + ")");
+            if (status == RequestStatus.APPROVED && before != status) {
+                whatsapp.notify(WhatsAppService.Event.SADQA_APPROVED, saved.getMobile(), saved.getName(), String.valueOf(saved.getBoxes()), saved.getRequestNo());
+            }
+        }
+        return saved;
     }
 
+    private static final java.util.regex.Pattern SERIAL_NO = java.util.regex.Pattern.compile("^(?:BX|SB)-(\\d+)$", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** BX-001, BX-002 … always one after the highest number in the register (imported BX-… and old SB-… serials count too). */
     private String nextSerial() {
+        long n = 0;
+        for (SadqaBox b : boxes.findAll()) {
+            java.util.regex.Matcher m = SERIAL_NO.matcher(nz(b.getSerial()).trim());
+            if (m.matches() && m.group(1).length() < 18) n = Math.max(n, Long.parseLong(m.group(1)));
+        }
         String s;
         do {
-            s = "SB-" + pad(seq.next("BOX"), 3);
+            n = seq.nextAbove("BOX", n);
+            s = "BX-" + pad(n, 3);
         } while (boxes.existsBySerial(s));
         return s;
     }

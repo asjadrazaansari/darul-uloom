@@ -44,6 +44,10 @@ type Form = {
   designation: string;
   aadhaar: string;
   pan: string;
+  bankName: string;
+  accountHolder: string;
+  accountNumber: string;
+  ifsc: string;
 };
 
 const DESIGNATIONS = ["Principal", "Vice Principal", "Sadar Mudarris", "Naib Sadar", "Mudarris (Teacher)", "Hafiz / Qari", "Mufti", "Nazim", "Clerk / Office", "Other staff"];
@@ -66,6 +70,10 @@ function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string
     designation: init?.designation ?? "",
     aadhaar: init?.aadhaar ?? "",
     pan: init?.pan ?? "",
+    bankName: init?.bankName ?? "",
+    accountHolder: init?.accountHolder ?? "",
+    accountNumber: init?.accountNumber ?? "",
+    ifsc: init?.ifsc ?? "",
   });
   const [files, setFiles] = useState<Record<string, DocFile>>({});
   const [skipDocs, setSkipDocs] = useState(false);
@@ -97,6 +105,8 @@ function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string
       return setErr("This username is already taken");
     if (f.aadhaar && f.aadhaar.length !== 12) return setErr("Aadhaar number must be 12 digits");
     if (f.pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(f.pan)) return setErr("PAN number looks wrong (format: ABCDE1234F)");
+    if (f.accountNumber && !/^\d{9,18}$/.test(f.accountNumber)) return setErr("Account number must be 9 to 18 digits");
+    if (f.ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(f.ifsc)) return setErr("IFSC code looks wrong (format: SBIN0001234)");
     if (f.dob && f.dob > todayStr()) return setErr("Date of birth cannot be in the future");
     if (!init && f.password.length < 6) return setErr("Set a password of at least 6 characters");
     if (init && f.password && f.password.length < 6) return setErr("New password must be at least 6 characters");
@@ -122,6 +132,10 @@ function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string
       designation: f.designation.trim(),
       aadhaar: f.aadhaar,
       pan: f.pan,
+      bankName: f.bankName.trim(),
+      accountHolder: f.accountHolder.trim(),
+      accountNumber: f.accountNumber,
+      ifsc: f.ifsc,
     };
     let ok = true;
     if (init) {
@@ -179,6 +193,18 @@ function TeacherForm({ init, who, onClose }: { init: Teacher | null; who: string
           </Field>
           <Field label="PAN number">
             <input className="field" maxLength={10} value={f.pan} onChange={(e) => set("pan", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="ABCDE1234F" />
+          </Field>
+          <Field label="Bank name">
+            <input className="field" maxLength={100} value={f.bankName} onChange={(e) => set("bankName", e.target.value)} placeholder="e.g. State Bank of India" />
+          </Field>
+          <Field label="Account holder name">
+            <input className="field" maxLength={120} value={f.accountHolder} onChange={(e) => set("accountHolder", e.target.value)} placeholder="Name as on the bank account" />
+          </Field>
+          <Field label="Account number">
+            <input className="field" inputMode="numeric" maxLength={18} value={f.accountNumber} onChange={(e) => set("accountNumber", e.target.value.replace(/\D/g, ""))} placeholder="9 to 18 digits" />
+          </Field>
+          <Field label="IFSC code">
+            <input className="field" maxLength={11} value={f.ifsc} onChange={(e) => set("ifsc", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="SBIN0001234" />
           </Field>
           <Field label="Subject / responsibility">
             <input className="field" value={f.subject} onChange={(e) => set("subject", e.target.value)} placeholder="e.g. Hifz & Tajweed" />

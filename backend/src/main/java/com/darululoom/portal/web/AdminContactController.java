@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,8 +46,11 @@ public class AdminContactController {
         @NotBlank @Size(max = 120) String name,
         @NotBlank @Pattern(regexp = "\\d{10}", message = "Mobile must be 10 digits") String mobile) {}
 
-    /** one donor (grouped by mobile number) */
-    public record DonorRow(String name, String mobile, int count, BigDecimal total, LocalDate last) {}
+    /** one received donation: when and how much */
+    public record Gift(LocalDate date, BigDecimal amount) {}
+
+    /** one donor (grouped by mobile number), with every gift newest first */
+    public record DonorRow(String name, String mobile, int count, BigDecimal total, LocalDate last, List<Gift> gifts) {}
 
     /** contacts added by hand */
     @GetMapping
@@ -55,25 +59,41 @@ public class AdminContactController {
         return repo.findAllByOrderByIdDesc();
     }
 
-    /** everyone whose donation has been received: name, mobile, how many times and how much (newest name wins) */
+    /** everyone whose donation has been received: name, mobile, how many times, how much and when (newest name wins) */
     @GetMapping("/donors")
     @Transactional(readOnly = true)
     public List<DonorRow> donors() {
-        record Acc(String name, int count, BigDecimal total, LocalDate last) {}
-        Map<String, Acc> by = new LinkedHashMap<>();
+        return buildDonors();
+    }
+
+    private List<DonorRow> buildDonors() {
+        Map<String, List<Gift>> gifts = new LinkedHashMap<>();
+        Map<String, String> names = new LinkedHashMap<>();
         // newest first, so the first name seen for a mobile is the latest one
         for (Donation d : donations.findAllByOrderByCreatedAtDesc()) {
             if (d.getStatus() != DonationStatus.RECEIVED || d.getMobile() == null || d.getMobile().isBlank()) continue;
             BigDecimal amt = d.getReceivedAmount() != null ? d.getReceivedAmount() : d.getAmount();
             LocalDate when = d.getReceivedAt() != null ? d.getReceivedAt() : d.getCreatedAt().toLocalDate();
-            Acc a = by.get(d.getMobile());
-            by.put(d.getMobile(), a == null
-                ? new Acc(d.getName(), 1, amt, when)
-                : new Acc(a.name(), a.count() + 1, a.total().add(amt), when.isAfter(a.last()) ? when : a.last()));
+            names.putIfAbsent(d.getMobile(), d.getName());
+            gifts.computeIfAbsent(d.getMobile(), k -> new ArrayList<>()).add(new Gift(when, amt));
         }
         List<DonorRow> out = new ArrayList<>();
-        by.forEach((m, a) -> out.add(new DonorRow(a.name(), m, a.count(), a.total(), a.last())));
+        gifts.forEach((m, list) -> {
+            list.sort(Comparator.comparing(Gift::date).reversed());
+            BigDecimal total = list.stream().map(Gift::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+            out.add(new DonorRow(names.get(m), m, list.size(), total, list.get(0).date(), list));
+        });
         return out;
+    }
+
+    /** a mobile number that already gave a received donation -> explain who it is, how often and how much */
+    private void rejectIfDonor(String mobile) {
+        for (DonorRow d : buildDonors()) {
+            if (!d.mobile().equals(mobile)) continue;
+            throw ApiException.bad("This number already exists as donor " + d.name() + " - donated " + d.count()
+                + (d.count() == 1 ? " time" : " times") + ", total Rs " + d.total().stripTrailingZeros().toPlainString()
+                + ". It is already in the contact list.");
+        }
     }
 
     @PostMapping
@@ -81,7 +101,10 @@ public class AdminContactController {
     @Transactional
     public Contact add(@Valid @RequestBody ContactRequest r) {
         String mobile = r.mobile().trim();
-        if (repo.existsByMobile(mobile)) throw ApiException.bad("A contact with this mobile number already exists");
+        repo.findAllByOrderByIdDesc().stream().filter(x -> x.getMobile().equals(mobile)).findFirst().ifPresent(x -> {
+            throw ApiException.bad("This number already exists as contact " + x.getName());
+        });
+        rejectIfDonor(mobile);
         Contact c = new Contact();
         c.setName(r.name().trim());
         c.setMobile(mobile);
@@ -97,6 +120,7 @@ public class AdminContactController {
         Contact c = repo.findById(id).orElseThrow(() -> ApiException.notFound("Contact not found"));
         String mobile = r.mobile().trim();
         if (repo.existsByMobileAndIdNot(mobile, id)) throw ApiException.bad("A contact with this mobile number already exists");
+        if (!mobile.equals(c.getMobile())) rejectIfDonor(mobile);
         c.setName(r.name().trim());
         c.setMobile(mobile);
         c = repo.save(c);

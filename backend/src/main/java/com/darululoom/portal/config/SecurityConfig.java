@@ -3,11 +3,13 @@ package com.darululoom.portal.config;
 import com.darululoom.portal.repo.AccessGrantRepository;
 import com.darululoom.portal.repo.AppUserRepository;
 import com.darululoom.portal.security.AccessModule;
+import com.darululoom.portal.security.AuditFilter;
 import com.darululoom.portal.security.BodyLimitFilter;
 import com.darululoom.portal.security.JwtAuthFilter;
 import com.darululoom.portal.security.JwtService;
 import com.darululoom.portal.security.PublicRateLimitFilter;
 import com.darululoom.portal.security.RequestIdFilter;
+import com.darululoom.portal.service.LogService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -37,6 +39,7 @@ public class SecurityConfig {
     private final JwtService jwtService;
     private final AppUserRepository users;
     private final AccessGrantRepository accessGrants;
+    private final LogService logService;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -94,7 +97,9 @@ public class SecurityConfig {
             .addFilterBefore(new RequestIdFilter(), UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new BodyLimitFilter(), UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new PublicRateLimitFilter(), UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(new JwtAuthFilter(jwtService, users, accessGrants), UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(new JwtAuthFilter(jwtService, users, accessGrants), UsernamePasswordAuthenticationFilter.class)
+            // after JWT: writes a generic activity line for any successful change that has no line of its own
+            .addFilterAfter(new AuditFilter(logService), JwtAuthFilter.class);
         return http.build();
     }
 

@@ -46,6 +46,23 @@ public class SupportStaff {
     @Column(length = 255)
     private String pan;
 
+    /** name of the bank, e.g. State Bank of India */
+    @Column(length = 100)
+    private String bankName;
+
+    /** name as it appears on the bank account */
+    @Column(length = 120)
+    private String accountHolder;
+
+    /** 9-18 digits, stored encrypted */
+    @Convert(converter = EncryptedStringConverter.class)
+    @Column(length = 255)
+    private String accountNumber;
+
+    /** 11 characters, e.g. SBIN0001234 */
+    @Column(length = 11)
+    private String ifsc;
+
     /** monthly salary in rupees */
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal salary = BigDecimal.ZERO;
@@ -55,4 +72,15 @@ public class SupportStaff {
 
     @Column(length = 500)
     private String notes;
+
+    /** temporary helper for a function / event (volunteer, extra hand): no salary, only name, mobile and an ID card */
+    @Column(name = "temporary_staff", nullable = false)
+    private boolean temporary = false;
+
+    /** which function / event the temporary helper is for */
+    @Column(length = 120)
+    private String eventName;
+
+    /** the helper's ID card is valid until this date */
+    private LocalDate validTill;
 }

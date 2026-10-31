@@ -50,7 +50,7 @@ public class CampusService {
         Map<Long, Long> occ = students.findByStatus(StudentStatus.ACTIVE).stream()
             .filter(s -> s.getRoom() != null)
             .collect(Collectors.groupingBy(s -> s.getRoom().getId(), Collectors.counting()));
-        return rooms.findAll(Sort.by("name")).stream().map(r -> new RoomView(r, occ.getOrDefault(r.getId(), 0L))).toList();
+        return rooms.findAll(Sort.by("name")).stream().map(r -> RoomView.of(r, occ.getOrDefault(r.getId(), 0L))).toList();
     }
 
     /** Students of one room (for the "who stays where" view). */

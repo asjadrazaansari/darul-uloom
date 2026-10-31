@@ -44,9 +44,16 @@ public class SupportStaffService {
         LocalDate joinedAt,
         @Pattern(regexp = "^$|\\d{12}", message = "Aadhaar must be 12 digits") String aadhaar,
         @Pattern(regexp = "^$|[A-Za-z]{5}[0-9]{4}[A-Za-z]", message = "PAN must look like ABCDE1234F") String pan,
+        @Size(max = 100) String bankName,
+        @Size(max = 120) String accountHolder,
+        @Pattern(regexp = "^$|\\d{9,18}", message = "Account number must be 9 to 18 digits") String accountNumber,
+        @Pattern(regexp = "^$|[A-Za-z]{4}0[A-Za-z0-9]{6}", message = "IFSC must look like SBIN0001234") String ifsc,
         @DecimalMin("0") BigDecimal salary,
         @Size(max = 500) String notes,
-        boolean active) {}
+        boolean active,
+        Boolean temporary,
+        @Size(max = 120) String eventName,
+        LocalDate validTill) {}
 
     /**
      * One salary payment. Send <b>base</b> (the month's salary) with absentDays / otherDeduction / bonus and the server
@@ -118,9 +125,18 @@ public class SupportStaffService {
         s.setJoinedAt(r.joinedAt() != null ? r.joinedAt() : LocalDate.now());
         s.setAadhaar(blank(r.aadhaar()) ? null : r.aadhaar().trim());
         s.setPan(blank(r.pan()) ? null : r.pan().trim().toUpperCase());
+        s.setBankName(blank(r.bankName()) ? null : r.bankName().trim());
+        s.setAccountHolder(blank(r.accountHolder()) ? null : r.accountHolder().trim());
+        s.setAccountNumber(blank(r.accountNumber()) ? null : r.accountNumber().trim());
+        s.setIfsc(blank(r.ifsc()) ? null : r.ifsc().trim().toUpperCase());
         s.setSalary(money(r.salary()));
         s.setNotes(blank(r.notes()) ? null : r.notes().trim());
         s.setActive(r.active());
+        boolean temp = Boolean.TRUE.equals(r.temporary());
+        if (temp && blank(r.mobile())) throw ApiException.bad("Please enter the mobile number of the helper");
+        s.setTemporary(temp);
+        s.setEventName(blank(r.eventName()) ? null : r.eventName().trim());
+        s.setValidTill(temp ? r.validTill() : null);
     }
 
     /* ---------------- documents ---------------- */

@@ -1,6 +1,7 @@
 package com.darululoom.portal.service;
 
 import com.darululoom.portal.common.ApiException;
+import com.darululoom.portal.common.Enums.LogKind;
 import com.darululoom.portal.common.Enums.TeacherStatus;
 import com.darululoom.portal.domain.AccessGrant;
 import com.darululoom.portal.domain.Teacher;
@@ -112,7 +113,7 @@ public class AccessService {
             g.setGrantedBy(actor);
             out.add(view(grants.save(g), t, now));
         }
-        log.log(actor, "Gave " + t.getName() + (r.readOnly() ? " view-only" : " full") + " access to "
+        log.log(LogKind.ACCESS, actor, "Gave " + t.getName() + (r.readOnly() ? " view-only" : " full") + " access to "
             + mods.stream().map(AccessModule::label).collect(Collectors.joining(", "))
             + (end == null ? " until removed" : " until " + end.toString().replace('T', ' ')));
         return out;
@@ -127,7 +128,7 @@ public class AccessService {
         }
         g.setExpiresAt(resolveEnd(r.forHours(), r.expiresAt(), now));
         Teacher t = teacherOf(g.getUserId());
-        log.log(actor, "Changed " + nameOf(t) + "'s access to " + g.getModule() + " — "
+        log.log(LogKind.ACCESS, actor, "Changed " + nameOf(t) + "'s access to " + g.getModule() + " — "
             + (g.getExpiresAt() == null ? "until removed" : "until " + g.getExpiresAt().toString().replace('T', ' ')));
         return view(grants.save(g), t, now);
     }
@@ -139,7 +140,7 @@ public class AccessService {
         g.setRevokedAt(LocalDateTime.now());
         g.setRevokedBy(actor);
         grants.save(g);
-        log.log(actor, "Removed " + nameOf(teacherOf(g.getUserId())) + "'s access to " + g.getModule());
+        log.log(LogKind.ACCESS, actor, "Removed " + nameOf(teacherOf(g.getUserId())) + "'s access to " + g.getModule());
     }
 
     /** takes back everything a staff member currently has */
@@ -157,7 +158,7 @@ public class AccessService {
                 n++;
             }
         }
-        if (n > 0) log.log(actor, "Removed all of " + t.getName() + "'s extra access");
+        if (n > 0) log.log(LogKind.ACCESS, actor, "Removed all of " + t.getName() + "'s extra access");
         return n;
     }
 

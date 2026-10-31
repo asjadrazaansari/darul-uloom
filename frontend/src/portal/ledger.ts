@@ -91,7 +91,7 @@ export function buildTx(s: Snap, support: SStaff[] = []): Tx[] {
         mode: p.mode || "",
         amount: p.amount,
         note: `Salary for ${p.forMonth}${p.note ? ` — ${p.note}` : ""}`,
-        page: "supportStaff",
+        page: "payroll",
       })
     )
   );

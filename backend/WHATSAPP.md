@@ -13,6 +13,9 @@ Nothing is sent until you finish the steps below; a message type with no templat
 | `donation-received` | pledge marked received, **Add donation entry** (offline) | donor mobile (skipped if empty) | 1 donor name, 2 amount, 3 purpose, 4 reference no. |
 | `dawat-requested` | a visitor submits the **website Dawat request** (it is saved as *New request*) | the mobile typed in the request | 1 name, 2 dawat purpose, 3 request no. (DWT-…) |
 | `dawat-accepted` | the admin **accepts** a website request, or the admin enters a **Dawat record** directly — only when an amount (Hadiya) is entered and a mobile is given | the mobile in the Dawat record | 1 name, 2 dawat purpose, 3 amount, 4 reference no. (DON-…) |
+| `sadqa-requested` | a visitor submits the **website Sadqa Box request** | the mobile typed in the request | 1 name, 2 request no. (SBX-…) |
+| `sadqa-approved` | admin **approves** the request (first time only) | the request's mobile | 1 name, 2 number of boxes, 3 request no. |
+| `sadqa-delivered` | admin marks the request **Delivered** — this is also when the boxes are added to the Box register (first time only) | the request's mobile | 1 name, 2 box no(s). (BX-…) |
 | `sadqa-collected` | **Record collection** on a Sadqa Box | the box holder's mobile (skipped if the box has none) | 1 holder name, 2 amount, 3 box no., 4 place (House, Shop …) |
 | `application-declined` | admin declines the application (first time only; a written reason is mandatory) | same rule as admission | 1 student name, 2 application no., 3 reason |
 | `student-absent` *(optional, off)* | attendance saved for today, newly marked A | student's mobile | 1 student name, 2 date |
@@ -151,6 +154,17 @@ All templates: category *Utility*, language English, **no header image**, footer
 > جَزَاكَ اللَّهُ خَيْرًا
 >
 > Footer: `Darul Uloom Razvia Lateefia Misbahul Uloom`, Kharpudi Road, Jalna – 431203. Buttons: Visit our Website, Contact Us.
+
+**sadqa-requested** — samples: Gulam Jilani Misbahi | SBX-2026-000001
+> Dear {{1}}, Your Sadqa Box request has been received successfully. Your Request Number is {{2}}. The office will contact you soon.
+
+**sadqa-approved** — samples: Gulam Jilani Misbahi | 2 | SBX-2026-000001
+> Dear {{1}}, Alhamdulillah, your request for {{2}} Sadqa Box(es) (Request No. {{3}}) has been approved. The box will be delivered to you soon.
+
+**sadqa-delivered** — samples: Gulam Jilani Misbahi | BX-012, BX-013
+> Dear {{1}}, Alhamdulillah, Sadqa Box No. {{2}} has been delivered to you. May Allah accept your sadaqah.
+
+(Create these three as *Utility* templates, wait for Meta approval, then put each Fast2SMS message id in `FAST2SMS_WA_TPL_SADQA_REQUESTED / _APPROVED / _DELIVERED`. Until then they stay off.)
 
 ## Notes
 * Templates must be approved by Meta first; keep them *Utility*.

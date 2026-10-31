@@ -9,5 +9,7 @@ public interface SadqaBoxRepository extends JpaRepository<SadqaBox, Long> {
 
     boolean existsByRequest_Id(Long requestId);
 
+    List<SadqaBox> findByRequest_IdOrderBySerialAsc(Long requestId);
+
     boolean existsBySerial(String serial);
 }

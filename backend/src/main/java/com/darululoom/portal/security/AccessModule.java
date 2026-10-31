@@ -27,6 +27,7 @@ public enum AccessModule {
     LEAVES("leaves", "Teacher Leave", "/api/admin/teacher-leaves/**"),
     STUDENT_LEAVES("studentLeaves", "Student Leave", "/api/admin/student-leaves/**"),
     DONATIONS("donations", "Donations", "/api/admin/donations/**"),
+    CONTACTS("contacts", "Contacts", "/api/admin/contacts/**"),
     BOXES("boxes", "Sadqa Boxes", "/api/admin/boxes/**", "/api/admin/box-collections/**", "/api/admin/sadqa-requests/**"),
     PAYROLL("payroll", "Teacher Salary", "/api/admin/payroll/**"),
     FINANCE("finance", "Bills & Maintenance", "/api/admin/bills/**", "/api/admin/maintenance/**", "/api/admin/expenses/**"),

@@ -28,9 +28,17 @@ public final class Enums {
 
     public enum MaintStatus { OPEN, IN_PROGRESS, DONE }
 
-    public enum RequestStatus { REQUEST_RECEIVED, APPROVED, DECLINED }
+    /** REQUEST_RECEIVED -> APPROVED -> DELIVERED (the boxes join the register only when DELIVERED), or DECLINED */
+    public enum RequestStatus { REQUEST_RECEIVED, APPROVED, DELIVERED, DECLINED }
 
     public enum BoxStatus { ACTIVE, RETURNED, LOST }
 
     public enum DonationStatus { AWAITING_PAYMENT, RECEIVED, CANCELLED }
+
+    /**
+     * What an activity-log line is about. LOGIN / LOGOUT / LOGIN_FAILED = sign-in tracking, CHANGE = somebody added,
+     * edited or deleted something, ACCESS = the admin gave, changed or took back someone's access, SYSTEM = sent
+     * automatically (website forms, WhatsApp).
+     */
+    public enum LogKind { LOGIN, LOGIN_FAILED, LOGOUT, CHANGE, ACCESS, SYSTEM }
 }

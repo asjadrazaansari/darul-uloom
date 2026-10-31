@@ -18,6 +18,44 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+/* Alerts on the phone's notification shade (Web Push). The server sends {title, body, tag, module, portal}. */
+self.addEventListener("push", (e) => {
+  let d = {};
+  try {
+    d = e.data ? e.data.json() : {};
+  } catch (err) {
+    d = { title: "Darul Uloom", body: e.data ? e.data.text() : "" };
+  }
+  const icon = "/icons/" + (d.portal === "admin" ? "admin" : "teacher") + "-192.png";
+  e.waitUntil(
+    self.registration.showNotification(d.title || "Darul Uloom", {
+      body: d.body || "",
+      tag: d.tag || "drlm",
+      icon,
+      badge: icon,
+      renotify: true,
+      data: { portal: d.portal, module: d.module },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const d = e.notification.data || {};
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const hit = list.find((c) => "focus" in c);
+      if (hit) {
+        hit.postMessage({ type: "drlm-open", module: d.module });
+        return hit.focus();
+      }
+      const sub = self.location.hostname.split(".")[0];
+      const path = sub === "admin" || sub === "teacher" ? "/" : d.portal === "admin" ? "/admin/" : "/teacher/";
+      return self.clients.openWindow(path);
+    })
+  );
+});
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;

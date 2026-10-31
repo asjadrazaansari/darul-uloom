@@ -64,7 +64,8 @@ export default function Dashboard({ who, go }: PageProps) {
   const studOnLeave = act.filter((st) => leaveCovers(s.leaves, st.id, t)).length;
   const tOnLeave = s.teachers.filter((tc) => tc.status === "Active" && teacherOnLeave(s, tc.id, t)).length;
   const salDue = s.teachers.filter((tc) => tc.status === "Active" && (tc.salary || 0) > 0 && !salaryRec(s, tc.id, ym));
-  const salDueAmt = salDue.reduce((a, tc) => a + payable(s, tc, ym).net, 0);
+  const staffDue = support.filter((x) => x.active && !x.temporary && x.salary > 0 && !x.payments.some((p) => p.forMonth === ym));
+  const salDueAmt = salDue.reduce((a, tc) => a + payable(s, tc, ym).net, 0) + staffDue.reduce((a, x) => a + x.salary, 0);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -102,7 +103,7 @@ export default function Dashboard({ who, go }: PageProps) {
         <Stat label={`Spent · ${monthLabel(ym)}`} value={money(totals.total)} sub="bills + repairs + mess + salaries + other" tone="gold" onClick={() => go("finance")} />
         <Stat label="Teacher leave requests" value={pendLeave} sub={`${tOnLeave} teacher${tOnLeave === 1 ? "" : "s"} on leave today`} tone={pendLeave ? "gold" : "sage"} onClick={() => go("leaves")} />
         <Stat label="Students on leave today" value={studOnLeave} sub="given by teachers / admin" tone="gold" onClick={() => go("studentLeaves")} />
-        <Stat label={`Salary due · ${monthLabel(ym)}`} value={money(salDueAmt)} sub={`${salDue.length} teacher${salDue.length === 1 ? "" : "s"} unpaid`} tone={salDue.length ? "clay" : "sage"} onClick={() => go("payroll")} />
+        <Stat label={`Salary due · ${monthLabel(ym)}`} value={money(salDueAmt)} sub={`teachers ${salDue.length} · staff ${staffDue.length} unpaid`} tone={salDue.length + staffDue.length ? "clay" : "sage"} onClick={() => go("payroll")} />
         <Stat label="Salary paid this month" value={money(totals.salary + totals.staffSalary)} sub={`teachers ${money(totals.salary)} · staff ${money(totals.staffSalary)}`} onClick={() => go("payroll")} />
       </div>
 

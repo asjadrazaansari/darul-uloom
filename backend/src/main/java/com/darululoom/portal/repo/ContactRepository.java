@@ -7,7 +7,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ContactRepository extends JpaRepository<Contact, Long> {
     List<Contact> findAllByOrderByIdDesc();
 
-    boolean existsByMobile(String mobile);
-
     boolean existsByMobileAndIdNot(String mobile, Long id);
 }

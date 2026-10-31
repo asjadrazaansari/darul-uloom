@@ -3,6 +3,8 @@ package com.darululoom.portal.web;
 import com.darululoom.portal.common.ApiException;
 import com.darululoom.portal.domain.DawatRecord;
 import com.darululoom.portal.repo.DawatRecordRepository;
+import com.darululoom.portal.security.AccessModule;
+import com.darululoom.portal.service.NotificationService;
 import com.darululoom.portal.service.LogService;
 import com.darululoom.portal.service.WhatsAppService;
 import jakarta.validation.Valid;
@@ -45,6 +47,7 @@ public class PublicDawatController {
     private final DawatRecordRepository repo;
     private final LogService log;
     private final WhatsAppService whatsapp;
+    private final NotificationService notifications;
 
     public record DawatRequestForm(
         @NotBlank @Size(max = 120) String name,
@@ -101,6 +104,9 @@ public class PublicDawatController {
         String requestNo = String.format("DWT-%05d", e.getId());
         // "Dawat request submitted" WhatsApp (goes out after the save has committed); "Dawat accepted" follows when the admin accepts
         whatsapp.notify(WhatsAppService.Event.DAWAT_REQUESTED, e.getMobile(), e.getName(), e.getPurpose(), requestNo);
+        // bell + pop-up for the admin and for the staff who were given the Dawat Record section
+        notifications.publish(AccessModule.DAWAT_RECORD, NotificationService.Kind.DAWAT, "New Dawat request",
+            e.getName() + " · " + e.getPurpose() + " · " + requestNo, requestNo);
         return new DawatReceipt(requestNo, e.getCreatedAt());
     }
 

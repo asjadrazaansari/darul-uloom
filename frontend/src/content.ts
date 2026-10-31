@@ -734,11 +734,11 @@ export const SADQA_STEPS = [
   },
   {
     title: "Office Verification",
-    text: "A representative of the office calls you, confirms the place and decides on the allotment.",
+    text: "A representative of the office calls you, confirms the place and approves the request. You get a WhatsApp message when it is approved.",
   },
   {
-    title: "Box Placed & Collected",
-    text: "The box is placed with a serial number. It is collected on the agreed schedule with a written entry.",
+    title: "Box Delivered, Placed & Collected",
+    text: "The box is delivered and placed with a serial number (status “Delivered”). It is collected on the agreed schedule with a written entry.",
   },
 ];
 

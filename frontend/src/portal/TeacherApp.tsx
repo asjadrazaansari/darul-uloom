@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { SERVER, api } from "../api/client";
 import { Logo } from "../logos";
+import NotificationBell from "./NotificationBell";
 import { fmtSize } from "../admission/data";
 import { FileViewer } from "./viewer";
 import { ORG } from "../content";
@@ -35,20 +36,25 @@ import {
 
 const tone = (s: string): Tone => (s === "Approved" ? "sage" : s === "Declined" ? "clay" : "gold");
 
-export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session: Session; onLogout: () => void; onOpenAdmin?: (g: AccessInfo[]) => void }) {
+export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session: Session; onLogout: () => void; onOpenAdmin?: (g: AccessInfo[], page?: string) => void }) {
   const s = useDb();
   // sections of the admin portal the admin has given this person (usually none)
   const [extra, setExtra] = useState<AccessInfo[]>([]);
   useEffect(() => {
     if (!SERVER) return undefined;
     let alive = true;
-    api<AccessInfo[]>("GET", "/api/auth/my-access")
-      .then((g) => {
-        if (alive) setExtra(g);
-      })
-      .catch(() => undefined);
+    const load = () =>
+      api<AccessInfo[]>("GET", "/api/auth/my-access")
+        .then((g) => {
+          if (alive) setExtra(g);
+        })
+        .catch(() => undefined);
+    load();
+    // every minute: picks up access the admin gives (or takes back) while this page stays open
+    const timer = window.setInterval(load, 60_000);
     return () => {
       alive = false;
+      window.clearInterval(timer);
     };
   }, [session.id]);
   const [tab, setTab] = useState("attendance");
@@ -115,6 +121,8 @@ export default function TeacherApp({ session, onLogout, onOpenAdmin }: { session
             <p className="truncate font-display text-base text-ink sm:text-xl">{session.name}</p>
             <p className="truncate text-[9px] uppercase tracking-[0.16em] text-sage sm:text-[10px] sm:tracking-[0.2em]">Teacher portal<span className="max-sm:hidden"> · {ORG.name}</span></p>
           </div>
+          {/* bell: only for staff who were given a section (new application / Dawat / Sadqa Box requests of that section) */}
+          {extra.length > 0 && onOpenAdmin && <NotificationBell userKey={session.id} onOpen={(pg) => onOpenAdmin(extra, pg)} />}
           <button onClick={onLogout} className="shrink-0 border border-line px-2.5 py-1.5 text-[10px] uppercase tracking-[0.12em] text-muted transition hover:border-gold sm:px-4 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]">
             Sign out
           </button>

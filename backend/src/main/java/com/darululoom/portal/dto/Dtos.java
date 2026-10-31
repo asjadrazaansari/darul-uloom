@@ -119,7 +119,14 @@ public final class Dtos {
 
     public record RoomRequest(@NotBlank @Size(max = 60) String name, @Size(max = 60) String block, @Min(1) int capacity, @Size(max = 200) String notes) {}
 
-    public record RoomView(Room room, long occupied) {}
+    /** Plain copy of a room. The JSON shape is the same as the old entity, but no Hibernate proxy can ever leak into it. */
+    public record RoomData(Long id, String name, String block, int capacity, String notes) {}
+
+    public record RoomView(RoomData room, long occupied) {
+        public static RoomView of(Room r, long occupied) {
+            return new RoomView(new RoomData(r.getId(), r.getName(), r.getBlock(), r.getCapacity(), r.getNotes()), occupied);
+        }
+    }
 
     public record TeacherRequest(
         @NotBlank @Size(max = 120) String name,
@@ -134,6 +141,10 @@ public final class Dtos {
         @Size(max = 60) String designation,
         @Pattern(regexp = "^$|\\d{12}", message = "Aadhaar must be 12 digits") String aadhaar,
         @Pattern(regexp = "^$|[A-Z]{5}[0-9]{4}[A-Z]", message = "PAN must look like ABCDE1234F") String pan,
+        @Size(max = 100) String bankName,
+        @Size(max = 120) String accountHolder,
+        @Pattern(regexp = "^$|\\d{9,18}", message = "Account number must be 9 to 18 digits") String accountNumber,
+        @Pattern(regexp = "^$|[A-Za-z]{4}0[A-Za-z0-9]{6}", message = "IFSC must look like SBIN0001234") String ifsc,
         @NotBlank @Pattern(regexp = "[a-zA-Z0-9._-]{3,60}", message = "Username: 3+ letters / numbers (a-z 0-9 . _ -)") String username,
         @Pattern(regexp = "(?:" + PASSWORD_RX + ")?", message = PASSWORD_MSG) String password,
         boolean active) {}

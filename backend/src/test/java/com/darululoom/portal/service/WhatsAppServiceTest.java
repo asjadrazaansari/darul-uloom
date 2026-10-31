@@ -50,6 +50,9 @@ class WhatsAppServiceTest {
         assertEquals(4, Event.DONATION_PLEDGED.variableCount());
         assertEquals(4, Event.DONATION_RECEIVED.variableCount());
         assertEquals(4, Event.SADQA_COLLECTED.variableCount());
+        assertEquals(2, Event.SADQA_REQUESTED.variableCount());
+        assertEquals(3, Event.SADQA_APPROVED.variableCount());
+        assertEquals(2, Event.SADQA_DELIVERED.variableCount());
         assertEquals(3, Event.DAWAT_REQUESTED.variableCount());
         assertEquals(4, Event.DAWAT_ACCEPTED.variableCount());
         assertNull(Event.byKey("nope"));

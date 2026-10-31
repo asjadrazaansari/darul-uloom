@@ -8,13 +8,14 @@ import { Logo } from "../logos";
 import { fmtD, roomName, teacherName, uid, update, useDb, type Student, type Teacher } from "./db";
 import { getFile, putFile } from "./files";
 import { addStudentDoc, loadStudentDocs, studentDocKey } from "./studentDocStore";
+import { addSupportDoc, supportDocKey, type SStaff } from "./supportStore";
 import { Btn, Modal, toast } from "./ui";
 
 type State = ReturnType<typeof useDb>;
 
 /** Everything an ID card needs, so students and teachers share one layout. */
 export type IdPerson = {
-  kind: "student" | "teacher";
+  kind: "student" | "teacher" | "helper";
   id: string;
   name: string;
   photo: string;
@@ -128,6 +129,41 @@ export function teacherToId(t: Teacher, who = "Admin"): IdPerson {
   };
 }
 
+/** temporary helper (function / event volunteer): name, duty, mobile, event and how long the card is valid */
+export function supportToId(x: SStaff): IdPerson {
+  return {
+    kind: "helper",
+    id: x.id,
+    name: x.name,
+    photo: "",
+    photoKeys: newestFirst(x.docs.filter((d) => isPhotoDoc(d.label, ["Photograph"]))).map((d) => supportDocKey(x.id, d.id)),
+    title: "TEMPORARY HELPER PASS",
+    rows: [
+      ["Duty", x.role],
+      ["Event", x.eventName],
+      ["Mobile", x.mobile],
+      ["Valid till", x.validTill ? fmtD(x.validTill) : ""],
+    ],
+    back: [
+      ["Event", x.eventName],
+      ["Issued on", x.joinedAt ? fmtD(x.joinedAt) : ""],
+      ["Valid till", x.validTill ? fmtD(x.validTill) : ""],
+    ],
+    mobile: x.mobile,
+    address: x.address,
+    validTill: x.validTill ? fmtD(x.validTill) : "",
+    onPhoto: async (file) => {
+      try {
+        const doc = await readDocument(file);
+        const error = await addSupportDoc(x, "Photograph", file);
+        return { error, data: error ? "" : doc.data };
+      } catch (e) {
+        return { error: e instanceof Error ? e.message : "Upload failed", data: "" };
+      }
+    },
+  };
+}
+
 const card: CSSProperties = {
   position: "relative",
   width: "86mm",
@@ -228,7 +264,7 @@ export function IdBack({ p }: { p: IdPerson }) {
     <div style={card}>
       <div>
         <div style={{ background: `linear-gradient(90deg, ${GREEN} 0%, ${GREEN_MID} 50%, ${GREEN} 100%)`, color: GOLD_LIGHT, textAlign: "center", fontSize: "5.4pt", letterSpacing: "0.14em", height: "7mm", display: "grid", placeItems: "center", fontWeight: 700 }}>
-          {p.kind === "student" ? "STUDENT" : "STAFF"} · {p.name.toUpperCase()}
+          {p.kind === "student" ? "STUDENT" : p.kind === "helper" ? "HELPER" : "STAFF"} · {p.name.toUpperCase()}
         </div>
         <div style={goldRule} />
       </div>

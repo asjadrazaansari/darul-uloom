@@ -134,6 +134,8 @@ public class DashboardService {
         if (pa > 0) out.add(new Alert("medium", pa + " admission application" + (pa > 1 ? "s" : "") + " waiting for review", "applications"));
         long pr = requests.countByStatus(RequestStatus.REQUEST_RECEIVED);
         if (pr > 0) out.add(new Alert("medium", pr + " Sadqa Box request" + (pr > 1 ? "s" : "") + " waiting for review", "boxes"));
+        long pd = requests.countByStatus(RequestStatus.APPROVED);
+        if (pd > 0) out.add(new Alert("info", pd + " approved Sadqa Box request" + (pd > 1 ? "s" : "") + " waiting to be delivered", "boxes"));
         long pl = teacherLeaves.countByStatus(LeaveStatus.PENDING);
         if (pl > 0) out.add(new Alert("medium", pl + " teacher leave request" + (pl > 1 ? "s" : "") + " waiting for approval", "leaves"));
 

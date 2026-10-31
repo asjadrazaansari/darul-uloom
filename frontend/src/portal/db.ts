@@ -3,7 +3,8 @@ import type { Application } from "../admission/data";
 import { nextDonationNo, type DonationRecord, type SadqaRequest } from "../forms/store";
 import { PAYMENT } from "../content";
 import { dayCounts, emptyAttendance, normalizeAttendance, pruneDays, setMarks, type AttendanceStore } from "./attendanceStore";
-import { SERVER, api, errorText, setToken } from "../api/client";
+import { API_URL, SERVER, api, errorText, getToken, setToken } from "../api/client";
+import { dropPush } from "./push";
 import {
   applyChanges,
   decideApplicationRemote,
@@ -42,6 +43,7 @@ export type AdminPage =
   | "gallery"
   | "dawatRecord"
   | "access"
+  | "activity"
   | "settings";
 
 export type PageProps = {
@@ -107,6 +109,13 @@ export type Teacher = {
   aadhaar?: string;
   /** ABCDE1234F — admin only */
   pan?: string;
+  /** bank details for salary transfer — admin only */
+  bankName?: string;
+  accountHolder?: string;
+  /** 9–18 digits */
+  accountNumber?: string;
+  /** SBIN0001234 */
+  ifsc?: string;
 };
 export type TeacherInput = Omit<Teacher, "id" | "passHash" | "docs"> & { id?: string };
 
@@ -563,8 +572,23 @@ export function getSession(): Session | null {
     return null;
   }
 }
+/** tells the server this person signed out, so the admin's activity log shows it (the token is read before it is cleared) */
+function reportSignOut(): void {
+  const t = getToken();
+  if (!SERVER || !t) return;
+  let idle = false;
+  try {
+    idle = sessionStorage.getItem("drlm_idle") === "1";
+  } catch {
+    /* ignore */
+  }
+  fetch(`${API_URL}/api/auth/logout${idle ? "?reason=idle" : ""}`, { method: "POST", headers: { Authorization: `Bearer ${t}` }, keepalive: true }).catch(() => undefined);
+  dropPush(t).catch(() => undefined);
+}
+
 export function setSession(s: Session | null) {
   if (!s) {
+    reportSignOut();
     setToken("");
     if (SERVER) {
       // leave nothing of the previous person on screen
@@ -724,6 +748,8 @@ export function buildAlerts(s: Snap): Alert[] {
   if (pa) out.push({ level: "medium", text: `${pa} admission application${pa > 1 ? "s" : ""} waiting for review`, page: "applications" });
   const pr = s.requests.filter((r) => r.status === "Request Received").length;
   if (pr) out.push({ level: "medium", text: `${pr} Sadqa Box request${pr > 1 ? "s" : ""} waiting for review`, page: "boxes" });
+  const pd = s.requests.filter((r) => r.status === "Approved").length;
+  if (pd) out.push({ level: "info", text: `${pd} approved Sadqa Box request${pd > 1 ? "s" : ""} waiting to be delivered`, page: "boxes" });
 
   s.rooms.forEach((r) => {
     const n = inRoom(s, r.id).length;
@@ -862,7 +888,7 @@ export function decideApplication(no: string, status: string, remarks: string, w
 
 export function decideRequest(no: string, status: string, remarks: string, who: string) {
   if (SERVER) {
-    // the server approves / declines, and adds the boxes to the register when approved
+    // the server approves / declines / marks delivered, and adds the boxes to the register when delivered
     enqueue(() => decideRequestRemote(no, status, remarks));
     return;
   }
@@ -873,7 +899,7 @@ export function decideRequest(no: string, status: string, remarks: string, who: 
   writeMap(K_REQ, all);
   update(
     (c) => {
-      if (status === "Approved" && !c.boxes.some((b) => b.requestNo === no)) {
+      if (status === "Delivered" && !c.boxes.some((b) => b.requestNo === no)) {
         for (let i = 0; i < r.boxes; i++) {
           c.boxes.push({
             id: uid("bx"),

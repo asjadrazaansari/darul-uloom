@@ -33,6 +33,13 @@
 #  cors:
 #    allowed-origins: http://localhost:5173,http://localhost:3000
 #
+#  # Phone / desktop push alerts (Web Push). OFF until both keys are set.
+#  # Make a key pair once:  npx web-push generate-vapid-keys   then put them in the server environment. Never commit the private key.
+#  push:
+#    public-key: ${VAPID_PUBLIC_KEY:}
+#    private-key: ${VAPID_PRIVATE_KEY:}
+#    subject: ${VAPID_SUBJECT:mailto:admin@aalahazrattrusts.in}
+#
 #  # WhatsApp via Fast2SMS. A message type is OFF until its template id (Fast2SMS "Message ID") is set. See WHATSAPP.md
 #  whatsapp:
 #    enabled: ${FAST2SMS_WA_ENABLED:true}
@@ -44,6 +51,9 @@
 #      application-declined: ${FAST2SMS_WA_TPL_APPLICATION_DECLINED:}
 #      donation-pledged: ${FAST2SMS_WA_TPL_DONATION_PLEDGED:}
 #      donation-received: ${FAST2SMS_WA_TPL_DONATION_RECEIVED:}
+#      sadqa-requested: ${FAST2SMS_WA_TPL_SADQA_REQUESTED:}
+#      sadqa-approved: ${FAST2SMS_WA_TPL_SADQA_APPROVED:}
+#      sadqa-delivered: ${FAST2SMS_WA_TPL_SADQA_DELIVERED:}
 #      sadqa-collected: ${FAST2SMS_WA_TPL_SADQA_COLLECTED:}
 #      dawat-requested: ${FAST2SMS_WA_TPL_DAWAT_REQUESTED:}
 #      dawat-accepted: ${FAST2SMS_WA_TPL_DAWAT_ACCEPTED:}
@@ -108,16 +118,16 @@ app:
       application-declined: ${FAST2SMS_WA_TPL_APPLICATION_DECLINED:}
       donation-pledged: ${FAST2SMS_WA_TPL_DONATION_PLEDGED:}
       donation-received: ${FAST2SMS_WA_TPL_DONATION_RECEIVED:}
+      sadqa-requested: ${FAST2SMS_WA_TPL_SADQA_REQUESTED:}
+      sadqa-approved: ${FAST2SMS_WA_TPL_SADQA_APPROVED:}
+      sadqa-delivered: ${FAST2SMS_WA_TPL_SADQA_DELIVERED:}
       sadqa-collected: ${FAST2SMS_WA_TPL_SADQA_COLLECTED:}
-      dawat-received: ${FAST2SMS_WA_TPL_DAWAT_RECEIVED:}
+      dawat-requested: ${FAST2SMS_WA_TPL_DAWAT_REQUESTED:}
+      dawat-accepted: ${FAST2SMS_WA_TPL_DAWAT_ACCEPTED:}
       student-absent: ${FAST2SMS_WA_TPL_STUDENT_ABSENT:}
 
 logging:
   level:
     root: WARN
     com.darululoom: INFO
-    AUDIT: INFO
-
-
-# --- WhatsApp via Fast2SMS (all profiles). Secrets only from environment variables. ---
-# A message type is OFF until its template id is set. See WHATSAPP.md for the template texts to create.
+    AUDIT: INFOsage type is OFF until its template id is set. See WHATSAPP.md for the template texts to create.

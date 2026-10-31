@@ -24,7 +24,11 @@ import { DateInput } from "../DateInput";
 /* ------------------------------------------------------------------ */
 /*  Salary slip (also used by the teacher's own login)                 */
 /* ------------------------------------------------------------------ */
-export function Payslip({ t, r }: { t: Teacher; r: SalaryRec }) {
+/** Whoever the slip is for — a Teacher fits this as is; non-teaching staff pass `kind: "Staff"`. */
+export type PayslipPerson = { name: string; subject?: string; mobile?: string; joinedAt?: string; kind?: "Teacher" | "Staff" };
+
+export function Payslip({ t, r }: { t: PayslipPerson; r: SalaryRec }) {
+  const staff = t.kind === "Staff";
   const rows: [string, string, string][] = [
     ["Basic monthly salary", money(r.base), ""],
     ["Bonus / allowance", r.bonus ? money(r.bonus) : "—", ""],
@@ -47,10 +51,10 @@ export function Payslip({ t, r }: { t: Teacher; r: SalaryRec }) {
       </div>
       <div className="mt-4 grid gap-px border border-line bg-line text-sm sm:grid-cols-2">
         {[
-          ["Teacher", t.name],
-          ["Subject", t.subject || "—"],
+          [staff ? "Staff member" : "Teacher", t.name],
+          [staff ? "Work" : "Subject", t.subject || "—"],
           ["Mobile", t.mobile || "—"],
-          ["Joined on", fmtD(t.joinedAt)],
+          ["Joined on", fmtD(t.joinedAt || "")],
         ].map(([k, v]) => (
           <div key={k} className="bg-paper px-3 py-2">
             <p className="text-[10px] uppercase tracking-[0.14em] text-muted">{k}</p>
@@ -98,7 +102,7 @@ export function Payslip({ t, r }: { t: Teacher; r: SalaryRec }) {
       <div className="mt-10 grid grid-cols-2 gap-10 text-center text-xs text-muted">
         <div>
           <div className="mx-auto h-px w-4/5 bg-ink/40" />
-          <p className="mt-2 text-ink">Teacher's signature</p>
+          <p className="mt-2 text-ink">{staff ? "Staff member's signature" : "Teacher's signature"}</p>
         </div>
         <div>
           <div className="mx-auto h-px w-4/5 bg-ink/40" />
@@ -109,7 +113,7 @@ export function Payslip({ t, r }: { t: Teacher; r: SalaryRec }) {
   );
 }
 
-export function PayslipModal({ t, r, onClose }: { t: Teacher; r: SalaryRec; onClose: () => void }) {
+export function PayslipModal({ t, r, onClose }: { t: PayslipPerson; r: SalaryRec; onClose: () => void }) {
   /* prints through a portal so only the slip is sent to the printer */
   return (
     <>

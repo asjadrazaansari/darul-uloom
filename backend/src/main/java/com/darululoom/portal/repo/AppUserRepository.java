@@ -11,4 +11,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     boolean existsByUsernameIgnoreCase(String username);
 
     boolean existsByRole(Role role);
+
+    java.util.List<AppUser> findByRoleAndActiveTrue(Role role);
 }

@@ -23,14 +23,14 @@ import { boxesToCsv, downloadText, rowsFromText, sampleCsv, type ImportRow } fro
 import { Badge, Btn, Empty, KV, Modal, Panel, Seg, Stat, TableWrap, td, th, toast, type Tone } from "./ui";
 import { DateInput } from "../DateInput";
 
-const tone = (s: string): Tone => (s === "Approved" ? "sage" : s === "Declined" ? "clay" : "gold");
+const tone = (s: string): Tone => (s === "Approved" || s === "Delivered" ? "sage" : s === "Declined" ? "clay" : "gold");
 
 function RequestDetail({ r, who, onClose }: { r: SadqaRequest; who: string; onClose: () => void }) {
   const [remarks, setRemarks] = useState(r.remarks ?? "");
   const decide = (status: string) => {
     if (status === "Declined" && !remarks.trim()) return toast("Please write a reason in remarks before declining", "warn");
     decideRequest(r.no, status, remarks.trim(), who);
-    toast(status === "Approved" ? `Approved — ${r.boxes} box(es) added to the register` : `Request marked as ${status}`);
+    toast(status === "Approved" ? "Approved — mark it Delivered once the box is handed over" : status === "Delivered" ? `Delivered — ${r.boxes} box(es) added to the register` : `Request marked as ${status}`);
     onClose();
   };
   return (
@@ -41,9 +41,10 @@ function RequestDetail({ r, who, onClose }: { r: SadqaRequest; who: string; onCl
       footer={
         <>
           <Btn variant="line" onClick={onClose}>Close</Btn>
-          {r.status !== "Request Received" && <Btn variant="line" onClick={() => decide("Request Received")}>Move back to review</Btn>}
-          {r.status !== "Declined" && <Btn variant="danger" onClick={() => decide("Declined")}>Decline</Btn>}
-          {r.status !== "Approved" && <Btn onClick={() => decide("Approved")}>Approve &amp; allot {r.boxes} box{r.boxes > 1 ? "es" : ""}</Btn>}
+          {r.status !== "Request Received" && r.status !== "Delivered" && <Btn variant="line" onClick={() => decide("Request Received")}>Move back to review</Btn>}
+          {r.status !== "Declined" && r.status !== "Delivered" && <Btn variant="danger" onClick={() => decide("Declined")}>Decline</Btn>}
+          {(r.status === "Request Received" || r.status === "Declined") && <Btn onClick={() => decide("Approved")}>Approve request</Btn>}
+          {r.status === "Approved" && <Btn onClick={() => decide("Delivered")}>Mark delivered &amp; add {r.boxes} box{r.boxes > 1 ? "es" : ""} to register</Btn>}
         </>
       }
     >
@@ -52,6 +53,8 @@ function RequestDetail({ r, who, onClose }: { r: SadqaRequest; who: string; onCl
           <Badge tone={tone(r.status)}>{r.status}</Badge>
           <span className="text-sm text-muted">Submitted {fmtDT(r.createdAt)}</span>
         </div>
+        {r.status === "Approved" && <p className="border-l-2 border-gold bg-cream/60 px-4 py-3 text-sm text-ink">Approved. The {r.boxes} box{r.boxes > 1 ? "es" : ""} will be added to the register when you press <b>Mark delivered</b>.</p>}
+        {r.status === "Delivered" && <p className="border-l-2 border-sage bg-cream/60 px-4 py-3 text-sm text-ink">Delivered — the box{r.boxes > 1 ? "es are" : " is"} in the Box register.</p>}
         <KV rows={[["Name", r.name], ["Mobile", r.mobile], ["Email", r.email], ["Best time to call", r.contactTime], ["Location type", r.locationType], ["Place name", r.placeName], ["Address", `${r.address}${r.area ? `, ${r.area}` : ""}`], ["City / PIN", `${r.city} – ${r.pin}`], ["Boxes requested", String(r.boxes)], ["Collection", r.frequency], ["Applicant's remarks", r.note]]} />
         <label className="block text-[11px] uppercase tracking-[0.16em] text-muted">
           Office remarks (visible on the request status page)
@@ -383,7 +386,7 @@ export default function Boxes({ who }: PageProps) {
         {tab === "requests" && (
           <div>
             <div className="border-b border-line bg-cream/50 px-5 py-3">
-              <Seg value={rf} onChange={setRf} items={[{ id: "Request Received", label: "To review", count: cnt("Request Received") }, { id: "Approved", label: "Approved", count: cnt("Approved") }, { id: "Declined", label: "Declined", count: cnt("Declined") }, { id: "All", label: "All", count: s.requests.length }]} />
+              <Seg value={rf} onChange={setRf} items={[{ id: "Request Received", label: "To review", count: cnt("Request Received") }, { id: "Approved", label: "Approved · to deliver", count: cnt("Approved") }, { id: "Delivered", label: "Delivered", count: cnt("Delivered") }, { id: "Declined", label: "Declined", count: cnt("Declined") }, { id: "All", label: "All", count: s.requests.length }]} />
             </div>
             {reqs.length === 0 ? <Empty text={s.requests.length ? "No requests in this list." : "No requests yet. They appear here when someone submits the Sadqa Box form on the website."} /> : (
               <TableWrap min={760}>

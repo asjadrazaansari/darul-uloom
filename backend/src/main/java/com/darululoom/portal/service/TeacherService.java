@@ -115,6 +115,10 @@ public class TeacherService {
         t.setDesignation(blank(r.designation()) ? null : r.designation().trim());
         t.setAadhaar(blank(r.aadhaar()) ? null : r.aadhaar().trim());
         t.setPan(blank(r.pan()) ? null : r.pan().trim().toUpperCase());
+        t.setBankName(blank(r.bankName()) ? null : r.bankName().trim());
+        t.setAccountHolder(blank(r.accountHolder()) ? null : r.accountHolder().trim());
+        t.setAccountNumber(blank(r.accountNumber()) ? null : r.accountNumber().trim());
+        t.setIfsc(blank(r.ifsc()) ? null : r.ifsc().trim().toUpperCase());
         t.setStatus(r.active() ? TeacherStatus.ACTIVE : TeacherStatus.INACTIVE);
     }
 

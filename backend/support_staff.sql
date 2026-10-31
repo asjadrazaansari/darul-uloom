@@ -10,9 +10,16 @@ CREATE TABLE IF NOT EXISTS support_staff (
   joined_at DATE          NULL,
   aadhaar   VARCHAR(255)  NULL,
   pan       VARCHAR(255)  NULL,
+  bank_name       VARCHAR(100) NULL,
+  account_holder  VARCHAR(120) NULL,
+  account_number  VARCHAR(255) NULL,
+  ifsc            VARCHAR(11)  NULL,
   salary    DECIMAL(12,2) NOT NULL DEFAULT 0,
   active    BIT           NOT NULL DEFAULT 1,
   notes     VARCHAR(500)  NULL,
+  temporary_staff BIT          NOT NULL DEFAULT 0,
+  event_name      VARCHAR(120) NULL,
+  valid_till      DATE         NULL,
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -53,3 +60,10 @@ CREATE TABLE IF NOT EXISTS support_staff_payment (
 --   ALTER TABLE support_staff_payment
 --     ADD COLUMN base DECIMAL(12,2) NULL, ADD COLUMN absent_days INT NULL, ADD COLUMN absent_deduction DECIMAL(12,2) NULL,
 --     ADD COLUMN other_deduction DECIMAL(12,2) NULL, ADD COLUMN bonus DECIMAL(12,2) NULL, ADD COLUMN mode VARCHAR(30) NULL;
+--
+-- Temporary helpers (function / event volunteers) — run once on a table created earlier:
+--   ALTER TABLE support_staff ADD COLUMN temporary_staff BIT NOT NULL DEFAULT 0, ADD COLUMN event_name VARCHAR(120) NULL, ADD COLUMN valid_till DATE NULL;
+--
+-- Bank details (account number is stored encrypted) — run once on a table created earlier:
+--   ALTER TABLE support_staff ADD COLUMN bank_name VARCHAR(100) NULL, ADD COLUMN account_holder VARCHAR(120) NULL,
+--     ADD COLUMN account_number VARCHAR(255) NULL, ADD COLUMN ifsc VARCHAR(11) NULL;

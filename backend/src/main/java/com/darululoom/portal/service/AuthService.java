@@ -1,6 +1,7 @@
 package com.darululoom.portal.service;
 
 import com.darululoom.portal.common.ApiException;
+import com.darululoom.portal.common.Enums.LogKind;
 import com.darululoom.portal.common.Enums.Role;
 import com.darululoom.portal.domain.AppUser;
 import com.darululoom.portal.domain.Teacher;
@@ -44,7 +45,7 @@ public class AuthService {
     }
 
     @Transactional
-    public LoginResponse login(LoginRequest r, String ip) {
+    public LoginResponse login(LoginRequest r, String ip, String userAgent) {
         String key = r.username().trim().toLowerCase();
         throttle.check(ip, key);
 
@@ -54,6 +55,13 @@ public class AuthService {
         if (!ok) {
             throttle.fail(ip, key);
             LOG.warn("Failed sign-in for '{}' from {}", safe(key), ip);
+            try {
+                // the admin sees WHY in the activity log; the person trying only ever sees "incorrect username or password"
+                String why = user == null ? "no such username" : !user.isActive() ? "account is switched off" : "wrong password";
+                log.loginFailed(user == null ? null : user.getId(), safe(key), why, ip, userAgent);
+            } catch (RuntimeException e) {
+                LOG.warn("Could not record the failed sign-in: {}", e.toString());
+            }
             throw ApiException.unauthorized("Incorrect username or password");
         }
 
@@ -66,8 +74,14 @@ public class AuthService {
         }
         throttle.success(ip, key);
         LOG.info("Sign-in: '{}' ({}) from {}", safe(key), user.getRole(), ip);
-        log.log(name, "Signed in");
+        log.loginOk(user.getId(), user.getUsername(), user.getRole(), name, ip, userAgent);
         return new LoginResponse(jwt.generate(user, teacherId, name), user.getRole().name(), name, teacherId, user.isMustChangePassword());
+    }
+
+    /** Written to the activity log when the person signs out (or is signed out automatically after being idle). */
+    @Transactional
+    public void logout(AuthUser me, boolean idle) {
+        log.log(LogKind.LOGOUT, me.displayName(), idle ? "Signed out automatically (idle for 30 minutes)" : "Signed out");
     }
 
     /**

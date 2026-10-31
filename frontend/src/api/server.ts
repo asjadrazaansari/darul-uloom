@@ -107,6 +107,10 @@ const fTeacher = (t: R, docs: R[]): Teacher => ({
   designation: str(t.designation),
   aadhaar: str(t.aadhaar),
   pan: str(t.pan),
+  bankName: str(t.bankName),
+  accountHolder: str(t.accountHolder),
+  accountNumber: str(t.accountNumber),
+  ifsc: str(t.ifsc),
   docs: docs.map((d): DocMeta => {
     registerFile(`teacher:${t.id}:${d.id}`, d.fileId);
     return { id: str(d.id), label: str(d.label), name: str(d.fileName), type: str(d.contentType), size: num(d.sizeBytes), addedAt: str(d.addedAt) };
@@ -924,6 +928,10 @@ export async function saveTeacherRemote(t: TeacherInput, password: string, extra
     designation: t.designation || null,
     aadhaar: t.aadhaar || null,
     pan: t.pan || null,
+    bankName: t.bankName || null,
+    accountHolder: t.accountHolder || null,
+    accountNumber: t.accountNumber || null,
+    ifsc: t.ifsc || null,
     username: t.username,
     password: password || null,
     active: t.status === "Active",

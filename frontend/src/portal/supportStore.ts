@@ -69,10 +69,23 @@ export type SStaff = {
   aadhaar: string;
   /** ABCDE1234F */
   pan: string;
+  /** bank details for salary transfer */
+  bankName: string;
+  accountHolder: string;
+  /** 9–18 digits */
+  accountNumber: string;
+  /** SBIN0001234 */
+  ifsc: string;
   /** monthly salary in ₹ */
   salary: number;
   active: boolean;
   notes: string;
+  /** temporary helper for a function / event: no salary, just name, mobile and an ID card */
+  temporary: boolean;
+  /** the function / event the helper is for */
+  eventName: string;
+  /** the ID card is valid until this date */
+  validTill: string;
   docs: DocMeta[];
   payments: SPay[];
 };
@@ -113,7 +126,8 @@ const LS_KEY = "drlm_support_staff";
 function readLocal(): SStaff[] {
   try {
     const v = JSON.parse(localStorage.getItem(LS_KEY) || "[]");
-    return Array.isArray(v) ? (v as SStaff[]) : [];
+    // records saved before temporary helpers existed have no such fields
+    return Array.isArray(v) ? (v as SStaff[]).map((x) => ({ ...x, temporary: !!x.temporary, eventName: x.eventName ?? "", validTill: x.validTill ?? "", bankName: x.bankName ?? "", accountHolder: x.accountHolder ?? "", accountNumber: x.accountNumber ?? "", ifsc: x.ifsc ?? "" })) : [];
   } catch {
     return [];
   }
@@ -149,9 +163,16 @@ function fromServer(v: R): SStaff {
     joinedAt: s(t.joinedAt),
     aadhaar: s(t.aadhaar),
     pan: s(t.pan),
+    bankName: s(t.bankName),
+    accountHolder: s(t.accountHolder),
+    accountNumber: s(t.accountNumber),
+    ifsc: s(t.ifsc),
     salary: Number(t.salary ?? 0),
     active: t.active !== false,
     notes: s(t.notes),
+    temporary: t.temporary === true,
+    eventName: s(t.eventName),
+    validTill: s(t.validTill),
     docs: ((v.documents as R[]) ?? []).map((d): DocMeta => {
       const did = s(d.id);
       registerFile(supportDocKey(id, did), d.fileId);
@@ -184,9 +205,16 @@ const body = (t: SStaffInput) => ({
   joinedAt: t.joinedAt || null,
   aadhaar: t.aadhaar || "",
   pan: t.pan || "",
+  bankName: t.bankName || null,
+  accountHolder: t.accountHolder || null,
+  accountNumber: t.accountNumber || "",
+  ifsc: t.ifsc || "",
   salary: t.salary || 0,
   notes: t.notes || null,
   active: t.active,
+  temporary: t.temporary,
+  eventName: t.eventName || null,
+  validTill: t.temporary ? t.validTill || null : null,
 });
 
 export async function loadSupportStaff(): Promise<void> {
@@ -243,7 +271,7 @@ async function uploadDocLocal(staffId: string, label: string, file: File) {
  *  error : the record itself could not be saved (the form stays open)
  *  warn  : the record is saved but some documents could not be uploaded (they can be added again from Open → Documents)
  */
-export async function saveSupportStaff(t: SStaffInput, docs: StagedDoc[] = []): Promise<{ error: string; warn: string }> {
+export async function saveSupportStaff(t: SStaffInput, docs: StagedDoc[] = []): Promise<{ error: string; warn: string; id: string }> {
   let id = t.id ?? "";
   try {
     if (SERVER) {
@@ -258,7 +286,7 @@ export async function saveSupportStaff(t: SStaffInput, docs: StagedDoc[] = []): 
       );
     }
   } catch (e) {
-    return { error: e instanceof Error && !SERVER ? e.message : errorText(e), warn: "" };
+    return { error: e instanceof Error && !SERVER ? e.message : errorText(e), warn: "", id: "" };
   }
   const failed: string[] = [];
   for (const d of docs) {
@@ -270,7 +298,7 @@ export async function saveSupportStaff(t: SStaffInput, docs: StagedDoc[] = []): 
     }
   }
   if (SERVER) await loadSupportStaff();
-  return { error: "", warn: failed.length ? `Saved, but ${failed.join(", ")} could not be uploaded. Add ${failed.length === 1 ? "it" : "them"} again from Open → Documents.` : "" };
+  return { error: "", id, warn: failed.length ? `Saved, but ${failed.join(", ")} could not be uploaded. Add ${failed.length === 1 ? "it" : "them"} again from Open → Documents.` : "" };
 }
 
 export const deleteSupportStaff = (st: SStaff) =>

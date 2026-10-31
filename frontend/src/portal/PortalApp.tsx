@@ -19,14 +19,16 @@ import Contacts from "./Contacts";
 import Settings from "./Settings";
 import Assign from "./Assign";
 import { StudentLeavePage, TeacherLeavePage } from "./Leaves";
-import Payroll from "./Payroll";
+import Salary from "./Salary";
 import Reports from "./Reports";
 import Find from "./Find";
 import DawatRecordPage from "./DawatRecordPage";
 import AccessPage from "./AccessPage";
+import ActivityPage from "./ActivityPage";
 import MadarsaDocsPage from "./MadarsaDocsPage";
 import GalleryAdmin from "./GalleryAdmin";
 import { Icon } from "./icons";
+import NotificationBell from "./NotificationBell";
 import { ActionSheet, BottomNav, type NavItem, type SheetItem } from "./MobileNav";
 import { getSession, setSession, useDb, type AccessInfo, type AdminPage, type Session } from "./db";
 import { Badge, toast } from "./ui";
@@ -56,7 +58,7 @@ const NAVS: { id: AdminPage; label: string; group: string }[] = [
   { id: "boxes", label: "Sadqa Boxes", group: "Collection" },
   { id: "contacts", label: "Contacts", group: "Collection" },
 
-  { id: "payroll", label: "Teacher Salary", group: "Expenses" },
+  { id: "payroll", label: "Salary", group: "Expenses" },
   { id: "finance", label: "Bills & Maintenance", group: "Expenses" },
 
   { id: "dawatRecord", label: "Dawat Record", group: "Dawat" },
@@ -65,6 +67,7 @@ const NAVS: { id: AdminPage; label: string; group: string }[] = [
   { id: "gallery", label: "Gallery Manager", group: "Madarsa" },
 
   { id: "access", label: "Access Control", group: "System" },
+  { id: "activity", label: "Activity Tracking", group: "System" },
   { id: "settings", label: "Settings", group: "System" },
 ];
 
@@ -287,6 +290,7 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
               <Icon name="search" className="h-4 w-4" />
             </button>
           </form>
+          <NotificationBell userKey={session.homeId ?? session.id} onOpen={(pg) => go(pg as AdminPage)} />
           {viaGrant && (
             <button onClick={onBack} className="shrink-0 border border-line px-2.5 py-1.5 text-[10px] uppercase tracking-[0.12em] text-muted transition hover:border-gold sm:px-4 sm:py-2 sm:text-[11px] sm:tracking-[0.18em]">
               My portal
@@ -350,12 +354,13 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
           {page === "donations" && <Donations {...pp} />}
           {page === "boxes" && <Boxes {...pp} />}
           {page === "contacts" && <Contacts {...pp} />}
-          {page === "payroll" && <Payroll {...pp} />}
+          {page === "payroll" && <Salary {...pp} />}
           {page === "finance" && <Finance {...pp} />}
           {page === "dawatRecord" && <DawatRecordPage {...pp} />}
           {page === "docs" && <MadarsaDocsPage {...pp} />}
           {page === "gallery" && <GalleryAdmin {...pp} />}
           {page === "access" && !viaGrant && <AccessPage />}
+          {page === "activity" && !viaGrant && <ActivityPage />}
           {page === "settings" && !viaGrant && <Settings {...pp} />}
         </main>
       </div>
@@ -394,9 +399,11 @@ export default function PortalApp({ mode }: { mode: "admin" | "teacher" }) {
   };
 
   /** a staff member opens the admin screens they were given (the server still checks every request) */
-  const openGranted = (g: AccessInfo[]) => {
+  const openGranted = (g: AccessInfo[], page?: string) => {
     if (!session || session.role !== "teacher" || g.length === 0) return;
-    const next: Session = { role: "admin", id: `grant-${session.id}`, name: session.name, viaGrant: true, homeId: session.id, grants: g };
+    // the section the person asked for (e.g. from a notification) opens first
+    const ordered = page ? [...g.filter((x) => x.module === page), ...g.filter((x) => x.module !== page)] : g;
+    const next: Session = { role: "admin", id: `grant-${session.id}`, name: session.name, viaGrant: true, homeId: session.id, grants: ordered };
     setSession(next);
     setS(next);
   };

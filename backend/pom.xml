@@ -68,6 +68,26 @@
       <scope>runtime</scope>
     </dependency>
 
+    <!-- phone / desktop push alerts (Web Push + VAPID) -->
+    <dependency>
+      <groupId>nl.martijndwars</groupId>
+      <artifactId>web-push</artifactId>
+      <version>5.1.1</version>
+      <exclusions>
+        <!-- old BouncyCastle build; the jdk18on one declared below replaces it (avoids duplicate classes) -->
+        <exclusion>
+          <groupId>org.bouncycastle</groupId>
+          <artifactId>bcprov-jdk15on</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <!-- web-push needs the BouncyCastle provider; declared here so it is always on the compile + run classpath -->
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcprov-jdk18on</artifactId>
+      <version>1.78.1</version>
+    </dependency>
+
     <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>

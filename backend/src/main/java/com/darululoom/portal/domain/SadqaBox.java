@@ -21,7 +21,7 @@ public class SadqaBox {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** e.g. SB-001 */
+    /** e.g. BX-001 */
     @Column(nullable = false, unique = true, length = 30)
     private String serial;
 

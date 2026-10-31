@@ -57,6 +57,23 @@ public class Teacher {
     @Column(length = 255)
     private String pan;
 
+    /** name of the bank, e.g. State Bank of India */
+    @Column(length = 100)
+    private String bankName;
+
+    /** name as it appears on the bank account */
+    @Column(length = 120)
+    private String accountHolder;
+
+    /** 9-18 digits, stored encrypted */
+    @Convert(converter = EncryptedStringConverter.class)
+    @Column(length = 255)
+    private String accountNumber;
+
+    /** 11 characters, e.g. SBIN0001234 */
+    @Column(length = 11)
+    private String ifsc;
+
     /** monthly salary in rupees */
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal salary = BigDecimal.ZERO;

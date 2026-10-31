@@ -19,6 +19,7 @@ import com.darululoom.portal.dto.ViewDtos.ApplicationSummary;
 import com.darululoom.portal.repo.AdmissionApplicationRepository;
 import com.darululoom.portal.repo.AdmissionDocumentRepository;
 import com.darululoom.portal.repo.StudentRepository;
+import com.darululoom.portal.security.AccessModule;
 import java.time.LocalDateTime;
 import java.time.Year;
 import java.util.ArrayList;
@@ -48,6 +49,7 @@ public class ApplicationService {
     private final FileService files;
     private final LogService log;
     private final WhatsAppService whatsapp;
+    private final NotificationService notifications;
 
     /* ------------------------------------------------------------------ */
     /*  public website                                                     */
@@ -92,6 +94,9 @@ public class ApplicationService {
         }
         log.log("Website", "New admission application " + a.getAppNo() + " — " + a.getStudent().getFullName());
         whatsapp.notify(WhatsAppService.Event.APPLICATION_RECEIVED, applicantMobile(a), a.getStudent().getFullName(), a.getProgram(), a.getAppNo());
+        // bell + pop-up for the admin and for the staff who were given the Applications section
+        notifications.publish(AccessModule.APPLICATIONS, NotificationService.Kind.APPLICATION, "New admission application",
+            a.getStudent().getFullName() + " · " + a.getProgram() + " · " + a.getAppNo(), a.getAppNo());
         return a;
     }
 

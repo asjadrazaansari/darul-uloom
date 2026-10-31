@@ -34,9 +34,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class LedgerService {
 
-    public static final List<String> IN_SOURCES = List.of("Donation", "Sadqa Box");
-    public static final List<String> OUT_SOURCES = List.of("Teacher Salary", "Staff Salary", "Bill", "Maintenance", "Mess / Kitchen", "Other Expense");
-
     private final DonationRepository donations;
     private final BoxCollectionRepository collections;
     private final SalaryRepository salaries;

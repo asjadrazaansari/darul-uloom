@@ -64,12 +64,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     List<GrantedAuthority> authorities = new ArrayList<>();
                     authorities.add(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()));
                     Role effective = u.getRole();
+                    List<AuditContext.GrantInfo> granted = new ArrayList<>();
                     // Extra access given by the admin: read from the database on every admin request, so removing a
                     // grant or letting it run out takes effect at once. The token itself never carries it.
                     if (u.getRole() == Role.TEACHER && uri.startsWith("/api/admin")) {
                         for (AccessGrant g : grants.findActive(u.getId(), LocalDateTime.now())) {
-                            AccessModule.fromStored(g.getModule())
-                                .ifPresent(m -> authorities.add(new SimpleGrantedAuthority(g.isReadOnly() ? m.viewAuthority() : m.fullAuthority())));
+                            AccessModule.fromStored(g.getModule()).ifPresent(m -> {
+                                authorities.add(new SimpleGrantedAuthority(g.isReadOnly() ? m.viewAuthority() : m.fullAuthority()));
+                                granted.add(new AuditContext.GrantInfo(g.getId(), m, g.isReadOnly(), g.getGrantedBy()));
+                            });
                         }
                         // services treat "admin screens" as an admin call (all students, not only "my" students);
                         // the URL rules above still decide WHICH sections this person may open
@@ -78,6 +81,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     AuthUser au = new AuthUser(u.getId(), u.getUsername(), effective, teacherId, name == null ? u.getUsername() : name.toString());
                     var auth = new UsernamePasswordAuthenticationToken(au, null, authorities);
                     SecurityContextHolder.getContext().setAuthentication(auth);
+                    // who is behind this request (real role, IP, device, and the access they hold): used by the activity log
+                    req.setAttribute(AuditContext.INFO, new AuditContext.Info(u.getId(), u.getUsername(), au.displayName(), u.getRole(),
+                        req.getRemoteAddr(), Devices.describe(req.getHeader("User-Agent")), List.copyOf(granted)));
                 }
             } catch (JwtException | IllegalArgumentException ignored) {
                 // invalid / expired token — the request stays anonymous and gets a 401
