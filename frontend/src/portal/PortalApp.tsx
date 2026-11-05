@@ -26,6 +26,7 @@ import DawatRecordPage from "./DawatRecordPage";
 import AccessPage from "./AccessPage";
 import ActivityPage from "./ActivityPage";
 import MadarsaDocsPage from "./MadarsaDocsPage";
+import AccountDetailsPage from "./AccountDetailsPage";
 import GalleryAdmin from "./GalleryAdmin";
 import { Icon } from "./icons";
 import NotificationBell from "./NotificationBell";
@@ -65,6 +66,7 @@ const NAVS: { id: AdminPage; label: string; group: string }[] = [
 
   { id: "docs", label: "Madarsa Documents", group: "Madarsa" },
   { id: "gallery", label: "Gallery Manager", group: "Madarsa" },
+  { id: "account", label: "Account Details", group: "Madarsa" },
 
   { id: "access", label: "Access Control", group: "System" },
   { id: "activity", label: "Activity Tracking", group: "System" },
@@ -359,6 +361,7 @@ function AdminShell({ onLogout, session, onBack }: { onLogout: () => void; sessi
           {page === "dawatRecord" && <DawatRecordPage {...pp} />}
           {page === "docs" && <MadarsaDocsPage {...pp} />}
           {page === "gallery" && <GalleryAdmin {...pp} />}
+          {page === "account" && !viaGrant && <AccountDetailsPage />}
           {page === "access" && !viaGrant && <AccessPage />}
           {page === "activity" && !viaGrant && <ActivityPage />}
           {page === "settings" && !viaGrant && <Settings {...pp} />}

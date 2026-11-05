@@ -42,6 +42,7 @@ export type AdminPage =
   | "studentLeaves"
   | "docs"
   | "gallery"
+  | "account"
   | "dawatRecord"
   | "access"
   | "activity"

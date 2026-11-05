@@ -9,6 +9,7 @@ import com.darululoom.portal.repo.PushSubscriptionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import java.nio.charset.StandardCharsets;
+import java.security.Provider;
 import java.security.Security;
 import java.util.Collection;
 import java.util.Comparator;
@@ -21,7 +22,6 @@ import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 import nl.martijndwars.webpush.Notification;
 import nl.martijndwars.webpush.PushService;
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -155,6 +155,13 @@ public class WebPushService {
         }
     }
 
+    /** registers the BouncyCastle provider by name, so this class compiles even before the jar is resolved by the IDE */
+    private static void ensureBouncyCastle() throws ReflectiveOperationException {
+        if (Security.getProvider("BC") == null) {
+            Security.addProvider((Provider) Class.forName("org.bouncycastle.jce.provider.BouncyCastleProvider").getDeclaredConstructor().newInstance());
+        }
+    }
+
     private PushService pushService() {
         PushService ps = service;
         if (ps == null) {
@@ -162,7 +169,7 @@ public class WebPushService {
                 ps = service;
                 if (ps == null) {
                     try {
-                        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) Security.addProvider(new BouncyCastleProvider());
+                        ensureBouncyCastle();
                         ps = new PushService(publicKey, privateKey, subject);
                         service = ps;
                     } catch (Exception e) {
