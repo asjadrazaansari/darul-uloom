@@ -476,6 +476,15 @@ export function nextBoxSerial(c: Core): string {
 }
 
 export function bump(c: Core, key: string): number {
+  if (key === "student") {
+    // The counter is reset to empty every time the screen is reloaded from the server, so a new student
+    // would get STU-…-001 again and overwrite student no. 1. Always continue after the highest number in use.
+    const top = c.students.reduce((m, st) => {
+      const x = /(\d+)$/.exec(st.id);
+      return x ? Math.max(m, Number(x[1])) : m;
+    }, 0);
+    c.seq.student = Math.max(c.seq.student || 0, top);
+  }
   c.seq[key] = (c.seq[key] || 0) + 1;
   return c.seq[key];
 }
