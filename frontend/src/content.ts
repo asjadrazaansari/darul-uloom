@@ -550,6 +550,57 @@ export const ACTIVITIES = [
   },
 ];
 
+/** Upcoming event: the first hero on the home page. It hides by itself after `endsAt`. */
+export const EVENT = {
+  poster: "/gallery/poster-2027.webp",
+  dome: "/images/event-2027-dome.webp",
+  titleUrdu: "تاجدارِ بغداد کانفرنس",
+  title: "Tajdar-e-Baghdad Conference",
+  subtitle: "Jashn-e-Dastar-e-Hifz",
+  date: "Sunday, 10 January 2027, 1 Sha’ban 1448",
+  place: "After Maghrib until 11 PM at Darul Uloom, Kharpudi Road, Jalna",
+  startsAt: "2027-01-10T18:00:00+05:30",
+  endsAt: "2027-01-11T00:00:00+05:30",
+  guest: "Allama Syed Muhammad Mahmood Ashraf Ashrafi Jilani",
+  guestTitle: "Sajjada Nasheen, Kichhauchha Sharif",
+  graduates: [
+    ["Kishanganj", "Hafiz Muhammad Tahseen Qadri"],
+    ["Purnia", "Hafiz Muhammad Kashif"],
+    ["Purnia", "Hafiz Muhammad Arbaz"],
+    ["Purnia", "Hafiz Muhammad Hasan Raza"],
+  ],
+  people: [
+    ["Special address", "Mufti Arif Hussain Ashrafi Jami"],
+    ["Conducting the gathering", "Peer Nawaz Ashrafi"],
+    ["Naat", "Suhail Raza, Balrampur"],
+    ["Naat", "Abdul Rasheed, Nanded"],
+    ["Organised under", "Ghulam Jilani Qadri Misbahi"],
+  ],
+  /** [when, what, note] */
+  schedule: [
+    ["After Maghrib", "Langar-e-Ghaus-e-Azam", "Langar is arranged for guests after Maghrib namaz."],
+    ["Maghrib to Isha", "Students’ educational presentation", "By the children of the Darul Uloom."],
+    ["The jalsa", "Naat, bayan and address", "With the chief guest and visiting ulama."],
+    ["Dastar bandi", "Honouring the Huffaz", "Four students receive the dastar of Hifz."],
+    ["Closing, by 11 PM", "Dua", "Led by the chief guest, Syed Muhammad Mahmood Ashraf."],
+  ],
+  spiritual: [
+    "Allama Abdul Hameed Noori (alaihir rahmah), Sitamarhi, Bihar",
+    "Syed Ahmad Sher Sawar Hasan Hussaini",
+    "Hazrat Jaan Muhammad Shah",
+    "Hazrat Babullah Shah",
+  ],
+  stage: [
+    "Mufti Ghulam Nabi Amjadi",
+    "Hafiz Rizwan al-Qadri",
+    "Hafiz Tasawwur Raza",
+    "Maulana Ziaur Rahman",
+    "Hafiz Mubarak Husain",
+    "Hafiz Fayyaz Alam",
+    "Master Muhammad Sameer Ahmad",
+  ],
+};
+
 export const GALLERY = [
   { src: "/gallery/campus-front-view.webp", title: "Madarsa Front View", cat: "Campus" },
   { src: "/gallery/arched-verandah.webp", title: "Arched Verandah", cat: "Campus" },
@@ -576,6 +627,7 @@ export const GALLERY = [
   { src: "/gallery/new-building-exterior.webp", title: "New Building, Exterior", cat: "Construction" },
   { src: "/gallery/new-building-interior.webp", title: "New Building, Interior", cat: "Construction" },
   { src: "/gallery/washroom-interior.webp", title: "Washroom Interior", cat: "Facilities" },
+  { src: "/gallery/poster-2027.webp", title: "Jashn-e-Dastar-e-Hifz 2027", cat: "Events" },
   { src: "/gallery/poster-2026.webp", title: "Jashn-e-Dastar-e-Hifz 2026", cat: "Events" },
   { src: "/gallery/poster-2025.webp", title: "Jalsa Dastar-e-Hifz 2025", cat: "Events" },
   { src: "/gallery/poster-2024.webp", title: "Jalsa Dastar-e-Hifz 2024", cat: "Events" },

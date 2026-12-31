@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AnimatedLetters, Counter, GeometricFrame, HeroSlider, Reveal, SectionHead, Star } from "../components";
 import { Logo } from "../logos";
+import EventNotice from "../EventNotice";
 import { useGalleryItems } from "../gallery";
 import {
   ACTIVITIES,
@@ -35,6 +36,9 @@ export default function Home({ onNavigate }: { onNavigate: Navigate }) {
 
   return (
     <div>
+      {/* upcoming event: first hero */}
+      <EventNotice onNavigate={onNavigate} />
+
       <HeroSlider slides={HERO_SLIDES} onNavigate={onNavigate} />
 
       {/* marquee */}
